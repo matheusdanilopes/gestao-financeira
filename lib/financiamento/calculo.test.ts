@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { CARGA_MONTICELLO, MONTICELLO, type ConfigFinanciamento } from '@/lib/financiamento/contrato'
 import {
-  alertasFgts, ancoraEfetiva, comparar, conciliar, historico, jurosMensal, liberacaoFgts, numeroDoMes,
+  alertasFgts, ancoraEfetiva, comparar, historico, jurosMensal, liberacaoFgts, numeroDoMes,
   planejarMeta, projetar, vencimentoDoNumero, type PrestacaoRegistrada,
 } from '@/lib/financiamento/calculo'
 import { pagamentosPrestacoes, previstosParaAtualizar, vincularDespesas, type DespesaFinanciamento } from '@/lib/financiamento/despesas'
@@ -153,17 +153,6 @@ test('meta de quitação: FGTS usado na liberação e falta coberta pela reserva
   const rica = planejarMeta({ config: { ...config, fontes: { ...config.fontes, reservaSaldo: 500000 } }, registradas, extras: [], mesAtual: '2026-11', alvo: '2028-12' })
   assert.equal(rica.falta, 0)
   assert.equal(rica.guardarPorMes, 0)
-})
-
-test('conciliação aponta só as divergências acima de R$ 0,10', () => {
-  const pagamentos = new Map([[20, { valor: 1129.63, data: '2026-04-25', fonte: 'despesa' as const }], [27, { valor: 1141.62, data: '2026-11-25', fonte: 'despesa' as const }]])
-  const c = conciliar(MONTICELLO, registradas, pagamentos)
-  const pago20 = c.get(20)!.find(x => x.id === 'pago')!
-  assert.equal(pago20.ok, false)
-  assert.equal(pago20.diferenca, 0.32)
-  assert.equal(c.get(27)!.find(x => x.id === 'pago')!.ok, true)
-  assert.equal(c.get(27)!.find(x => x.id === 'juros')!.ok, true)
-  assert.ok(c.get(15)!.every(x => x.ok))
 })
 
 test('despesas ligam pela data de vencimento e o pagamento vem delas', () => {

@@ -105,7 +105,7 @@ export default function ParametrosSheet({ config, onClose, onSalvo }: Props) {
             </label>
           </div>
           <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
-            A TR padrão vale para os meses sem TR informada (a TR real de cada mês é informada na própria prestação, em “Valores do extrato”).
+            A TR padrão vale para todos os meses projetados.
             O seguro é o da próxima prestação; na projeção ele acompanha o saldo devedor.
           </p>
 

@@ -210,7 +210,7 @@ export default function ImovelPage() {
           : `${fin.config.nome} · financiamento Caixa`}
         info={imovel === 'giardini'
           ? 'Controle do apartamento na planta: cronograma do contrato, correção mensal pelo INCC-M (índice de 2 meses antes, aplicado no dia 1º sobre o saldo) e projeção do custo final em três cenários. O pagamento de cada parcela vem da despesa Giardini em Finanças → Despesas (ligada pela data de vencimento), e o valor previsto das despesas em aberto é atualizado com o valor corrigido estimado.'
-          : 'Financiamento do Monticello na Caixa (SFH, PRICE, saldo corrigido pela TR): saldo devedor, cronograma até a quitação, simulador de amortização extra, meta de quitação. Toque numa prestação para pagar ou lançar os valores do extrato. O pagamento de cada prestação vem da despesa “Prestação Monticello” em Finanças → Despesas (ligada pelo mês do vencimento), e o previsto das despesas em aberto é atualizado com a prestação projetada.'}
+          : 'Financiamento do Monticello na Caixa (SFH, PRICE, saldo corrigido pela TR): saldo devedor, cronograma até a quitação, simulador de amortização extra, meta de quitação. Toque numa prestação para ver o detalhe e pagar. O pagamento de cada prestação vem da despesa “Prestação Monticello” em Finanças → Despesas (ligada pelo mês do vencimento), e o previsto das despesas em aberto é atualizado com a prestação projetada.'}
       >
         <div className="flex gap-1.5 mb-2" role="radiogroup" aria-label="Imóvel">
           {IMOVEIS.map(([id, label]) => (
@@ -376,7 +376,6 @@ export default function ImovelPage() {
         <PrestacaoSheet
           key={prestacaoSheet.numero}
           prestacao={prestacaoSheet}
-          conferencias={fin.conferencias.get(prestacaoSheet.numero) ?? []}
           onClose={() => setPrestacaoAberta(null)}
           onSalvo={fin.recarregar}
         />

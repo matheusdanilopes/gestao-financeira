@@ -66,9 +66,6 @@ export interface ConfigFinanciamento {
 /** Uso do FGTS em amortização exige 24 meses desde o último uso. */
 export const CARENCIA_FGTS_MESES = 24
 
-/** Diferença aceita entre valor devido e valor pago (a Caixa registra centavos). */
-export const TOLERANCIA_CONCILIACAO = 0.1
-
 export const MONTICELLO: ConfigFinanciamento = {
   id: 'monticello-605',
   nome: 'Monticello 605',

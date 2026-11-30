@@ -16,7 +16,7 @@
 
 import { mesDe, somarMeses } from '@/lib/imovel/correcao'
 import {
-  CARENCIA_FGTS_MESES, TOLERANCIA_CONCILIACAO,
+  CARENCIA_FGTS_MESES,
   type ConfigFinanciamento, type FonteAporte, type FontesMeta,
 } from './contrato'
 
@@ -432,59 +432,10 @@ export function planejarMeta(op: {
   }
 }
 
-// ─── Conciliação com o extrato (RF09) ────────────────────────────────────────
-
-export interface Conferencia {
-  id: 'soma' | 'pago' | 'juros' | 'saldo'
-  rotulo: string
-  /** Valor calculado pelo sistema. */
-  calculado: number
-  /** Valor oficial (extrato) ou pago. */
-  oficial: number
-  diferenca: number
-  ok: boolean
-}
-
 export interface PagamentoPrestacao {
   valor: number
   /** 'YYYY-MM-DD' */
   data: string
   /** De onde veio: despesa do app ou extrato da Caixa. */
   fonte: 'despesa' | 'extrato'
-}
-
-export function conciliar(
-  config: ConfigFinanciamento,
-  registradas: PrestacaoRegistrada[],
-  pagamentos: Map<number, PagamentoPrestacao>,
-  tolerancia = TOLERANCIA_CONCILIACAO,
-): Map<number, Conferencia[]> {
-  const i = jurosMensal(config)
-  const porNumero = new Map(registradas.map(r => [r.numero, r]))
-  const out = new Map<number, Conferencia[]>()
-  const item = (id: Conferencia['id'], rotulo: string, calculado: number, oficial: number): Conferencia => {
-    const diferenca = round2(oficial - calculado)
-    return { id, rotulo, calculado: round2(calculado), oficial: round2(oficial), diferenca, ok: Math.abs(diferenca) <= tolerancia + 1e-9 }
-  }
-
-  for (const r of [...registradas].sort((a, b) => a.numero - b.numero)) {
-    const lista: Conferencia[] = []
-    const devido = r.valorDevido
-    if (devido !== null && r.amortizacaoJuros !== null && r.seguro !== null && r.taxa !== null) {
-      lista.push(item('soma', 'Amort. + juros + seguro + taxa = devido', r.amortizacaoJuros + r.seguro + r.taxa, devido))
-    }
-    const pag = pagamentos.get(r.numero)
-    if (devido !== null && pag) {
-      lista.push(item('pago', pag.fonte === 'despesa' ? 'Pago (despesa) × devido' : 'Pago (extrato) × devido', devido, pag.valor))
-    }
-    if (r.juros !== null && r.amortizacao !== null && r.saldoApos !== null) {
-      lista.push(item('juros', 'Juros = saldo × taxa ÷ 12', (r.saldoApos + r.amortizacao) * i, r.juros))
-    }
-    const ant = porNumero.get(r.numero - 1)
-    if (ant?.saldoApos != null && r.correcaoMonetaria !== null && r.amortizacao !== null && r.saldoApos !== null) {
-      lista.push(item('saldo', 'Saldo anterior + TR − amortização', ant.saldoApos + r.correcaoMonetaria - r.amortizacao, r.saldoApos))
-    }
-    out.set(r.numero, lista)
-  }
-  return out
 }

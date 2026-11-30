@@ -21,8 +21,8 @@ export function duracao(meses: number): string {
 }
 
 export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParametros }: Props) {
-  const { config, projecao, proxima, atrasadas } = estado
-  const saldo = projecao.ancora.saldoApos
+  const { config, projecao, proxima, atrasadas, saldoAtual, mesesRestantes } = estado
+  const saldo = saldoAtual.valor
   const quitado = config.valorFinanciado > 0 ? Math.max(0, 1 - saldo / config.valorFinanciado) : 0
 
   return (
@@ -34,7 +34,7 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
             {config.nome}
-            <InfoPopover texto={`Saldo devedor depois da prestação ${projecao.ancora.numero} (última com saldo do extrato). Meses restantes e quitação saem da projeção: a TR (padrão ${pct(config.trPadraoMensal)} a.m.) corrige o saldo e a prestação todo mês, juros de ${pct(config.jurosAA)} a.a. ÷ 12 sobre o saldo corrigido, sistema PRICE. Amortizações extras registradas abatem o saldo e reduzem o prazo.`} />
+            <InfoPopover texto={`Saldo devedor depois da última prestação paga (a partir da ${projecao.ancora.numero}, calculado pelo app com a TR padrão). Meses restantes e quitação saem da projeção: a TR (padrão ${pct(config.trPadraoMensal)} a.m.) corrige o saldo e a prestação todo mês, juros de ${pct(config.jurosAA)} a.a. ÷ 12 sobre o saldo corrigido, sistema PRICE. Amortizações extras registradas abatem o saldo e reduzem o prazo.`} />
           </h2>
           <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{config.credor} · contrato {config.contrato}</p>
         </div>
@@ -46,7 +46,7 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
       <p className="text-xs text-gray-500 dark:text-gray-400">Saldo devedor atual</p>
       <p className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">{formatBRL(saldo)}</p>
       <p className="text-xs mt-0.5 text-gray-500 dark:text-gray-400">
-        após a prestação {projecao.ancora.numero} ({dataBr(projecao.ancora.vencimento)})
+        após a prestação {saldoAtual.numero} ({dataBr(saldoAtual.vencimento)}){saldoAtual.estimado ? ' · estimado' : ''}
       </p>
 
       <div className="mt-4">
@@ -62,10 +62,10 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
       <div className="grid grid-cols-2 gap-2 mt-4">
         <Tile
           titulo="Meses restantes"
-          valor={String(projecao.mesesRestantes)}
-          sub={projecao.quitacao ? `quita em ${mesCurto(projecao.quitacao)} · ${duracao(projecao.mesesRestantes)}` : 'não quita com estes parâmetros'}
+          valor={String(mesesRestantes)}
+          sub={projecao.quitacao ? `quita em ${mesCurto(projecao.quitacao)} · ${duracao(mesesRestantes)}` : 'não quita com estes parâmetros'}
         />
-        <Tile titulo="Juros a pagar" valor={formatBRL(projecao.jurosTotal)} sub="até a quitação, sem novos aportes" />
+        <Tile titulo="Juros a pagar" valor={formatBRL(estado.jurosAPagar)} sub="até a quitação, sem novos aportes" />
         <Tile
           titulo="Juros pagos"
           valor={formatBRL(estado.jurosPagos)}
