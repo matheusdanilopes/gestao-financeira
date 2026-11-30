@@ -180,3 +180,26 @@ test('atualiza só o previsto das despesas em aberto', () => {
   const itens = previstosParaAtualizar(r.parcelas, v)
   assert.deepEqual(itens, [{ id: 'c', valor: 2017 }]) // fator do boleto de set (1,0085) × 2.000
 })
+
+test('plano do balão: previsto, restante e quanto guardar por mês', async () => {
+  const { resumirPlanoBalao, diferencaMeses } = await import('@/lib/imovel/planoBalao')
+  assert.equal(diferencaMeses('2026-11', '2027-04'), 5)
+  const itens = [
+    { id: '1', parcelaId: 'B1', descricao: '13º', valor: 10000, mes: '2026-12' },
+    { id: '2', parcelaId: 'B1', descricao: 'Reserva', valor: 5000, mes: null },
+    { id: '3', parcelaId: 'B1', descricao: 'PLR', valor: 4000, mes: '2027-06' }, // depois do vencimento
+  ]
+  const r = resumirPlanoBalao(29000, '2027-04-25', itens, '2026-11-30')
+  assert.equal(r.planejado, 15000)
+  assert.equal(r.restante, 14000)
+  assert.equal(r.excedente, 0)
+  assert.equal(r.mesesAteVencimento, 5)
+  assert.equal(r.porMes, 2800)
+  assert.deepEqual(r.depoisDoVencimento.map(i => i.id), ['3'])
+
+  const coberto = resumirPlanoBalao(10000, '2027-04-25', [{ id: 'x', parcelaId: 'B1', descricao: 'a', valor: 12000, mes: null }], '2026-11-30')
+  assert.equal(coberto.restante, 0)
+  assert.equal(coberto.excedente, 2000)
+  assert.equal(coberto.porMes, null)
+  assert.equal(coberto.cobertura, 1)
+})

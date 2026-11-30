@@ -9,6 +9,7 @@ import CenariosImovel from '@/components/imovel/CenariosImovel'
 import CronogramaImovel from '@/components/imovel/CronogramaImovel'
 import IndicesImovel from '@/components/imovel/IndicesImovel'
 import PagamentoParcelaSheet from '@/components/imovel/PagamentoParcelaSheet'
+import BaloesImovel from '@/components/imovel/BaloesImovel'
 import { CARD_CLASS, hojeIso } from '@/components/imovel/formato'
 import { CONTRATO_GIARDINI_303 as CONTRATO } from '@/lib/imovel/contrato'
 import {
@@ -32,8 +33,8 @@ interface DadosApi {
   config: { habite_se: string | null } | null
 }
 
-type Aba = 'resumo' | 'parcelas' | 'indices'
-const ABAS: [Aba, string][] = [['resumo', 'Resumo'], ['parcelas', 'Parcelas'], ['indices', 'Índices']]
+type Aba = 'resumo' | 'parcelas' | 'baloes' | 'indices'
+const ABAS: [Aba, string][] = [['resumo', 'Resumo'], ['parcelas', 'Parcelas'], ['baloes', 'Balões'], ['indices', 'Índices']]
 
 /** Reconsulta o Banco Central se a última atualização tiver mais que isso. */
 const INTERVALO_ATUALIZACAO_MS = 12 * 60 * 60 * 1000
@@ -221,6 +222,11 @@ export default function ImovelPage() {
             {aba === 'parcelas' && (
               <div key="parcelas" className="tab-content-enter">
                 <CronogramaImovel resultado={resultado} mesHoje={mesHoje} onAbrirParcela={setParcelaAberta} />
+              </div>
+            )}
+            {aba === 'baloes' && (
+              <div key="baloes" className="tab-content-enter">
+                <BaloesImovel resultado={resultado} hoje={hoje} />
               </div>
             )}
             {aba === 'indices' && (
