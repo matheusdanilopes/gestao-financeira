@@ -7,7 +7,7 @@ import PageHeader from '@/components/PageHeader'
 import ResumoImovel from '@/components/imovel/ResumoImovel'
 import CenariosImovel from '@/components/imovel/CenariosImovel'
 import CronogramaImovel from '@/components/imovel/CronogramaImovel'
-import IndicesImovel from '@/components/imovel/IndicesImovel'
+import ParametrosImovelSheet from '@/components/imovel/ParametrosImovelSheet'
 import PagamentoParcelaSheet from '@/components/imovel/PagamentoParcelaSheet'
 import BaloesImovel from '@/components/imovel/BaloesImovel'
 import ResumoFinanciamento from '@/components/financiamento/ResumoFinanciamento'
@@ -44,9 +44,9 @@ interface DadosApi {
 type Imovel = 'giardini' | 'monticello'
 const IMOVEIS: [Imovel, string][] = [['giardini', 'Giardini 303'], ['monticello', 'Monticello 605']]
 
-type Aba = 'resumo' | 'parcelas' | 'baloes' | 'indices' | 'prestacoes' | 'simulador'
+type Aba = 'resumo' | 'parcelas' | 'baloes' | 'prestacoes' | 'simulador'
 const ABAS_IMOVEL: Record<Imovel, [Aba, string][]> = {
-  giardini: [['resumo', 'Resumo'], ['parcelas', 'Parcelas'], ['baloes', 'Balões'], ['indices', 'Índices']],
+  giardini: [['resumo', 'Resumo'], ['parcelas', 'Parcelas'], ['baloes', 'Balões']],
   monticello: [['resumo', 'Resumo'], ['prestacoes', 'Prestações'], ['simulador', 'Simulador']],
 }
 
@@ -81,6 +81,7 @@ export default function ImovelPage() {
   }
   const [prestacaoAberta, setPrestacaoAberta] = useState<number | null>(null)
   const [parametrosAbertos, setParametrosAbertos] = useState(false)
+  const [parametrosGiardiniAbertos, setParametrosGiardiniAbertos] = useState(false)
   const [parcelaAberta, setParcelaAberta] = useState<string | null>(null)
   const autoAtualizou = useRef(false)
   /** Índices conferidos no Banco Central — só depois disso o previsto das despesas é sincronizado. */
@@ -325,7 +326,7 @@ export default function ImovelPage() {
           <>
             {aba === 'resumo' && (
               <div key="resumo" className="tab-content-enter space-y-4">
-                <ResumoImovel contrato={CONTRATO} resultado={resultado} onAbrirParcela={setParcelaAberta} />
+                <ResumoImovel contrato={CONTRATO} resultado={resultado} onAbrirParcela={setParcelaAberta} onParametros={() => setParametrosGiardiniAbertos(true)} />
                 <CenariosImovel resultados={resultados} selecionado={cenarioId} onSelecionar={setCenarioId} base12m={base12m} />
                 <GraficoEvolucaoImovel resultados={resultados} selecionado={cenarioId} mesHoje={mesHoje} />
               </div>
@@ -338,24 +339,6 @@ export default function ImovelPage() {
             {aba === 'baloes' && (
               <div key="baloes" className="tab-content-enter">
                 <BaloesImovel resultado={resultado} hoje={hoje} />
-              </div>
-            )}
-            {aba === 'indices' && (
-              <div key="indices" className="tab-content-enter">
-                <IndicesImovel
-                  key={habiteSe ?? 'sem-habite'}
-                  indices={indices}
-                  fontes={fontes}
-                  ultimaAtualizacao={ultimaAtualizacao}
-                  atualizando={atualizando}
-                  erroAtualizacao={erroAtualizacao}
-                  onAtualizar={atualizarIndices}
-                  pendentes={pendentes}
-                  habiteSe={habiteSe}
-                  resumo={resultado.resumo}
-                  onSalvarManual={salvarManual}
-                  onSalvarHabiteSe={salvarHabiteSe}
-                />
               </div>
             )}
           </>
@@ -378,6 +361,23 @@ export default function ImovelPage() {
           prestacao={prestacaoSheet}
           onClose={() => setPrestacaoAberta(null)}
           onSalvo={fin.recarregar}
+        />
+      )}
+      {parametrosGiardiniAbertos && (
+        <ParametrosImovelSheet
+          key={habiteSe ?? 'sem-habite'}
+          indices={indices}
+          fontes={fontes}
+          ultimaAtualizacao={ultimaAtualizacao}
+          atualizando={atualizando}
+          erroAtualizacao={erroAtualizacao}
+          onAtualizar={atualizarIndices}
+          pendentes={pendentes}
+          habiteSe={habiteSe}
+          resumo={resultado.resumo}
+          onSalvarManual={salvarManual}
+          onSalvarHabiteSe={salvarHabiteSe}
+          onClose={() => setParametrosGiardiniAbertos(false)}
         />
       )}
       {parametrosAbertos && (
