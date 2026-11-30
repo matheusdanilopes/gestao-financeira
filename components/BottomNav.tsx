@@ -14,7 +14,7 @@ import FabQuickLaunchSheet, { medirAncora, type Ancora } from '@/components/FabQ
 import { NAV_MODULES, type NavModuleItem, type NavModuleKey } from '@/lib/navModules'
 
 const ROTAS_COM_MENU = [
-  '/dashboard', '/financas', '/contas', '/receitas', '/investimentos',
+  '/dashboard', '/financas', '/contas', '/receitas', '/investimentos', '/imovel',
   '/compras', '/assinaturas', '/parcelamentos', '/compras-previstas',
   '/wishlist', '/lista-mercado', '/lista-mercado/historico', '/listas-compras',
   '/relatorios', '/analytics', '/analise-comportamento', '/chat', '/configuracoes', '/importar',
@@ -29,7 +29,7 @@ const ROTAS_COM_MENU = [
 // fica de fora daqui até ganhar o mesmo suporte.
 const ROTAS_OFFLINE = ['/dashboard', '/lista-mercado']
 
-const ROTAS_FINANCAS = ['/financas', '/contas', '/receitas', '/investimentos', '/analise-comportamento']
+const ROTAS_FINANCAS = ['/financas', '/contas', '/receitas', '/investimentos', '/imovel', '/analise-comportamento']
 const ROTAS_CARTAO   = ['/compras', '/assinaturas', '/parcelamentos', '/compras-previstas']
 const ROTAS_LISTAS   = ['/wishlist', '/lista-mercado', '/listas-compras']
 const ROTAS_RELATORIOS = ['/relatorios', '/analytics']
