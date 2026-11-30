@@ -4,7 +4,7 @@ import {
   Receipt, TrendingUp, PiggyBank,
   ShoppingCart, RepeatIcon, Layers,
   Heart, ShoppingBasket, Crown,
-  BarChart3, BookmarkPlus,
+  BarChart3, BookmarkPlus, Building2,
 } from 'lucide-react'
 
 export interface NavModuleItem {
@@ -32,6 +32,7 @@ const financas: NavModule = {
     { href: '/financas?tab=despesas', label: 'Despesas', Icon: Receipt, iconColor: 'text-red-500', iconBg: 'bg-red-50' },
     { href: '/financas?tab=receitas', label: 'Receitas', Icon: TrendingUp, iconColor: 'text-green-600', iconBg: 'bg-green-50' },
     { href: '/financas?tab=investimentos', label: 'Investimentos', Icon: PiggyBank, iconColor: 'text-blue-600', iconBg: 'bg-blue-50' },
+    { href: '/imovel', label: 'Apartamento', Icon: Building2, iconColor: 'text-indigo-600 dark:text-indigo-400', iconBg: 'bg-indigo-50 dark:bg-indigo-900/20' },
     { href: '/analise-comportamento', label: 'Análise do Fin', Icon: criarIconeFin(20), iconColor: 'text-violet-600 dark:text-violet-400', iconBg: 'bg-violet-50 dark:bg-violet-900/20' },
   ],
 }
