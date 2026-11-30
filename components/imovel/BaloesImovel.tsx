@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, Database, Plus, Target, Trash2 } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Database, Plus, Target, Trash2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ParcelaCalculada, ResultadoImovel } from '@/lib/imovel/correcao'
@@ -41,6 +41,11 @@ export default function BaloesImovel({ resultado, hoje }: Props) {
   useEffect(() => { carregar() }, [carregar])
 
   const baloes = resultado.parcelas.filter(p => p.tipo === 'balao')
+  const abertos = baloes.filter(b => b.status !== 'paga')
+  const totais = abertos.reduce((t, b) => {
+    const r = resumirPlanoBalao(b.valorCorrigido, b.vencimentoEfetivo, (itens ?? []).filter(i => i.parcelaId === b.id), hoje)
+    return { valor: t.valor + r.valorBalao, planejado: t.planejado + Math.min(r.planejado, r.valorBalao), falta: t.falta + r.restante }
+  }, { valor: 0, planejado: 0, falta: 0 })
 
   return (
     <div className="space-y-4">
@@ -57,6 +62,25 @@ export default function BaloesImovel({ resultado, hoje }: Props) {
         <p className="text-xs text-gray-400 dark:text-gray-500 ml-10">
           Valores estimados no cenário {resultado.cenario.nome.toLowerCase()} · só informativo
         </p>
+
+        {itens !== null && abertos.length > 0 && (
+          <>
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              <Numero titulo={abertos.length === baloes.length ? 'Total dos balões' : `Balões em aberto (${abertos.length})`} valor={formatBRL(totais.valor)} />
+              <Numero titulo="Planejado" valor={formatBRL(totais.planejado)} destaque="ok" />
+              <Numero titulo="Falta planejar" valor={formatBRL(totais.falta)} destaque={totais.falta > 0 ? 'falta' : 'ok'} />
+            </div>
+            <div className="mt-3 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${totais.valor > 0 ? Math.min(100, (totais.planejado / totais.valor) * 100) : 0}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
+              {totais.valor > 0 ? Math.round((totais.planejado / totais.valor) * 100) : 0}% do valor dos balões já está planejado
+            </p>
+          </>
+        )}
       </div>
 
       {semTabela && (
@@ -96,6 +120,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
   const valorBalao = pago ? balao.pagamento!.valorPago : balao.valorCorrigido
   const r = resumirPlanoBalao(valorBalao, balao.vencimentoEfetivo, itens, hoje)
 
+  const [aberto, setAberto] = useState(false)
   const [descricao, setDescricao] = useState('')
   const [valor, setValor] = useState('')
   const [mes, setMes] = useState('')
@@ -132,47 +157,66 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
 
   return (
     <div className={CARD_CLASS}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100">{balao.rotulo}</h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400">vence {dataBr(balao.vencimentoEfetivo)}</p>
-      </div>
-
-      {pago ? (
-        <div className="mt-2 flex items-center gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <p className="text-sm text-emerald-800 dark:text-emerald-300">
-            Pago em {dataBr(balao.pagamento!.dataPagamento)} · {formatBRL(valorBalao)}
-          </p>
+      <button
+        type="button"
+        onClick={() => setAberto(a => !a)}
+        aria-expanded={aberto}
+        className="w-full text-left"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100">{balao.rotulo}</h3>
+          <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+            vence {dataBr(balao.vencimentoEfetivo)}
+            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${aberto ? 'rotate-180' : ''}`} />
+          </span>
         </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-3 gap-2 mt-3">
-            <Numero titulo={balao.projetado ? 'Valor estimado' : 'Valor do balão'} valor={formatBRL(r.valorBalao)} />
-            <Numero titulo="Previsto" valor={formatBRL(r.planejado)} />
-            <Numero
-              titulo={r.excedente > 0 ? 'Sobra' : 'Falta'}
-              valor={formatBRL(r.excedente > 0 ? r.excedente : r.restante)}
-              destaque={r.excedente > 0 || r.restante === 0 ? 'ok' : 'falta'}
-            />
-          </div>
 
-          <div className="mt-3 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${r.cobertura >= 1 ? 'bg-emerald-500' : 'bg-orange-500'}`}
-              style={{ width: `${r.cobertura * 100}%` }}
-            />
+        {pago ? (
+          <div className="mt-2 flex items-center gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <p className="text-sm text-emerald-800 dark:text-emerald-300">
+              Pago em {dataBr(balao.pagamento!.dataPagamento)} · {formatBRL(valorBalao)}
+            </p>
           </div>
-          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
-            {r.restante === 0
-              ? 'Balão coberto pelo planejamento.'
-              : r.porMes !== null
-                ? <>Para cobrir o que falta: <b className="text-gray-700 dark:text-gray-200">{formatBRL(r.porMes)}/mês</b> nos próximos {r.mesesAteVencimento} {r.mesesAteVencimento === 1 ? 'mês' : 'meses'}.</>
-                : 'Vence neste mês.'}
+        ) : (
+          <>
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              <Numero titulo={balao.projetado ? 'Valor estimado' : 'Valor do balão'} valor={formatBRL(r.valorBalao)} />
+              <Numero titulo="Planejado" valor={formatBRL(r.planejado)} />
+              <Numero
+                titulo={r.excedente > 0 ? 'Sobra' : 'Falta'}
+                valor={formatBRL(r.excedente > 0 ? r.excedente : r.restante)}
+                destaque={r.excedente > 0 || r.restante === 0 ? 'ok' : 'falta'}
+              />
+            </div>
+
+            <div className="mt-3 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${r.cobertura >= 1 ? 'bg-emerald-500' : 'bg-orange-500'}`}
+                style={{ width: `${r.cobertura * 100}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
+              {r.restante === 0
+                ? 'Balão coberto pelo planejamento.'
+                : r.porMes !== null
+                  ? <>Para cobrir o que falta: <b className="text-gray-700 dark:text-gray-200">{formatBRL(r.porMes)}/mês</b> nos próximos {r.mesesAteVencimento} {r.mesesAteVencimento === 1 ? 'mês' : 'meses'}.</>
+                  : 'Vence neste mês.'}
+            </p>
+          </>
+        )}
+        {!aberto && (!pago || itens.length > 0) && (
+          <p className="text-[11px] font-semibold text-primary-600 dark:text-primary-400 mt-2">
+            {itens.length > 0 ? `Ver ${itens.length} ${itens.length === 1 ? 'valor planejado' : 'valores planejados'}` : 'Planejar valores'}
           </p>
-        </>
+        )}
+      </button>
+
+      {aberto && itens.length === 0 && pago && (
+        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">Nenhum valor planejado lançado.</p>
       )}
 
-      {itens.length > 0 && (
+      {aberto && itens.length > 0 && (
         <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800">
           {itens.map(i => {
             const atrasado = r.depoisDoVencimento.includes(i)
@@ -197,7 +241,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
         </ul>
       )}
 
-      {!pago && !bloqueado && (
+      {aberto && !pago && !bloqueado && (
         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2">
           <input value={descricao} onChange={e => setDescricao(e.target.value)} className={INPUT_CLASS} placeholder="De onde vem (ex.: 13º salário)" maxLength={120} />
           <div className="grid grid-cols-2 gap-2">
@@ -210,7 +254,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
             disabled={salvando}
             className="tap-scale w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 disabled:opacity-50"
           >
-            <Plus className="w-4 h-4" /> {salvando ? 'Adicionando…' : 'Adicionar valor previsto'}
+            <Plus className="w-4 h-4" /> {salvando ? 'Adicionando…' : 'Adicionar valor planejado'}
           </button>
         </div>
       )}
