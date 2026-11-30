@@ -33,7 +33,7 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
 
   async function salvar(close: () => void) {
     setErro(null)
-    if (!(valorNum > 0)) { setErro('Informe o valor pago.'); return }
+    if (!(valorNum > 0)) { setErro(pag ? 'Informe o valor pago.' : 'Informe o valor do boleto.'); return }
     setSalvando(true)
     try {
       const res = await fetch('/api/imovel', {
@@ -105,7 +105,7 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
 
           <div className="space-y-3">
             <label className="block">
-              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Valor pago no boleto (R$)</span>
+              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">{pag ? 'Valor pago (R$)' : 'Valor do boleto (R$)'}</span>
               <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
               {parcela.corrigida && correcaoDigitada !== null && Math.abs(correcaoDigitada - correcaoPrevista) >= 0.01 && (
                 <span className="block text-[11px] text-gray-500 dark:text-gray-400 mt-1">
@@ -114,15 +114,15 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
               )}
             </label>
             <label className="block">
-              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Data do pagamento</span>
+              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">{pag ? 'Data do pagamento' : 'Data de pagamento'}</span>
               <input type="date" value={data} onChange={e => setData(e.target.value)} className={`${INPUT_CLASS} mt-1`} />
             </label>
           </div>
 
           <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-3">
             {despesa
-              ? <>Ao pagar, a despesa <b>{despesa.item}</b> de {mesDespesa} fica paga em Finanças → Despesas.</>
-              : <>Ao pagar, será criada a despesa <b>{nomeDespesa}</b> em {mesDespesa}, já paga.</>}
+              ? <>{pag ? 'Baixa feita' : 'Ao confirmar, a baixa é feita'} na despesa <b>{despesa.item}</b> de {mesDespesa} em Finanças → Despesas.</>
+              : <>Ao confirmar, será criada a despesa <b>{nomeDespesa}</b> em {mesDespesa}, já com a baixa.</>}
           </p>
 
           {erro && <p className="mt-3 text-xs text-red-600">{erro}</p>}
