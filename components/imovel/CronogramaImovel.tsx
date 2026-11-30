@@ -50,7 +50,7 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
         </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Mês a mês
-          <InfoPopover texto="Em cada mês: o índice aplicado no dia 1º (INCC-M de 2 meses antes, conforme o contrato), o fator acumulado desde a assinatura, as parcelas do mês com o valor nominal e o corrigido, e o valor total do contrato naquele mês. Toque numa parcela para registrar o pagamento do boleto." />
+          <InfoPopover texto="Em cada mês: o índice aplicado no dia 1º (INCC-M de 2 meses antes, conforme o contrato), o fator acumulado desde a assinatura, as parcelas do mês com o valor nominal e o corrigido, e o valor total do contrato naquele mês. Toque numa parcela para pagar a despesa Giardini correspondente (ou criá-la, no caso da entrada e dos balões)." />
         </h2>
       </div>
 

@@ -27,7 +27,7 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela }: Pr
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
             {contrato.nome}
-            <InfoPopover texto="Custo final = boletos já pagos (valor real, sem multa/juros) + parcelas futuras corrigidas pelo INCC-M já publicado e, nos meses sem índice, pela taxa do cenário escolhido. Saldo devedor hoje = parcelas ainda não pagas corrigidas até o mês atual." />
+            <InfoPopover texto="Custo final = parcelas já pagas (valor real lançado na despesa Giardini) + parcelas futuras corrigidas pelo INCC-M já publicado e, nos meses sem índice, pela taxa do cenário escolhido. Saldo devedor hoje = parcelas ainda não pagas corrigidas até o mês atual." />
           </h2>
           <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{contrato.descricao}</p>
         </div>

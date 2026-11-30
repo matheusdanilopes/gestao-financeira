@@ -13,8 +13,11 @@ import { CARD_CLASS, hojeIso } from '@/components/imovel/formato'
 import { CONTRATO_GIARDINI_303 as CONTRATO } from '@/lib/imovel/contrato'
 import {
   calcularImovel, incc12Meses, mesDe, montarCenarios, somarMeses,
-  type CenarioId, type Indices, type NomeIndice, type PagamentoImovel,
+  type CenarioId, type Indices, type NomeIndice,
 } from '@/lib/imovel/correcao'
+import {
+  pagamentosDasDespesas, previstosParaAtualizar, vincularDespesas, type DespesaGiardini,
+} from '@/lib/imovel/despesas'
 
 const GraficoEvolucaoImovel = dynamic(() => import('@/components/imovel/GraficoEvolucaoImovel'), {
   ssr: false,
@@ -22,12 +25,9 @@ const GraficoEvolucaoImovel = dynamic(() => import('@/components/imovel/GraficoE
 })
 
 interface LinhaIndice { indice: NomeIndice; mes: string; variacao: number | string; fonte: 'bcb' | 'manual'; updated_at: string }
-interface LinhaPagamento {
-  parcela_id: string; data_pagamento: string; valor_pago: number | string; valor_encargos: number | string; observacao: string | null
-}
 interface DadosApi {
   semTabelas?: boolean
-  pagamentos: LinhaPagamento[]
+  despesas: DespesaGiardini[]
   indices: LinhaIndice[]
   config: { habite_se: string | null } | null
 }
@@ -43,6 +43,9 @@ export default function ImovelPage() {
   const [cenarioId, setCenarioId] = useState<CenarioId>('base')
   const [parcelaAberta, setParcelaAberta] = useState<string | null>(null)
   const autoAtualizou = useRef(false)
+  /** Índices conferidos no Banco Central — só depois disso o previsto das despesas é sincronizado. */
+  const [indicesProntos, setIndicesProntos] = useState(false)
+  const ultimaSincronizacao = useRef('')
 
   const hoje = hojeIso()
   const mesHoje = mesDe(hoje)
@@ -82,7 +85,11 @@ export default function ImovelPage() {
       if (!d || d.semTabelas || autoAtualizou.current) return
       autoAtualizou.current = true
       const ultima = d.indices.filter(i => i.fonte === 'bcb').reduce((m, i) => (i.updated_at > m ? i.updated_at : m), '')
-      if (!ultima || Date.now() - new Date(ultima).getTime() > INTERVALO_ATUALIZACAO_MS) atualizarIndices()
+      if (!ultima || Date.now() - new Date(ultima).getTime() > INTERVALO_ATUALIZACAO_MS) {
+        atualizarIndices().finally(() => setIndicesProntos(true))
+      } else {
+        setIndicesProntos(true)
+      }
     })
   }, [carregar, atualizarIndices])
 
@@ -99,13 +106,9 @@ export default function ImovelPage() {
     return { indices, fontes, ultimaAtualizacao: ultima || null }
   }, [dados])
 
-  const pagamentos: PagamentoImovel[] = useMemo(() => (dados?.pagamentos ?? []).map(p => ({
-    parcelaId: p.parcela_id,
-    dataPagamento: p.data_pagamento,
-    valorPago: Number(p.valor_pago),
-    valorEncargos: Number(p.valor_encargos) || 0,
-    observacao: p.observacao,
-  })), [dados])
+  // Pagamento de cada parcela = despesa Giardini ligada a ela (Finanças → Despesas).
+  const vinculo = useMemo(() => vincularDespesas(CONTRATO.parcelas, dados?.despesas ?? []), [dados])
+  const pagamentos = useMemo(() => pagamentosDasDespesas(vinculo), [vinculo])
 
   const habiteSe = dados?.config?.habite_se ?? null
 
@@ -115,6 +118,22 @@ export default function ImovelPage() {
   }, [indices, pagamentos, habiteSe, hoje, mesHoje])
 
   const resultado = resultados.find(r => r.cenario.id === cenarioId) ?? resultados[1]
+  const resultadoBase = resultados[1]
+
+  // Valor previsto das despesas Giardini em aberto = valor corrigido estimado (cenário base).
+  useEffect(() => {
+    if (!indicesProntos || !dados || atualizando) return
+    const itens = previstosParaAtualizar(resultadoBase.parcelas, vinculo)
+    const assinatura = JSON.stringify(itens)
+    if (itens.length === 0 || assinatura === ultimaSincronizacao.current) return
+    ultimaSincronizacao.current = assinatura
+    fetch('/api/imovel/previstos', {
+      method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itens }),
+    })
+      .then(res => (res.ok ? carregar() : null))
+      .catch(() => {})
+  }, [indicesProntos, dados, atualizando, resultadoBase, vinculo, carregar])
   const base12m = incc12Meses(indices['INCC-M'], mesHoje)
   const pendentes = resultado.meses
     .filter(m => m.taxaProjetada && m.mes <= somarMeses(mesHoje, 1) && m.mesIndice)
@@ -145,7 +164,7 @@ export default function ImovelPage() {
         title="Apartamento"
         icon={Building2}
         subtitle={`${CONTRATO.nome} · contrato de ${CONTRATO.assinatura.split('-').reverse().join('/')}`}
-        info="Controle do apartamento na planta: cronograma do contrato, correção mensal pelo INCC-M (índice de 2 meses antes, aplicado no dia 1º sobre o saldo), boletos pagos e projeção do custo final em três cenários. Registre cada boleto pago para que a projeção use a correção real cobrada pela construtora."
+        info="Controle do apartamento na planta: cronograma do contrato, correção mensal pelo INCC-M (índice de 2 meses antes, aplicado no dia 1º sobre o saldo) e projeção do custo final em três cenários. O pagamento de cada parcela vem da despesa Giardini em Finanças → Despesas (ligada pela data de vencimento), e o valor previsto das despesas em aberto é atualizado com o valor corrigido estimado."
       />
 
       <div className="page-content space-y-4">
@@ -157,7 +176,7 @@ export default function ImovelPage() {
           <div className={`${CARD_CLASS} flex gap-3`}>
             <Database className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <p className="text-sm text-gray-700 dark:text-gray-200">
-              Falta criar as tabelas do controle. Rode <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 rounded">supabase/migration_imovel.sql</code> no SQL Editor do Supabase e recarregue a tela. Enquanto isso, os valores abaixo mostram o contrato sem pagamentos registrados.
+              Falta criar as tabelas dos índices. Rode <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 rounded">supabase/migration_imovel.sql</code> no SQL Editor do Supabase e recarregue a tela. Enquanto isso, a correção usa só a taxa do cenário.
             </p>
           </div>
         )}
@@ -195,6 +214,7 @@ export default function ImovelPage() {
         <PagamentoParcelaSheet
           key={parcelaSheet.id}
           parcela={parcelaSheet}
+          despesa={vinculo.get(parcelaSheet.id) ?? null}
           onClose={() => setParcelaAberta(null)}
           onSalvo={carregar}
         />

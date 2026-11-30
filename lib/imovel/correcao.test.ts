@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { CONTRATO_GIARDINI_303 as contrato } from '@/lib/imovel/contrato'
 import { calcularImovel, montarCenarios, incc12Meses, somarMeses, type Cenario, type Indices } from '@/lib/imovel/correcao'
 import { parseSerieBcb } from '@/lib/imovel/bcb'
+import {
+  vincularDespesas, pagamentosDasDespesas, previstosParaAtualizar, mesReferenciaPara, nomeDespesaPara, type DespesaGiardini,
+} from '@/lib/imovel/despesas'
 
 const zero: Cenario = { id: 'base', nome: 'Base', taxaAnual: 0, taxaMensal: 0 }
 const semIndices: Indices = { 'INCC-M': {}, 'IGP-M': {} }
@@ -126,4 +129,54 @@ test('lê a série do Banco Central', () => {
     [{ mes: '2026-09', variacao: 0.25 }, { mes: '2026-10', variacao: -0.1 }],
   )
   assert.deepEqual(parseSerieBcb(null), [])
+})
+
+// ─── Ligação com as despesas Giardini ────────────────────────────────────────
+
+const despesa = (id: string, item: string, mesRef: string, venc: string | null, pago = false, valorReal: number | null = null): DespesaGiardini => ({
+  id, item, mes_referencia: mesRef, categoria: 'Moradia', responsavel: 'Matheus',
+  valor_previsto: 2050, valor_real: valorReal, pago, data_pagamento: pago ? venc : null, data_vencimento: venc,
+})
+
+test('liga as despesas às parcelas pela data de vencimento', () => {
+  const despesas = [
+    despesa('a', 'Giardini', '2026-08-01', '2026-09-10', true, 2017),
+    despesa('b', 'Prestação Giardini', '2026-09-01', '2026-10-10', true, 2022.04),
+    despesa('c', 'Prestação Giardini', '2026-11-01', '2026-12-10'),
+    despesa('d', 'Prestação Giardini', '2027-03-01', '2027-04-10'),
+    despesa('e', 'Prestação Giardini – Balão 1/3', '2027-03-01', '2027-04-25'),
+    despesa('f', 'Prestação Giardini', '2027-04-01', null), // sem vencimento: mês seguinte
+    despesa('g', 'Giardini balão', '2028-03-01', '2028-04-20'), // data diferente, mesmo mês
+  ]
+  const v = vincularDespesas(contrato.parcelas, despesas)
+  assert.equal(v.get('M01')?.id, 'a')
+  assert.equal(v.get('M02')?.id, 'b')
+  assert.equal(v.get('M04')?.id, 'c')
+  assert.equal(v.get('M08')?.id, 'd')
+  assert.equal(v.get('B1')?.id, 'e')
+  assert.equal(v.get('M09')?.id, 'f')
+  assert.equal(v.get('B2')?.id, 'g')
+  assert.equal(v.has('M03'), false)
+
+  const pags = pagamentosDasDespesas(v)
+  assert.deepEqual(pags.map(p => [p.parcelaId, p.valorPago]), [['M01', 2017], ['M02', 2022.04]])
+})
+
+test('nova despesa fica no mês anterior ao vencimento', () => {
+  assert.equal(mesReferenciaPara('2027-04-25'), '2027-03-01')
+  assert.equal(mesReferenciaPara('2026-08-19'), '2026-07-01')
+  const b1 = contrato.parcelas.find(p => p.id === 'B1')!
+  assert.equal(nomeDespesaPara(b1), 'Prestação Giardini – Balão 1/3')
+  assert.equal(nomeDespesaPara(contrato.parcelas.find(p => p.id === 'M05')!), 'Prestação Giardini')
+})
+
+test('atualiza só o previsto das despesas em aberto', () => {
+  const v = vincularDespesas(contrato.parcelas, [
+    despesa('a', 'Giardini', '2026-08-01', '2026-09-10', true, 2017),
+    despesa('c', 'Prestação Giardini', '2026-11-01', '2026-12-10'),
+  ])
+  const cen: Cenario = { id: 'base', nome: 'Base', taxaAnual: 0, taxaMensal: 0 }
+  const r = calcularImovel({ contrato, indices: semIndices, pagamentos: pagamentosDasDespesas(v), cenario: cen, hoje: '2026-11-30' })
+  const itens = previstosParaAtualizar(r.parcelas, v)
+  assert.deepEqual(itens, [{ id: 'c', valor: 2017 }]) // fator do boleto de set (1,0085) × 2.000
 })
