@@ -46,6 +46,11 @@ export default function ImovelPage() {
   const [erroAtualizacao, setErroAtualizacao] = useState<string | null>(null)
   const [cenarioId, setCenarioId] = useState<CenarioId>('base')
   const [aba, setAba] = useState<Aba>('resumo')
+  // Permite abrir direto numa aba (ex.: /imovel?aba=baloes, vindo do aporte do investimento Giardini).
+  useEffect(() => {
+    const pedida = new URLSearchParams(window.location.search).get('aba')
+    if (ABAS.some(([id]) => id === pedida)) setAba(pedida as Aba)
+  }, [])
   const [parcelaAberta, setParcelaAberta] = useState<string | null>(null)
   const autoAtualizou = useRef(false)
   /** Índices conferidos no Banco Central — só depois disso o previsto das despesas é sincronizado. */
