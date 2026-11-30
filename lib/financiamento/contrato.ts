@@ -45,8 +45,12 @@ export interface ConfigFinanciamento {
   /** Juros nominais ao ano (decimal). Juros do mês = taxa ÷ 12. */
   jurosAA: number
   diaVencimento: number
-  /** TR padrão ao mês (decimal: 0.0012 = 0,12%). */
+  /** TR padrão ao mês (decimal: 0.0012 = 0,12%) para os meses sem TR publicada. */
   trPadraoMensal: number
+  /** true: a TR padrão é a média dos últimos 12 meses do Banco Central. */
+  trAutomatica: boolean
+  /** TR publicada por mês da prestação ('YYYY-MM' → decimal). */
+  trPorMes: Record<string, number>
   /** Seguro da próxima prestação; na projeção acompanha o saldo. */
   seguro: number
   taxaAdministracao: number
@@ -77,6 +81,8 @@ export const MONTICELLO: ConfigFinanciamento = {
   jurosAA: 0.0716,
   diaVencimento: 1,
   trPadraoMensal: 0.0012,
+  trAutomatica: true,
+  trPorMes: {},
   seguro: 30.25,
   taxaAdministracao: 25,
   ancora: { numero: 27, vencimento: '2026-12-01', amortizacaoJuros: 1086.45, saldoApos: 137390.24 },

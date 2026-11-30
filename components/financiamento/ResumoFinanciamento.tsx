@@ -34,7 +34,7 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
             {config.nome}
-            <InfoPopover texto={`Saldo devedor depois da última prestação paga (a partir da ${projecao.ancora.numero}, calculado pelo app com a TR padrão). Meses restantes e quitação saem da projeção: a TR (padrão ${pct(config.trPadraoMensal)} a.m.) corrige o saldo e a prestação todo mês, juros de ${pct(config.jurosAA)} a.a. ÷ 12 sobre o saldo corrigido, sistema PRICE. Amortizações extras registradas abatem o saldo e reduzem o prazo.`} />
+            <InfoPopover texto={`Saldo devedor depois da última prestação paga (a partir da ${projecao.ancora.numero}, calculado pelo app com a TR padrão). Meses restantes e quitação saem da projeção: a TR corrige o saldo e a prestação todo mês (a publicada pelo Banco Central nos meses que já saíram; nos demais, ${pct(config.trPadraoMensal, 3)} a.m., ${estado.tr.automatica && estado.tr.media12 !== null ? 'média dos últimos 12 meses' : 'valor manual'}), juros de ${pct(config.jurosAA)} a.a. ÷ 12 sobre o saldo corrigido, sistema PRICE. Amortizações extras registradas abatem o saldo e reduzem o prazo.`} />
           </h2>
           <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{config.credor} · contrato {config.contrato}</p>
         </div>

@@ -13,6 +13,28 @@ import {
 import {
   pagamentosPrestacoes, previstosParaAtualizar, vincularDespesas, type DespesaFinanciamento,
 } from './despesas'
+import { mediaTr12, trPorMesPrestacao, type LinhaTr } from './tr'
+
+/** Reconsulta a TR no Banco Central se a última atualização tiver mais que isso. */
+const INTERVALO_TR_MS = 12 * 60 * 60 * 1000
+
+export interface InfoTr {
+  /** Média dos últimos 12 meses publicados (decimal), null sem dados. */
+  media12: number | null
+  mesesMedia: number
+  /** 'YYYY-MM' da última TR publicada. */
+  ultimoMes: string | null
+  /** ISO da última consulta ao Banco Central. */
+  ultimaAtualizacao: string | null
+  /** TR padrão em uso na projeção (decimal). */
+  padraoEmUso: number
+  automatica: boolean
+  /** Valor manual gravado (decimal). */
+  manual: number
+  atualizando: boolean
+  erro: string | null
+  semTabela: boolean
+}
 
 interface DadosApi {
   semTabelas?: boolean
@@ -20,6 +42,8 @@ interface DadosApi {
   prestacoes: Record<string, unknown>[]
   extras: Record<string, unknown>[]
   cenarios: Record<string, unknown>[]
+  tr?: { mes: string; tr: number | string; fonte: 'bcb' | 'manual'; updated_at: string }[]
+  trSemTabela?: boolean
   despesas: DespesaFinanciamento[]
 }
 
@@ -56,6 +80,8 @@ export interface EstadoFinanciamento {
   jurosPagos: number
   amortizadoHistorico: number
   inicioHistorico: number | null
+  tr: InfoTr
+  atualizarTr: () => Promise<void>
   recarregar: () => Promise<void>
 }
 
@@ -76,9 +102,59 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
     }
   }, [])
 
+  const [trAtualizando, setTrAtualizando] = useState(false)
+  const [trErro, setTrErro] = useState<string | null>(null)
+  const autoTr = useRef(false)
+
+  const atualizarTr = useCallback(async () => {
+    setTrAtualizando(true)
+    setTrErro(null)
+    try {
+      const res = await fetch('/api/financiamento/tr', { method: 'POST', credentials: 'include' })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error ?? 'Falha ao consultar o Banco Central')
+      await recarregar()
+    } catch (e) {
+      setTrErro(e instanceof Error ? e.message : 'Falha ao consultar o Banco Central')
+    } finally {
+      setTrAtualizando(false)
+    }
+  }, [recarregar])
+
   useEffect(() => { recarregar() }, [recarregar])
 
-  const config = useMemo(() => configDaLinha(dados?.config ?? null), [dados])
+  const linhasTr: LinhaTr[] = useMemo(() => (dados?.tr ?? []).map(l => ({
+    mes: String(l.mes).slice(0, 7), tr: Number(l.tr), fonte: l.fonte, updated_at: String(l.updated_at),
+  })), [dados])
+  const ultimaAtualizacaoTr = linhasTr.filter(l => l.fonte === 'bcb').reduce((m, l) => (l.updated_at > m ? l.updated_at : m), '') || null
+
+  // TR do Banco Central: consulta ao abrir se a última tiver mais de 12 h.
+  useEffect(() => {
+    if (!dados || dados.semTabelas || dados.trSemTabela || autoTr.current) return
+    autoTr.current = true
+    if (!ultimaAtualizacaoTr || Date.now() - new Date(ultimaAtualizacaoTr).getTime() > INTERVALO_TR_MS) atualizarTr()
+  }, [dados, ultimaAtualizacaoTr, atualizarTr])
+
+  const configBase = useMemo(() => configDaLinha(dados?.config ?? null), [dados])
+  const media = useMemo(() => mediaTr12(linhasTr), [linhasTr])
+  // Projeção: TR publicada nos meses que já têm; nos demais, a média de 12 meses (automática) ou o valor manual.
+  const config = useMemo(() => ({
+    ...configBase,
+    trPadraoMensal: configBase.trAutomatica && media ? media.media : configBase.trPadraoMensal,
+    trPorMes: trPorMesPrestacao(linhasTr),
+  }), [configBase, media, linhasTr])
+  const infoTr: InfoTr = {
+    media12: media?.media ?? null,
+    mesesMedia: media?.meses ?? 0,
+    ultimoMes: media?.ultimoMes ?? null,
+    ultimaAtualizacao: ultimaAtualizacaoTr,
+    padraoEmUso: config.trPadraoMensal,
+    automatica: configBase.trAutomatica,
+    manual: configBase.trPadraoMensal,
+    atualizando: trAtualizando,
+    erro: trErro,
+    semTabela: Boolean(dados?.trSemTabela),
+  }
   const registradas = useMemo(() => (dados?.prestacoes ?? []).map(prestacaoDaLinha), [dados])
   const extras = useMemo(() => (dados?.extras ?? []).map(aporteDaLinha), [dados])
   const cenarios = useMemo(() => (dados?.cenarios ?? []).map(cenarioDaLinha), [dados])
@@ -146,6 +222,8 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
     jurosPagos,
     amortizadoHistorico,
     inicioHistorico: hist[0]?.numero ?? null,
+    tr: infoTr,
+    atualizarTr,
     recarregar,
   }
 }

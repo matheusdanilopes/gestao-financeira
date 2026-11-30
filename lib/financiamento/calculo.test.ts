@@ -5,6 +5,7 @@ import {
   alertasFgts, ancoraEfetiva, comparar, historico, jurosMensal, liberacaoFgts, numeroDoMes,
   planejarMeta, projetar, vencimentoDoNumero, type PrestacaoRegistrada,
 } from '@/lib/financiamento/calculo'
+import { mediaTr12, trPorMesPrestacao } from '@/lib/financiamento/tr'
 import { pagamentosPrestacoes, previstosParaAtualizar, vincularDespesas, type DespesaFinanciamento } from '@/lib/financiamento/despesas'
 
 const registradas: PrestacaoRegistrada[] = CARGA_MONTICELLO.map(c => ({
@@ -183,4 +184,23 @@ test('despesas ligam pela data de vencimento e o pagamento vem delas', () => {
   const alvo = previstosParaAtualizar(p.linhas, v)
   assert.deepEqual(alvo.map(a => a.id), ['c', 'e'])
   assert.equal(alvo[0].valor, p.linhas[0].total)
+})
+
+test('TR do Banco Central: mês M corrige a prestação de M+1 e a média de 12 meses vira o padrão', () => {
+  const linhas = [
+    { mes: '2026-11', tr: 0.12, fonte: 'bcb' as const, updated_at: '' },
+    { mes: '2026-12', tr: 0.2, fonte: 'bcb' as const, updated_at: '' },
+  ]
+  const porMes = trPorMesPrestacao(linhas)
+  assert.equal(porMes['2027-01'], 0.002)
+  const m = mediaTr12(linhas)!
+  assert.equal(m.meses, 2)
+  assert.equal(m.ultimoMes, '2026-12')
+  assert.ok(Math.abs(m.media - (Math.sqrt(1.0012 * 1.002) - 1)) < 1e-12)
+
+  const p = projetar({ config: { ...MONTICELLO, trPorMes: porMes, trPadraoMensal: 0.001 }, registradas })
+  assert.equal(p.linhas[0].tr, 0.002)
+  assert.equal(p.linhas[0].correcao, Math.round(137390.24 * 0.002 * 100) / 100)
+  assert.equal(p.linhas[1].tr, 0.001)
+  assert.equal(mediaTr12([]), null)
 })

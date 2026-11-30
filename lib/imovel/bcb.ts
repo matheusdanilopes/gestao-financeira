@@ -37,12 +37,17 @@ function dataBr(iso: string): string {
 }
 
 export async function buscarSerieBcb(indice: NomeIndice, de: string, ate: string): Promise<PontoIndice[]> {
-  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${SERIES_BCB[indice]}/dados?formato=json&dataInicial=${dataBr(de)}&dataFinal=${dataBr(ate)}`
+  return buscarSerieSgs(SERIES_BCB[indice], de, ate, indice)
+}
+
+/** Série mensal do SGS por código (ex.: 7811 = TR mensal). */
+export async function buscarSerieSgs(codigo: number, de: string, ate: string, nome = `série ${codigo}`): Promise<PontoIndice[]> {
+  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados?formato=json&dataInicial=${dataBr(de)}&dataFinal=${dataBr(ate)}`
   const res = await fetch(url, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(12_000),
     cache: 'no-store',
   })
-  if (!res.ok) throw new Error(`Banco Central respondeu ${res.status} para ${indice}`)
+  if (!res.ok) throw new Error(`Banco Central respondeu ${res.status} para ${nome}`)
   return parseSerieBcb(await res.json())
 }

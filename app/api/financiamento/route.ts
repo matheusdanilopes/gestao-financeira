@@ -10,16 +10,19 @@ export async function GET(req: NextRequest) {
   if (unauthorized) return unauthorized
 
   try {
-    const [despesas, cfg, prest, extras, cenarios] = await Promise.all([
+    const [despesas, cfg, prest, extras, cenarios, tr] = await Promise.all([
       buscarDespesasMonticello(supabase),
       supabase.from('financiamento').select('*').eq('id', ID_FINANCIAMENTO).maybeSingle(),
       supabase.from('financiamento_prestacao').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('numero'),
       supabase.from('financiamento_amortizacao_extra').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('data'),
       supabase.from('financiamento_cenario').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('created_at'),
+      supabase.from('financiamento_tr').select('mes, tr, fonte, updated_at').order('mes'),
     ])
+    // TR é opcional: sem a tabela (migration_financiamento_tr.sql), a projeção usa a TR padrão.
+    const trLinhas = tr.error ? [] : (tr.data ?? [])
 
     if ([cfg, prest, extras, cenarios].some(r => tabelaFaltando(r.error))) {
-      return NextResponse.json({ semTabelas: true, config: null, prestacoes: [], extras: [], cenarios: [], despesas })
+      return NextResponse.json({ semTabelas: true, config: null, prestacoes: [], extras: [], cenarios: [], tr: [], despesas })
     }
     const erro = cfg.error ?? prest.error ?? extras.error ?? cenarios.error
     if (erro) return NextResponse.json({ error: erro.message }, { status: 500 })
@@ -29,6 +32,8 @@ export async function GET(req: NextRequest) {
       prestacoes: prest.data ?? [],
       extras: extras.data ?? [],
       cenarios: cenarios.data ?? [],
+      tr: trLinhas,
+      trSemTabela: tabelaFaltando(tr.error),
       despesas,
     })
   } catch (e) {
@@ -57,6 +62,7 @@ export async function PATCH(req: NextRequest) {
       if (v === undefined) return NextResponse.json({ error: 'TR inválida' }, { status: 400 })
       update.tr_padrao_mensal = v
     }
+    if (body?.trAutomatica !== undefined) update.tr_automatica = Boolean(body.trAutomatica)
     if (body?.seguro !== undefined) {
       const v = faixa(body.seguro, 0, 10000)
       if (v === undefined) return NextResponse.json({ error: 'Seguro inválido' }, { status: 400 })
@@ -98,6 +104,7 @@ export async function PATCH(req: NextRequest) {
       juros_nominais_aa: MONTICELLO.jurosAA,
       dia_vencimento: MONTICELLO.diaVencimento,
       tr_padrao_mensal: atual.trPadraoMensal,
+      tr_automatica: atual.trAutomatica,
       seguro: atual.seguro,
       taxa_administracao: atual.taxaAdministracao,
       saldo_inicial: atual.ancora.saldoApos,

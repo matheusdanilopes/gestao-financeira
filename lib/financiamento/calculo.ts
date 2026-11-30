@@ -168,7 +168,7 @@ export function projetar({ config, registradas = [], extras = [], limiteMeses = 
     const reg = porNumero.get(numero)
     const saldoInicial = saldo
 
-    let tr = config.trPadraoMensal
+    let tr = config.trPorMes[mes] ?? config.trPadraoMensal
     if (reg?.trMes !== null && reg?.trMes !== undefined) tr = reg.trMes
     else if (reg?.correcaoMonetaria !== null && reg?.correcaoMonetaria !== undefined && saldoInicial > 0) tr = reg.correcaoMonetaria / saldoInicial
     const correcao = reg?.correcaoMonetaria ?? round2(saldoInicial * tr)

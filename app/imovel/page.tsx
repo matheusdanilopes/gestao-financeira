@@ -381,7 +381,7 @@ export default function ImovelPage() {
         />
       )}
       {parametrosAbertos && (
-        <ParametrosSheet config={fin.config} onClose={() => setParametrosAbertos(false)} onSalvo={fin.recarregar} />
+        <ParametrosSheet config={fin.config} tr={fin.tr} onAtualizarTr={fin.atualizarTr} onClose={() => setParametrosAbertos(false)} onSalvo={fin.recarregar} />
       )}
     </div>
   )

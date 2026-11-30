@@ -24,6 +24,7 @@ export function configDaLinha(row: Record<string, unknown> | null): ConfigFinanc
     jurosAA: num(row.juros_nominais_aa) ?? MONTICELLO.jurosAA,
     diaVencimento: num(row.dia_vencimento) ?? MONTICELLO.diaVencimento,
     trPadraoMensal: num(row.tr_padrao_mensal) ?? MONTICELLO.trPadraoMensal,
+    trAutomatica: row.tr_automatica === undefined || row.tr_automatica === null ? MONTICELLO.trAutomatica : Boolean(row.tr_automatica),
     seguro: num(row.seguro) ?? MONTICELLO.seguro,
     taxaAdministracao: num(row.taxa_administracao) ?? MONTICELLO.taxaAdministracao,
     ancora: {
