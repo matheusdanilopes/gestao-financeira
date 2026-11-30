@@ -10,7 +10,6 @@ import CronogramaImovel from '@/components/imovel/CronogramaImovel'
 import IndicesImovel from '@/components/imovel/IndicesImovel'
 import PagamentoParcelaSheet from '@/components/imovel/PagamentoParcelaSheet'
 import BaloesImovel from '@/components/imovel/BaloesImovel'
-import CompromissosImoveis from '@/components/imovel/CompromissosImoveis'
 import ResumoFinanciamento from '@/components/financiamento/ResumoFinanciamento'
 import CronogramaFinanciamento from '@/components/financiamento/CronogramaFinanciamento'
 import ExtrasRealizados from '@/components/financiamento/ExtrasRealizados'
@@ -286,7 +285,6 @@ export default function ImovelPage() {
               {aba === 'resumo' && (
                 <div key="m-resumo" className="tab-content-enter space-y-4">
                   <ResumoFinanciamento estado={fin} onAbrirPrestacao={setPrestacaoAberta} onParametros={() => setParametrosAbertos(true)} />
-                  <CompromissosImoveis giardini={resultadoBase.parcelas} monticello={fin.prestacoes} mesHoje={mesHoje} />
                 </div>
               )}
               {aba === 'prestacoes' && (
@@ -334,7 +332,6 @@ export default function ImovelPage() {
             {aba === 'resumo' && (
               <div key="resumo" className="tab-content-enter space-y-4">
                 <ResumoImovel contrato={CONTRATO} resultado={resultado} onAbrirParcela={setParcelaAberta} />
-                <CompromissosImoveis giardini={resultadoBase.parcelas} monticello={fin.prestacoes} mesHoje={mesHoje} />
                 <CenariosImovel resultados={resultados} selecionado={cenarioId} onSelecionar={setCenarioId} base12m={base12m} />
                 <GraficoEvolucaoImovel resultados={resultados} selecionado={cenarioId} mesHoje={mesHoje} />
               </div>
