@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Calculator, ChevronDown, FolderOpen, Plus, Save, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Calculator, ChevronDown, Plus, Save, Trash2, X } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import { alertasFgts, comparar, projetar, somarMeses, type AporteExtra, type Projecao } from '@/lib/financiamento/calculo'
@@ -33,6 +33,8 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
   const [salvando, setSalvando] = useState(false)
   const [msg, setMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null)
   const [verAnos, setVerAnos] = useState(false)
+  /** Campo de nome aberto: 'novo' (salvar como novo) ou null. */
+  const [nomeando, setNomeando] = useState(false)
 
   const validos: AporteExtra[] = useMemo(() => aportes
     .map(a => ({ data: a.data, valor: parseMoeda(a.valor), fonte: a.fonte }))
@@ -69,22 +71,24 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
     setAportes(cen.aportes.map(a => ({ data: a.data, valor: mascaraMoeda(String(Math.round(a.valor * 100))), fonte: a.fonte })))
     setNome(cen.nome)
     setCenarioId(cen.id)
+    setNomeando(false)
     setMsg(null)
   }
 
-  async function salvar() {
+  async function salvar(comoNovo: boolean) {
     if (!nome.trim()) { setMsg({ tipo: 'erro', texto: 'Dê um nome ao cenário.' }); return }
     if (validos.length === 0) { setMsg({ tipo: 'erro', texto: 'Inclua ao menos um aporte com valor.' }); return }
     setSalvando(true); setMsg(null)
     try {
       const res = await fetch('/api/financiamento/cenario', {
         method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: cenarioId, nome: nome.trim(), aportes: validos }),
+        body: JSON.stringify({ id: comoNovo ? null : cenarioId, nome: nome.trim(), aportes: validos }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error ?? 'Falha ao salvar')
       setCenarioId(json.id ?? cenarioId)
-      setMsg({ tipo: 'ok', texto: 'Cenário salvo.' })
+      setNomeando(false)
+      setMsg({ tipo: 'ok', texto: comoNovo ? `Cenário “${nome.trim()}” salvo.` : 'Alterações salvas.' })
       onMudou()
     } catch (e) {
       setMsg({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Falha ao salvar' })
@@ -95,7 +99,7 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
     if (!confirm(`Excluir o cenário "${cen.nome}"?`)) return
     const res = await fetch(`/api/financiamento/cenario?id=${cen.id}`, { method: 'DELETE', credentials: 'include' })
     if (res.ok) {
-      if (cen.id === cenarioId) setCenarioId(null)
+      if (cen.id === cenarioId) limpar()
       onMudou()
     }
   }
@@ -104,12 +108,15 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
     setAportes([novoAporte(mesHoje)])
     setNome('')
     setCenarioId(null)
+    setNomeando(false)
     setMsg(null)
   }
 
+  const cenarioAtual = cenarios.find(x => x.id === cenarioId) ?? null
+
   return (
     <div className={CARD_CLASS}>
-      <div className="flex items-center gap-2 mb-1">
+      <div className="flex items-center gap-2 mb-3">
         <div className="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center">
           <Calculator className="w-4 h-4 text-violet-600 dark:text-violet-400" />
         </div>
@@ -117,13 +124,17 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
           Simular amortização extra
           <InfoPopover texto="Informe um ou mais aportes (valor, data e fonte). Cada um abate o saldo depois da prestação do mês, com a opção “reduzir prazo”: a prestação continua a mesma e o prazo encolhe. A comparação é com a projeção atual (que já inclui as amortizações realizadas). Juros economizados = juros que deixam de ser pagos até a quitação. O FGTS só pode ser usado 24 meses depois do último uso." />
         </h2>
-        {(cenarioId || validos.length > 0) && (
-          <button onClick={limpar} className="tap-scale text-[11px] font-semibold text-gray-400 px-2 py-1">Limpar</button>
-        )}
       </div>
-      <p className="text-xs text-gray-400 dark:text-gray-500 ml-10 mb-3">
-        {cenarioId ? `Cenário “${nome}”` : 'Novo cenário'} · reduzir prazo
-      </p>
+
+      {/* Cenários: troca com um toque */}
+      <div className="-mx-4 px-4 flex gap-1.5 overflow-x-auto pb-1 mb-3 [scrollbar-width:none]" role="radiogroup" aria-label="Cenários">
+        <Chip ativo={cenarioId === null} onClick={limpar}>
+          <Plus className="w-3 h-3" /> Novo
+        </Chip>
+        {cenarios.map(cen => (
+          <Chip key={cen.id} ativo={cen.id === cenarioId} onClick={() => carregar(cen)}>{cen.nome}</Chip>
+        ))}
+      </div>
 
       <div className="space-y-2">
         {aportes.map((a, i) => (
@@ -173,38 +184,23 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 mt-4">
-        <Comparativo titulo="Sem aporte" quitacao={base.quitacao} meses={base.mesesRestantes} juros={base.jurosTotal} />
-        <Comparativo titulo="Com aporte" quitacao={com.quitacao} meses={com.mesesRestantes} juros={com.jurosTotal} destaque />
-      </div>
-
-      {validos.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Meses economizados</p>
-              <p className="text-lg font-bold text-gray-900 dark:text-white">{c.mesesEconomizados}</p>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400">{duracao(Math.max(0, c.mesesEconomizados))}</p>
-            </div>
-            <div>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Juros economizados</p>
-              <p className="text-lg font-bold text-gray-900 dark:text-white">{formatBRL(c.jurosEconomizados)}</p>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400">com {formatBRL(c.totalAportes)} de aportes</p>
-            </div>
-          </div>
-          <p className="text-[11px] text-gray-600 dark:text-gray-300 mt-2">
-            Cada R$ 1 aportado evita {c.totalAportes > 0 ? formatBRL((c.economiaLiquida + c.totalAportes) / c.totalAportes) : 'R$ 0,00'} em prestações futuras
-            (juros, seguro e taxa incluídos).
+      {/* Resultado logo abaixo dos campos */}
+      {pos ? (
+        <Resultado base={base} com={com} c={c} pos={pos} />
+      ) : (
+        <div className="mt-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3">
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">Hoje, sem aporte</p>
+          <p className="text-sm font-bold text-gray-800 dark:text-gray-100">
+            quita {base.quitacao ? mesCurto(base.quitacao) : '—'} · {base.mesesRestantes} meses · {formatBRL(base.jurosTotal)} de juros
           </p>
+          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Informe um valor para ver o efeito do aporte.</p>
         </div>
       )}
 
-      {pos && <CardPosAmortizacao pos={pos} quitacaoBase={base.quitacao} quitacaoCom={com.quitacao} />}
-
-      {validos.length > 0 && (
+      {pos && (
         <>
           <button onClick={() => setVerAnos(v => !v)} aria-expanded={verAnos} className="tap-scale w-full mt-3 flex items-center justify-between text-xs font-semibold text-gray-600 dark:text-gray-300 py-1.5">
-            Novo cronograma (saldo no fim de cada ano)
+            Saldo no fim de cada ano
             <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${verAnos ? 'rotate-180' : ''}`} />
           </button>
           {verAnos && (
@@ -228,44 +224,50 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
         </>
       )}
 
-      {!bloqueado && (
-        <div className="flex gap-2 mt-4">
-          <input value={nome} onChange={e => setNome(e.target.value)} className={`${INPUT_CLASS} flex-1`} placeholder="Nome do cenário" maxLength={80} />
-          <button onClick={salvar} disabled={salvando} className="tap-scale flex items-center gap-1.5 px-4 rounded-xl text-sm font-semibold text-white bg-primary-600 disabled:opacity-50">
-            <Save className="w-4 h-4" /> {salvando ? '…' : cenarioId ? 'Atualizar' : 'Salvar'}
-          </button>
-        </div>
+      {/* Salvar: o nome só é pedido na hora */}
+      {!bloqueado && validos.length > 0 && (
+        nomeando ? (
+          <div className="flex gap-2 mt-3">
+            <input
+              autoFocus
+              value={nome}
+              onChange={e => setNome(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') salvar(true) }}
+              className={`${INPUT_CLASS} flex-1`}
+              placeholder="Nome do cenário"
+              maxLength={80}
+            />
+            <button onClick={() => salvar(true)} disabled={salvando} className="tap-scale px-4 rounded-xl text-sm font-semibold text-white bg-primary-600 disabled:opacity-50">
+              {salvando ? '…' : 'Salvar'}
+            </button>
+            <button onClick={() => setNomeando(false)} aria-label="Cancelar" className="tap-scale px-2 text-gray-400">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2 mt-3">
+            {cenarioAtual ? (
+              <>
+                <button onClick={() => salvar(false)} disabled={salvando} className="tap-scale flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 disabled:opacity-50">
+                  <Save className="w-4 h-4" /> {salvando ? 'Salvando…' : 'Salvar alterações'}
+                </button>
+                <button onClick={() => { setNome(''); setNomeando(true); setMsg(null) }} className="tap-scale px-3 rounded-xl text-xs font-semibold text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/30">
+                  Salvar como novo
+                </button>
+                <button onClick={() => excluir(cenarioAtual)} aria-label="Excluir cenário" className="tap-scale px-2.5 rounded-xl text-gray-400 hover:text-red-500 bg-gray-50 dark:bg-gray-800/60">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <button onClick={() => { setNome(''); setNomeando(true); setMsg(null) }} className="tap-scale flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-900/30">
+                <Save className="w-4 h-4" /> Salvar cenário
+              </button>
+            )}
+          </div>
+        )
       )}
       {msg && <p className={`mt-2 text-xs ${msg.tipo === 'ok' ? 'text-emerald-600' : 'text-red-600'}`}>{msg.texto}</p>}
 
-      {cenarios.length > 0 && (
-        <div className="mt-4">
-          <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">Cenários salvos</p>
-          <ul className="space-y-1.5">
-            {cenarios.map(cen => {
-              const r = comparar(base, projetar({ config, registradas, extras: [...extras, ...cen.aportes] }))
-              return (
-                <li key={cen.id} className={`flex items-center gap-2 rounded-xl px-2.5 py-2 ${cen.id === cenarioId ? 'bg-violet-50 dark:bg-violet-900/20' : 'bg-gray-50 dark:bg-gray-800/60'}`}>
-                  <button onClick={() => carregar(cen)} className="tap-scale flex-1 min-w-0 flex items-center gap-2 text-left">
-                    <FolderOpen className="w-4 h-4 text-violet-500 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold text-gray-700 dark:text-gray-200 truncate">{cen.nome}</span>
-                      <span className="block text-[10px] text-gray-400 dark:text-gray-500 truncate">
-                        {cen.aportes.length} aporte{cen.aportes.length > 1 ? 's' : ''} · {formatBRL(r.totalAportes)} · quita {r.quitacaoCom ? mesCurto(r.quitacaoCom) : '—'} · −{r.mesesEconomizados} meses
-                      </span>
-                    </span>
-                  </button>
-                  {!bloqueado && (
-                    <button onClick={() => excluir(cen)} aria-label="Excluir cenário" className="tap-scale p-1.5 text-gray-400 hover:text-red-500">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      )}
       {extras.length > 0 && (
         <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-3">
           A base já considera {extras.length} amortização(ões) realizada(s), a última em {dataBr(extras.at(-1)!.data)}.
@@ -275,12 +277,63 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
   )
 }
 
-function Comparativo({ titulo, quitacao, meses, juros, destaque }: { titulo: string; quitacao: string | null; meses: number; juros: number; destaque?: boolean }) {
+function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <div className={`rounded-2xl p-3 min-w-0 ${destaque ? 'bg-violet-50 dark:bg-violet-900/20' : 'bg-gray-50 dark:bg-gray-800/60'}`}>
-      <p className={`text-[11px] font-semibold ${destaque ? 'text-violet-700 dark:text-violet-300' : 'text-gray-500 dark:text-gray-400'}`}>{titulo}</p>
-      <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5">quita {quitacao ? mesCurto(quitacao) : '—'}</p>
-      <p className="text-[10px] text-gray-500 dark:text-gray-400">{meses} meses · juros {formatBRL(juros)}</p>
+    <button
+      role="radio"
+      aria-checked={ativo}
+      onClick={onClick}
+      className={`tap-scale shrink-0 flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap ${ativo
+        ? 'bg-violet-600 text-white'
+        : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Resultado({ base, com, c, pos }: { base: Projecao; com: Projecao; c: ReturnType<typeof comparar>; pos: PosAmortizacao }) {
+  const quitado = pos.saldoCom <= 0
+  const reducao = pos.saldoSem > 0 ? 1 - pos.saldoCom / pos.saldoSem : 0
+  const porReal = c.totalAportes > 0 ? (c.economiaLiquida + c.totalAportes) / c.totalAportes : 0
+  return (
+    <div className="mt-3 rounded-2xl border border-violet-100 dark:border-violet-900/40 bg-violet-50/40 dark:bg-violet-900/10 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-lg font-bold text-gray-900 dark:text-white">
+          Quita {com.quitacao ? mesCurto(com.quitacao) : '—'}
+        </p>
+        <p className="text-[11px] text-gray-500 dark:text-gray-400">era {base.quitacao ? mesCurto(base.quitacao) : '—'}</p>
+      </div>
+      <div className="flex flex-wrap gap-1.5 mt-1.5">
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+          −{c.mesesEconomizados} meses ({duracao(Math.max(0, c.mesesEconomizados))})
+        </span>
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+          −{formatBRL(c.jurosEconomizados)} de juros
+        </span>
+      </div>
+
+      <div className="border-t border-violet-100 dark:border-violet-900/40 mt-3 pt-3">
+        <p className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">Depois da amortização · {mesCurto(pos.mes)}</p>
+        {quitado ? (
+          <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">Financiamento quitado com este aporte.</p>
+        ) : (
+          <>
+            <p className="text-xl font-bold text-gray-900 dark:text-white mt-0.5">{formatBRL(pos.saldoCom)}</p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              saldo devedor · sem aporte seria {formatBRL(pos.saldoSem)} (<span className="font-semibold text-emerald-600 dark:text-emerald-400">−{pct(reducao, 1)}</span>)
+            </p>
+            <dl className="mt-2 divide-y divide-violet-100/70 dark:divide-violet-900/30">
+              <PosLinha titulo="Próxima prestação" valor={pos.proxima ? formatBRL(pos.proxima.total) : '—'} antes="mesmo valor" />
+              <PosLinha titulo="Meses restantes" valor={String(pos.mesesCom)} antes={`eram ${pos.mesesSem}`} />
+              <PosLinha titulo="Juros a pagar" valor={formatBRL(pos.jurosCom)} antes={`eram ${formatBRL(pos.jurosSem)}`} />
+            </dl>
+          </>
+        )}
+        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-2">
+          {formatBRL(c.totalAportes)} aportados evitam {formatBRL(porReal * c.totalAportes)} em prestações futuras ({formatBRL(porReal)} por real, com seguro e taxa).
+        </p>
+      </div>
     </div>
   )
 }
@@ -321,47 +374,14 @@ function posAmortizacao(base: Projecao, com: Projecao, aportes: AporteExtra[]): 
   }
 }
 
-function CardPosAmortizacao({ pos, quitacaoBase, quitacaoCom }: { pos: PosAmortizacao; quitacaoBase: string | null; quitacaoCom: string | null }) {
-  const reducao = pos.saldoSem > 0 ? 1 - pos.saldoCom / pos.saldoSem : 0
-  const quitado = pos.saldoCom <= 0
+function PosLinha({ titulo, valor, antes }: { titulo: string; valor: string; antes: string }) {
   return (
-    <div className="mt-3 rounded-2xl border border-violet-100 dark:border-violet-900/40 p-3">
-      <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">Depois da amortização · {mesCurto(pos.mes)}</p>
-      {quitado ? (
-        <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">Financiamento quitado com este aporte.</p>
-      ) : (
-        <>
-          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Saldo devedor</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{formatBRL(pos.saldoCom)}</p>
-          <p className="text-[11px] text-gray-500 dark:text-gray-400">
-            sem aporte seria {formatBRL(pos.saldoSem)} · <span className="font-semibold text-emerald-600 dark:text-emerald-400">−{pct(reducao, 1)}</span>
-          </p>
-          <div className="grid grid-cols-2 gap-2 mt-3">
-            <PosTile
-              titulo="Próxima prestação"
-              valor={pos.proxima ? formatBRL(pos.proxima.total) : '—'}
-              sub={pos.proxima ? `${dataBr(pos.proxima.vencimento)} · mesmo valor, prazo menor` : undefined}
-            />
-            <PosTile titulo="Meses restantes" valor={String(pos.mesesCom)} sub={`eram ${pos.mesesSem}`} />
-            <PosTile
-              titulo="Quitação"
-              valor={quitacaoCom ? mesCurto(quitacaoCom) : '—'}
-              sub={quitacaoBase ? `era ${mesCurto(quitacaoBase)}` : undefined}
-            />
-            <PosTile titulo="Juros a pagar" valor={formatBRL(pos.jurosCom)} sub={`eram ${formatBRL(pos.jurosSem)}`} />
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-function PosTile({ titulo, valor, sub }: { titulo: string; valor: string; sub?: string }) {
-  return (
-    <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-2.5 min-w-0">
-      <p className="text-[10px] text-gray-500 dark:text-gray-400">{titulo}</p>
-      <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 truncate">{valor}</p>
-      {sub && <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight">{sub}</p>}
+    <div className="flex items-baseline justify-between gap-2 py-1.5">
+      <dt className="text-[11px] text-gray-500 dark:text-gray-400">{titulo}</dt>
+      <dd className="text-right">
+        <span className="text-sm font-bold text-gray-800 dark:text-gray-100">{valor}</span>
+        <span className="ml-1.5 text-[10px] text-gray-400 dark:text-gray-500">{antes}</span>
+      </dd>
     </div>
   )
 }
