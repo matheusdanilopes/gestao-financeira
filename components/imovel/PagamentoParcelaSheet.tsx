@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Receipt, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { BottomSheet } from '@/components/BottomSheet'
 import { formatBRL, formatarMoedaInput, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { log } from '@/lib/logger'
@@ -26,8 +26,8 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
   const [erro, setErro] = useState<string | null>(null)
 
   const valorNum = parseMoeda(valor)
-  const fatorBoleto = parcela.corrigida && valorNum > 0 ? valorNum / parcela.valor : null
-  const diferenca = Number.isFinite(valorNum) ? valorNum - parcela.valorPelosIndices : null
+  const correcaoPrevista = parcela.valorCorrigido - parcela.valor
+  const correcaoDigitada = valorNum > 0 ? valorNum - parcela.valor : null
   const nomeDespesa = despesa?.item ?? nomeDespesaPara(parcela)
   const mesDespesa = mesCurto((despesa?.mes_referencia ?? mesReferenciaPara(parcela.vencimento)).slice(0, 7))
 
@@ -86,48 +86,44 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
             </button>
           </div>
 
-          <div className="flex items-start gap-2 rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 mb-3">
-            <Receipt className="w-4 h-4 text-gray-500 shrink-0 mt-0.5" />
-            <p className="text-xs text-gray-600 dark:text-gray-300">
-              {despesa
-                ? <>Pagamento pela despesa <b>{despesa.item}</b> de {mesDespesa} em Finanças → Despesas{despesa.pago ? ' (paga)' : ''}.</>
-                : <>Ainda não existe despesa para esta parcela. Ao registrar, será criada a despesa <b>{nomeDespesa}</b> em {mesDespesa}, já paga.</>}
+          <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-4 mb-4">
+            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              {pag ? 'Valor pago' : parcela.projetado ? 'Valor previsto do boleto (estimativa)' : 'Valor previsto do boleto'}
             </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 mb-4">
-            <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3">
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">Valor nominal</p>
-              <p className="text-sm font-bold text-gray-800 dark:text-gray-100">{formatBRL(parcela.valor)}</p>
-            </div>
-            <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3">
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                {parcela.corrigida ? 'Corrigido pelos índices' : 'Sem correção'}
+            <p className="text-2xl font-bold text-gray-900 dark:text-white">
+              {formatBRL(pag ? pag.valorPago : parcela.valorCorrigido)}
+            </p>
+            {parcela.corrigida ? (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                {formatBRL(parcela.valor)} do contrato + {formatBRL((pag ? pag.valorPago : parcela.valorCorrigido) - parcela.valor)} de correção
               </p>
-              <p className="text-sm font-bold text-gray-800 dark:text-gray-100">{formatBRL(parcela.valorPelosIndices)}</p>
-              {parcela.projetado && <p className="text-[10px] text-gray-400">com índice projetado</p>}
-            </div>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Sem correção (valor fixo do contrato)</p>
+            )}
+            {pag && <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Pago em {dataBr(pag.dataPagamento)}</p>}
           </div>
 
           <div className="space-y-3">
             <label className="block">
+              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Valor pago no boleto (R$)</span>
+              <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
+              {parcela.corrigida && correcaoDigitada !== null && Math.abs(correcaoDigitada - correcaoPrevista) >= 0.01 && (
+                <span className="block text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                  Correção neste valor: {formatBRL(correcaoDigitada)} ({pct(correcaoDigitada / parcela.valor)})
+                </span>
+              )}
+            </label>
+            <label className="block">
               <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Data do pagamento</span>
               <input type="date" value={data} onChange={e => setData(e.target.value)} className={`${INPUT_CLASS} mt-1`} />
             </label>
-            <label className="block">
-              <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Valor pago no boleto (R$)</span>
-              <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
-            </label>
           </div>
 
-          {parcela.corrigida && fatorBoleto !== null && diferenca !== null && (
-            <div className="mt-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 p-3 text-xs text-indigo-800 dark:text-indigo-300">
-              Correção no boleto: <b>{pct(fatorBoleto - 1)}</b> sobre o nominal.{' '}
-              {Math.abs(diferenca) < 0.5
-                ? 'Bate com o cálculo pelos índices.'
-                : <>Diferença de <b>{formatBRL(diferenca)}</b> em relação ao cálculo pelos índices — as parcelas seguintes passam a usar a correção do boleto.</>}
-            </div>
-          )}
+          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-3">
+            {despesa
+              ? <>Ao pagar, a despesa <b>{despesa.item}</b> de {mesDespesa} fica paga em Finanças → Despesas.</>
+              : <>Ao pagar, será criada a despesa <b>{nomeDespesa}</b> em {mesDespesa}, já paga.</>}
+          </p>
 
           {erro && <p className="mt-3 text-xs text-red-600">{erro}</p>}
 

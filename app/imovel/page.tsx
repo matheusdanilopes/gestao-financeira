@@ -32,6 +32,9 @@ interface DadosApi {
   config: { habite_se: string | null } | null
 }
 
+type Aba = 'resumo' | 'parcelas' | 'indices'
+const ABAS: [Aba, string][] = [['resumo', 'Resumo'], ['parcelas', 'Parcelas'], ['indices', 'Índices']]
+
 /** Reconsulta o Banco Central se a última atualização tiver mais que isso. */
 const INTERVALO_ATUALIZACAO_MS = 12 * 60 * 60 * 1000
 
@@ -41,6 +44,7 @@ export default function ImovelPage() {
   const [atualizando, setAtualizando] = useState(false)
   const [erroAtualizacao, setErroAtualizacao] = useState<string | null>(null)
   const [cenarioId, setCenarioId] = useState<CenarioId>('base')
+  const [aba, setAba] = useState<Aba>('resumo')
   const [parcelaAberta, setParcelaAberta] = useState<string | null>(null)
   const autoAtualizou = useRef(false)
   /** Índices conferidos no Banco Central — só depois disso o previsto das despesas é sincronizado. */
@@ -165,7 +169,26 @@ export default function ImovelPage() {
         icon={Building2}
         subtitle={`${CONTRATO.nome} · contrato de ${CONTRATO.assinatura.split('-').reverse().join('/')}`}
         info="Controle do apartamento na planta: cronograma do contrato, correção mensal pelo INCC-M (índice de 2 meses antes, aplicado no dia 1º sobre o saldo) e projeção do custo final em três cenários. O pagamento de cada parcela vem da despesa Giardini em Finanças → Despesas (ligada pela data de vencimento), e o valor previsto das despesas em aberto é atualizado com o valor corrigido estimado."
-      />
+      >
+        <div className="bg-white/15 rounded-full p-1 flex gap-1" role="tablist">
+          {ABAS.map(([id, label]) => {
+            const ativa = aba === id
+            return (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={ativa}
+                onClick={() => setAba(id)}
+                className={`flex-1 flex items-center justify-center py-2 px-2 rounded-full text-xs font-semibold transition-all duration-200 ease-smooth tap-scale min-h-[40px] ${ativa
+                  ? 'bg-white text-gray-900 shadow-sm'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'}`}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      </PageHeader>
 
       <div className="page-content space-y-4">
         {erro && (
@@ -188,24 +211,36 @@ export default function ImovelPage() {
           </div>
         ) : (
           <>
-            <ResumoImovel contrato={CONTRATO} resultado={resultado} onAbrirParcela={setParcelaAberta} />
-            <CenariosImovel resultados={resultados} selecionado={cenarioId} onSelecionar={setCenarioId} base12m={base12m} />
-            <GraficoEvolucaoImovel resultados={resultados} selecionado={cenarioId} mesHoje={mesHoje} />
-            <CronogramaImovel resultado={resultado} mesHoje={mesHoje} onAbrirParcela={setParcelaAberta} />
-            <IndicesImovel
-              key={habiteSe ?? 'sem-habite'}
-              indices={indices}
-              fontes={fontes}
-              ultimaAtualizacao={ultimaAtualizacao}
-              atualizando={atualizando}
-              erroAtualizacao={erroAtualizacao}
-              onAtualizar={atualizarIndices}
-              pendentes={pendentes}
-              habiteSe={habiteSe}
-              resumo={resultado.resumo}
-              onSalvarManual={salvarManual}
-              onSalvarHabiteSe={salvarHabiteSe}
-            />
+            {aba === 'resumo' && (
+              <div key="resumo" className="tab-content-enter space-y-4">
+                <ResumoImovel contrato={CONTRATO} resultado={resultado} onAbrirParcela={setParcelaAberta} />
+                <CenariosImovel resultados={resultados} selecionado={cenarioId} onSelecionar={setCenarioId} base12m={base12m} />
+                <GraficoEvolucaoImovel resultados={resultados} selecionado={cenarioId} mesHoje={mesHoje} />
+              </div>
+            )}
+            {aba === 'parcelas' && (
+              <div key="parcelas" className="tab-content-enter">
+                <CronogramaImovel resultado={resultado} mesHoje={mesHoje} onAbrirParcela={setParcelaAberta} />
+              </div>
+            )}
+            {aba === 'indices' && (
+              <div key="indices" className="tab-content-enter">
+                <IndicesImovel
+                  key={habiteSe ?? 'sem-habite'}
+                  indices={indices}
+                  fontes={fontes}
+                  ultimaAtualizacao={ultimaAtualizacao}
+                  atualizando={atualizando}
+                  erroAtualizacao={erroAtualizacao}
+                  onAtualizar={atualizarIndices}
+                  pendentes={pendentes}
+                  habiteSe={habiteSe}
+                  resumo={resultado.resumo}
+                  onSalvarManual={salvarManual}
+                  onSalvarHabiteSe={salvarHabiteSe}
+                />
+              </div>
+            )}
           </>
         )}
       </div>

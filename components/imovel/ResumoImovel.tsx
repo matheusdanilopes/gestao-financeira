@@ -17,6 +17,7 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela }: Pr
   const r = resultado.resumo
   const progresso = r.totalFinal > 0 ? Math.min(1, r.totalPago / r.totalFinal) : 0
   const prox = r.proximaParcela
+  const chaves = resultado.parcelas.find(p => p.tipo === 'chaves')
 
   return (
     <div className={CARD_CLASS}>
@@ -39,6 +40,27 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela }: Pr
         +{formatBRL(r.correcaoTotal)} de correção ({pct(r.correcaoTotal / r.precoContratado, 1)} sobre o preço)
       </p>
 
+      {chaves && (
+        <div className="mt-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+              Valor a financiar
+              <InfoPopover texto="Saldo das chaves corrigido até o vencimento — é o valor que precisará ser financiado no banco (ou quitado) na entrega. A diferença é quanto a correção acrescentou ao saldo nominal do contrato." />
+            </p>
+            <p className="text-[10px] text-indigo-600/80 dark:text-indigo-300/80">
+              {chaves.pagamento ? `pago em ${dataBr(chaves.pagamento.dataPagamento)}` : `vence ${dataBr(chaves.vencimentoEfetivo)}`}
+            </p>
+          </div>
+          <p className="text-xl font-bold text-gray-900 dark:text-white">{formatBRL(chaves.valorConsiderado)}</p>
+          <p className="text-[11px] text-gray-600 dark:text-gray-300">
+            Nominal {formatBRL(chaves.valor)} · diferença{' '}
+            <span className="font-semibold text-rose-600 dark:text-rose-400">
+              +{formatBRL(chaves.valorConsiderado - chaves.valor)} ({pct(chaves.valorConsiderado / chaves.valor - 1, 1)})
+            </span>
+          </p>
+        </div>
+      )}
+
       <div className="mt-4">
         <div className="flex justify-between text-[11px] text-gray-500 dark:text-gray-400 mb-1">
           <span>{r.parcelasPagas} de {r.parcelasTotal} parcelas pagas</span>
@@ -56,9 +78,9 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela }: Pr
           valor={formatBRL(r.totalPago)}
           sub={`correção paga ${formatBRL(r.correcaoPaga)}${r.encargosPagos > 0 ? ` · encargos ${formatBRL(r.encargosPagos)}` : ''}`}
         />
-        <Tile titulo="Saldo devedor hoje" valor={formatBRL(r.saldoHoje)} sub={`nominal ${formatBRL(r.saldoHojeNominal)}`} />
+        <Tile titulo="Falta pagar (hoje)" valor={formatBRL(r.saldoHoje)} sub={`nominal ${formatBRL(r.saldoHojeNominal)}`} />
         <Tile
-          titulo="Correção acumulada"
+          titulo="Correção até hoje"
           valor={pct(r.fatorAtual - 1)}
           sub={r.mesAjusteBoleto
             ? `ajustada pelo boleto de ${mesCurto(r.mesAjusteBoleto)}`

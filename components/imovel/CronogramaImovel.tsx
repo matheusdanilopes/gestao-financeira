@@ -5,7 +5,7 @@ import { CalendarRange, CheckCircle2, Clock, AlertTriangle } from 'lucide-react'
 import { formatBRL } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ParcelaCalculada, ResultadoImovel } from '@/lib/imovel/correcao'
-import { CARD_CLASS, dataBr, mesCurto, pct, pctBruto } from './formato'
+import { CARD_CLASS, dataBr, mesCurto, pct } from './formato'
 
 type Filtro = 'todos' | 'abertos' | 'pagos'
 
@@ -50,7 +50,7 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
         </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Mês a mês
-          <InfoPopover texto="Em cada mês: o índice aplicado no dia 1º (INCC-M de 2 meses antes, conforme o contrato), o fator acumulado desde a assinatura, as parcelas do mês com o valor nominal e o corrigido, e o valor total do contrato naquele mês. Toque numa parcela para pagar a despesa Giardini correspondente (ou criá-la, no caso da entrada e dos balões)." />
+          <InfoPopover texto="Em cada mês: a correção aplicada no dia 1º (INCC-M de 2 meses antes, conforme o contrato) e a acumulada desde a assinatura; as parcelas com o valor do contrato mais a correção; quanto falta pagar depois daquele mês e o custo total do apartamento naquele momento. Toque numa parcela para pagar a despesa Giardini correspondente (ou criá-la, no caso da entrada e dos balões)." />
         </h2>
       </div>
 
@@ -87,13 +87,13 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
                   {mesCurto(m.mes)}
                   {atual && <span className="ml-1.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">HOJE</span>}
                 </p>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 text-right">
+                <p
+                  className="text-[11px] text-gray-500 dark:text-gray-400 text-right"
+                  title={m.mesIndice ? `${m.indice} de ${mesCurto(m.mesIndice)}${m.taxaProjetada ? ' (ainda não publicado)' : ''}` : undefined}
+                >
                   {m.indice === null
-                    ? 'Assinatura · sem reajuste'
-                    : m.taxaProjetada
-                      ? <>{m.indice} {mesCurto(m.mesIndice!)}: <span className="italic">proj. {pct(m.taxa)}</span></>
-                      : <>{m.indice} {mesCurto(m.mesIndice!)}: {pctBruto(m.variacaoPublicada!)}{m.indice === 'IGP-M' ? ' + 1%' : ''}</>}
-                  {' · '}fator {m.fator.toFixed(4).replace('.', ',')}
+                    ? 'Assinatura · sem correção'
+                    : <>{m.taxaProjetada ? 'estimado ' : ''}+{pct(m.taxa)} no mês · acumulado +{pct(m.fator - 1)}</>}
                 </p>
               </div>
 
@@ -110,7 +110,9 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 truncate">{p.rotulo}</p>
                           <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                            {dataBr(p.vencimentoEfetivo)} · nominal {formatBRL(p.valor)}
+                            {dataBr(p.vencimentoEfetivo)} · {p.corrigida
+                              ? `${formatBRL(p.valor)} + ${formatBRL((p.pagamento ? p.pagamento.valorPago : p.valorCorrigido) - p.valor)} de correção`
+                              : 'sem correção'}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
@@ -130,8 +132,8 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
 
               {(temParcela || filtro === 'todos') && (
                 <div className="flex justify-between mt-2 text-[11px] text-gray-500 dark:text-gray-400">
-                  <span>Saldo corrigido {formatBRL(ev.saldoCorrigido)}</span>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">Total {formatBRL(ev.valorTotal)}</span>
+                  <span>Falta pagar {formatBRL(ev.saldoCorrigido)}</span>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">Custo total {formatBRL(ev.valorTotal)}</span>
                 </div>
               )}
             </li>
