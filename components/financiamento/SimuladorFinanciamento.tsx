@@ -8,7 +8,7 @@ import { alertasFgts, comparar, projetar, somarMeses, type AporteExtra, type Pro
 import { FONTE_LABEL, type ConfigFinanciamento, type FonteAporte } from '@/lib/financiamento/contrato'
 import type { AporteRealizado, CenarioSalvo } from '@/lib/financiamento/dados'
 import type { PrestacaoRegistrada } from '@/lib/financiamento/calculo'
-import { CARD_CLASS, INPUT_CLASS, dataBr, mesCurto } from '@/components/imovel/formato'
+import { CARD_CLASS, INPUT_CLASS, dataBr, mesCurto, pct } from '@/components/imovel/formato'
 import { duracao } from './ResumoFinanciamento'
 
 interface Props {
@@ -50,6 +50,8 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
     for (const al of alertasFgts(lista, config.fontes)) porIndice.set(indices[al.indice].i, al.mensagem)
     return porIndice
   }, [aportes, config.fontes])
+
+  const pos = useMemo(() => (validos.length ? posAmortizacao(base, com, validos) : null), [base, com, validos])
 
   const anos = useMemo(() => {
     const fim = (p: Projecao) => {
@@ -197,6 +199,8 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
         </div>
       )}
 
+      {pos && <CardPosAmortizacao pos={pos} quitacaoBase={base.quitacao} quitacaoCom={com.quitacao} />}
+
       {validos.length > 0 && (
         <>
           <button onClick={() => setVerAnos(v => !v)} aria-expanded={verAnos} className="tap-scale w-full mt-3 flex items-center justify-between text-xs font-semibold text-gray-600 dark:text-gray-300 py-1.5">
@@ -277,6 +281,87 @@ function Comparativo({ titulo, quitacao, meses, juros, destaque }: { titulo: str
       <p className={`text-[11px] font-semibold ${destaque ? 'text-violet-700 dark:text-violet-300' : 'text-gray-500 dark:text-gray-400'}`}>{titulo}</p>
       <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5">quita {quitacao ? mesCurto(quitacao) : '—'}</p>
       <p className="text-[10px] text-gray-500 dark:text-gray-400">{meses} meses · juros {formatBRL(juros)}</p>
+    </div>
+  )
+}
+
+interface PosAmortizacao {
+  /** Mês do último aporte simulado ('YYYY-MM'). */
+  mes: string
+  saldoCom: number
+  saldoSem: number
+  proxima: { vencimento: string; total: number } | null
+  mesesCom: number
+  mesesSem: number
+  jurosCom: number
+  jurosSem: number
+}
+
+/** Situação logo depois do último aporte simulado, comparada com a mesma data sem aporte. */
+function posAmortizacao(base: Projecao, com: Projecao, aportes: AporteExtra[]): PosAmortizacao {
+  const mes = aportes.map(a => a.data.slice(0, 7)).sort().at(-1)!
+  const saldoEm = (p: Projecao) => {
+    const linha = p.linhas.find(l => l.mes === mes)
+    if (linha) return linha.saldoFinal
+    const primeira = p.linhas[0]
+    return primeira && primeira.mes > mes ? primeira.saldoInicial : 0
+  }
+  const depois = (p: Projecao) => p.linhas.filter(l => l.mes > mes)
+  const comDepois = depois(com)
+  const semDepois = depois(base)
+  return {
+    mes,
+    saldoCom: saldoEm(com),
+    saldoSem: saldoEm(base),
+    proxima: comDepois[0] ? { vencimento: comDepois[0].vencimento, total: comDepois[0].total } : null,
+    mesesCom: comDepois.length,
+    mesesSem: semDepois.length,
+    jurosCom: comDepois.reduce((t, l) => t + l.juros, 0),
+    jurosSem: semDepois.reduce((t, l) => t + l.juros, 0),
+  }
+}
+
+function CardPosAmortizacao({ pos, quitacaoBase, quitacaoCom }: { pos: PosAmortizacao; quitacaoBase: string | null; quitacaoCom: string | null }) {
+  const reducao = pos.saldoSem > 0 ? 1 - pos.saldoCom / pos.saldoSem : 0
+  const quitado = pos.saldoCom <= 0
+  return (
+    <div className="mt-3 rounded-2xl border border-violet-100 dark:border-violet-900/40 p-3">
+      <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">Depois da amortização · {mesCurto(pos.mes)}</p>
+      {quitado ? (
+        <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">Financiamento quitado com este aporte.</p>
+      ) : (
+        <>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">Saldo devedor</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{formatBRL(pos.saldoCom)}</p>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            sem aporte seria {formatBRL(pos.saldoSem)} · <span className="font-semibold text-emerald-600 dark:text-emerald-400">−{pct(reducao, 1)}</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <PosTile
+              titulo="Próxima prestação"
+              valor={pos.proxima ? formatBRL(pos.proxima.total) : '—'}
+              sub={pos.proxima ? `${dataBr(pos.proxima.vencimento)} · mesmo valor, prazo menor` : undefined}
+            />
+            <PosTile titulo="Meses restantes" valor={String(pos.mesesCom)} sub={`eram ${pos.mesesSem}`} />
+            <PosTile
+              titulo="Quitação"
+              valor={quitacaoCom ? mesCurto(quitacaoCom) : '—'}
+              sub={quitacaoBase ? `era ${mesCurto(quitacaoBase)}` : undefined}
+            />
+            <PosTile titulo="Juros a pagar" valor={formatBRL(pos.jurosCom)} sub={`eram ${formatBRL(pos.jurosSem)}`} />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function PosTile({ titulo, valor, sub }: { titulo: string; valor: string; sub?: string }) {
+  return (
+    <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-2.5 min-w-0">
+      <p className="text-[10px] text-gray-500 dark:text-gray-400">{titulo}</p>
+      <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 truncate">{valor}</p>
+      {sub && <p className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight">{sub}</p>}
     </div>
   )
 }
