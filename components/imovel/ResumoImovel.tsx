@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, CalendarClock, Building2 } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Building2, Settings2 } from 'lucide-react'
 import { formatBRL } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ContratoImovel } from '@/lib/imovel/contrato'
@@ -11,9 +11,11 @@ interface Props {
   contrato: ContratoImovel
   resultado: ResultadoImovel
   onAbrirParcela: (id: string) => void
+  /** Abre a engrenagem: Habite-se e índices. */
+  onParametros: () => void
 }
 
-export default function ResumoImovel({ contrato, resultado, onAbrirParcela }: Props) {
+export default function ResumoImovel({ contrato, resultado, onAbrirParcela, onParametros }: Props) {
   const r = resultado.resumo
   const progresso = r.totalFinal > 0 ? Math.min(1, r.totalPago / r.totalFinal) : 0
   const prox = r.proximaParcela
@@ -32,6 +34,9 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela }: Pr
           </h2>
           <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{contrato.descricao}</p>
         </div>
+        <button onClick={onParametros} aria-label="Habite-se e índices" className="tap-scale p-2 -m-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+          <Settings2 className="w-5 h-5" />
+        </button>
       </div>
 
       <p className="text-xs text-gray-500 dark:text-gray-400">Custo final estimado · cenário {resultado.cenario.nome.toLowerCase()}</p>
