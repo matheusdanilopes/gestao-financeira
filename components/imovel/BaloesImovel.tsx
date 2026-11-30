@@ -1,11 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, ChevronDown, Database, Plus, Target, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CheckCircle2, ChevronDown, Database, PiggyBank, Plus, Target, Trash2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ParcelaCalculada, ResultadoImovel } from '@/lib/imovel/correcao'
-import { resumirPlanoBalao, type ItemPlanoBalao } from '@/lib/imovel/planoBalao'
+import { itensDosAportes, resumirPlanoBalao, type AporteBalao, type ItemPlanoBalao } from '@/lib/imovel/planoBalao'
 import { CARD_CLASS, INPUT_CLASS, dataBr, mesCurto } from './formato'
 
 interface Props {
@@ -20,7 +20,8 @@ function paraItem(l: LinhaApi): ItemPlanoBalao {
 }
 
 export default function BaloesImovel({ resultado, hoje }: Props) {
-  const [itens, setItens] = useState<ItemPlanoBalao[] | null>(null)
+  const [manuais, setManuais] = useState<ItemPlanoBalao[] | null>(null)
+  const [aportes, setAportes] = useState<AporteBalao[]>([])
   const [semTabela, setSemTabela] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -30,17 +31,31 @@ export default function BaloesImovel({ resultado, hoje }: Props) {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Falha ao carregar')
       setSemTabela(Boolean(json.semTabela))
-      setItens((json.itens as LinhaApi[]).map(paraItem))
+      setManuais((json.itens as LinhaApi[]).map(paraItem))
+      setAportes((json.aportes as AporteBalao[] | undefined) ?? [])
       setErro(null)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao carregar')
-      setItens([])
+      setManuais([])
     }
   }, [])
 
   useEffect(() => { carregar() }, [carregar])
 
-  const baloes = resultado.parcelas.filter(p => p.tipo === 'balao')
+  const baloes = useMemo(() => resultado.parcelas.filter(p => p.tipo === 'balao'), [resultado.parcelas])
+
+  // Aportes do investimento Giardini entram no próximo balão a vencer que ainda não está 100% planejado.
+  const itens = useMemo(() => {
+    if (manuais === null) return null
+    const alvos = baloes.map(b => ({
+      id: b.id,
+      vencimento: b.vencimentoEfetivo,
+      dataPagamento: b.pagamento?.dataPagamento ?? null,
+      valor: b.pagamento ? b.pagamento.valorPago : b.valorCorrigido,
+    }))
+    return [...manuais, ...itensDosAportes(aportes, alvos, manuais)]
+      .sort((a, b) => (a.mes ?? '9999-99').localeCompare(b.mes ?? '9999-99'))
+  }, [manuais, aportes, baloes])
   const abertos = baloes.filter(b => b.status !== 'paga')
   const totais = abertos.reduce((t, b) => {
     const r = resumirPlanoBalao(b.valorCorrigido, b.vencimentoEfetivo, (itens ?? []).filter(i => i.parcelaId === b.id), hoje)
@@ -56,7 +71,7 @@ export default function BaloesImovel({ resultado, hoje }: Props) {
           </div>
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
             Planejar os balões
-            <InfoPopover texto="Lance de onde vai sair o dinheiro de cada balão (13º, bônus, reserva…). A tela soma o que foi previsto e mostra quanto ainda falta para o valor estimado do balão, já com a correção do cenário escolhido, e quanto guardar por mês até o vencimento. É só um planejamento: não cria nem altera despesas." />
+            <InfoPopover texto="Lance de onde vai sair o dinheiro de cada balão (13º, bônus, reserva…). Os aportes de investimentos com “Giardini” no nome entram sozinhos, no próximo balão a vencer que ainda não esteja 100% planejado. A tela soma o que foi previsto e mostra quanto ainda falta para o valor estimado do balão, já com a correção do cenário escolhido, e quanto guardar por mês até o vencimento. É só um planejamento: não cria nem altera despesas." />
           </h2>
         </div>
         <p className="text-xs text-gray-400 dark:text-gray-500 ml-10">
@@ -226,15 +241,22 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
                   <p className="text-sm text-gray-700 dark:text-gray-200 truncate">{i.descricao}</p>
                   <p className={`text-[11px] ${atrasado ? 'text-amber-600' : 'text-gray-400 dark:text-gray-500'}`}>
                     {i.mes ? mesCurto(i.mes) : 'sem mês definido'}
+                    {i.origem === 'investimento' && ' · aporte do investimento'}
                     {atrasado && ' · depois do vencimento, não entra na conta'}
                   </p>
                 </div>
                 <p className={`text-sm font-semibold ${atrasado ? 'text-gray-400 line-through' : 'text-gray-800 dark:text-gray-100'}`}>
                   {formatBRL(i.valor)}
                 </p>
-                <button onClick={() => remover(i)} aria-label={`Remover ${i.descricao}`} className="tap-scale p-1.5 text-gray-400 hover:text-red-500">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {i.origem === 'investimento' ? (
+                  <span title="Aporte do investimento — edite na tela de Investimentos" className="p-1.5 text-violet-500">
+                    <PiggyBank className="w-4 h-4" />
+                  </span>
+                ) : (
+                  <button onClick={() => remover(i)} aria-label={`Remover ${i.descricao}`} className="tap-scale p-1.5 text-gray-400 hover:text-red-500">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </li>
             )
           })}

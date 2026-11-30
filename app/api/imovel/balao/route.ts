@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
+import type { criarSupabaseServer } from '@/lib/supabaseServer'
 import { CONTRATO_GIARDINI_303 } from '@/lib/imovel/contrato'
+import { TERMO_INVESTIMENTO_BALAO, investimentoVaiParaBalao } from '@/lib/imovel/planoBalao'
 
 const IMOVEL = CONTRATO_GIARDINI_303.id
 const BALOES = new Set(CONTRATO_GIARDINI_303.parcelas.filter(p => p.tipo === 'balao').map(p => p.id))
@@ -10,20 +12,51 @@ function tabelaFaltando(error: { code?: string; message?: string } | null) {
   return error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message ?? '')
 }
 
-/** Valores previstos para os balões (planejamento informativo). */
+type Supabase = ReturnType<typeof criarSupabaseServer>
+
+/** Aportes dos investimentos com "Giardini" no nome — entram como valor planejado dos balões. */
+async function aportesGiardini(supabase: Supabase) {
+  const { data: invs, error } = await supabase
+    .from('investimentos')
+    .select('id, descricao')
+    .ilike('descricao', `%${TERMO_INVESTIMENTO_BALAO}%`)
+  if (error) throw new Error(error.message)
+  const nomes = new Map((invs ?? []).filter(i => investimentoVaiParaBalao(i.descricao)).map(i => [i.id as string, i.descricao as string]))
+  if (nomes.size === 0) return []
+
+  const { data: aportes, error: errAportes } = await supabase
+    .from('investimentos_aportes')
+    .select('id, investimento_id, valor, data_aporte, observacao')
+    .in('investimento_id', [...nomes.keys()])
+    .order('data_aporte')
+  if (errAportes) throw new Error(errAportes.message)
+  return (aportes ?? []).map(a => ({
+    id: a.id as string,
+    investimento: nomes.get(a.investimento_id)!,
+    valor: Number(a.valor),
+    data: String(a.data_aporte).slice(0, 10),
+    observacao: (a.observacao as string | null) ?? null,
+  }))
+}
+
+/** Valores previstos para os balões (planejamento informativo) + aportes do investimento Giardini. */
 export async function GET(req: NextRequest) {
   const { supabase, unauthorized } = await requireAuth(req)
   if (unauthorized) return unauthorized
 
-  const { data, error } = await supabase
-    .from('imovel_balao_plano')
-    .select('id, parcela_id, descricao, valor, mes, created_at')
-    .eq('imovel', IMOVEL)
-    .order('mes', { ascending: true, nullsFirst: false })
-    .order('created_at')
-  if (tabelaFaltando(error)) return NextResponse.json({ semTabela: true, itens: [] })
+  const [plano, aportes] = await Promise.all([
+    supabase
+      .from('imovel_balao_plano')
+      .select('id, parcela_id, descricao, valor, mes, created_at')
+      .eq('imovel', IMOVEL)
+      .order('mes', { ascending: true, nullsFirst: false })
+      .order('created_at'),
+    aportesGiardini(supabase).catch(() => []),
+  ])
+  const { data, error } = plano
+  if (tabelaFaltando(error)) return NextResponse.json({ semTabela: true, itens: [], aportes })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ itens: data ?? [] })
+  return NextResponse.json({ itens: data ?? [], aportes })
 }
 
 export async function POST(req: NextRequest) {

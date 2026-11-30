@@ -6,7 +6,9 @@ import { supabase } from '@/lib/supabaseClient'
 import { format, startOfMonth, subMonths } from 'date-fns'
 import { useGlobalSync } from '@/lib/useGlobalSync'
 import { ptBR } from 'date-fns/locale'
-import { PiggyBank, CirclePlus, History, Trash2, X, WifiOff } from 'lucide-react'
+import Link from 'next/link'
+import { PiggyBank, CirclePlus, History, Trash2, X, WifiOff, Target } from 'lucide-react'
+import { investimentoVaiParaBalao } from '@/lib/imovel/planoBalao'
 import PageActionButtons from '@/components/PageActionButtons'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { log } from '@/lib/logger'
@@ -672,6 +674,13 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               </button>
             </div>
             <p className="text-sm text-gray-500 mb-4">{modalAporte.descricao}</p>
+
+            {investimentoVaiParaBalao(modalAporte.descricao) && (
+              <Link href="/imovel?aba=baloes" className="flex items-start gap-2 bg-orange-50 rounded-xl px-3 py-2 mb-3 text-xs text-orange-800">
+                <Target className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>Este aporte entra como <strong>valor planejado</strong> do próximo balão do apartamento que ainda não está 100% planejado. <u>Ver balões</u></span>
+              </Link>
+            )}
 
             {/* Progresso atual */}
             {(() => {
