@@ -38,12 +38,12 @@ export function vincularDespesas(config: ConfigFinanciamento, despesas: DespesaF
 /** Pagamentos das prestações: a despesa paga manda; sem ela, o valor do extrato. */
 export function pagamentosPrestacoes(
   vinculo: Map<number, DespesaFinanciamento>,
-  extrato: { numero: number; valorPago: number | null; dataPagamento: string | null; vencimento: string }[],
+  extrato: { numero: number; valorPago: number | null; vencimento: string }[],
 ): Map<number, PagamentoPrestacao> {
   const out = new Map<number, PagamentoPrestacao>()
   for (const r of extrato) {
     if (r.valorPago !== null && r.valorPago > 0) {
-      out.set(r.numero, { valor: r.valorPago, data: r.dataPagamento ?? r.vencimento, fonte: 'extrato' })
+      out.set(r.numero, { valor: r.valorPago, data: r.vencimento, fonte: 'extrato' })
     }
   }
   for (const [n, d] of vinculo) {

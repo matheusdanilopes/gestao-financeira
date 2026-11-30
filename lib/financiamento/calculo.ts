@@ -34,14 +34,10 @@ export interface PrestacaoRegistrada {
   seguro: number | null
   taxa: number | null
   correcaoMonetaria: number | null
-  /** TR do mês (decimal), quando informada. */
-  trMes: number | null
   valorDevido: number | null
   /** Valor pago segundo o extrato da Caixa. */
   valorPago: number | null
-  dataPagamento: string | null
   saldoApos: number | null
-  origem: 'extrato' | 'manual'
 }
 
 export interface AporteExtra {
@@ -169,8 +165,7 @@ export function projetar({ config, registradas = [], extras = [], limiteMeses = 
     const saldoInicial = saldo
 
     let tr = config.trPorMes[mes] ?? config.trPadraoMensal
-    if (reg?.trMes !== null && reg?.trMes !== undefined) tr = reg.trMes
-    else if (reg?.correcaoMonetaria !== null && reg?.correcaoMonetaria !== undefined && saldoInicial > 0) tr = reg.correcaoMonetaria / saldoInicial
+    if (reg?.correcaoMonetaria !== null && reg?.correcaoMonetaria !== undefined && saldoInicial > 0) tr = reg.correcaoMonetaria / saldoInicial
     const correcao = reg?.correcaoMonetaria ?? round2(saldoInicial * tr)
     const saldoCorrigido = round2(saldoInicial + correcao)
 
@@ -252,8 +247,7 @@ export function historico(config: ConfigFinanciamento, registradas: PrestacaoReg
     const amortizacao = r.amortizacao ?? round2(aj - juros)
     const saldoCorrigido = round2(saldoFinal + amortizacao)
     let tr: number
-    if (r.trMes !== null) tr = r.trMes
-    else if (r.correcaoMonetaria !== null) tr = r.correcaoMonetaria / (saldoCorrigido - r.correcaoMonetaria)
+    if (r.correcaoMonetaria !== null) tr = r.correcaoMonetaria / (saldoCorrigido - r.correcaoMonetaria)
     else if (anterior?.amortizacaoJuros) tr = Math.max(0, aj / anterior.amortizacaoJuros - 1)
     else tr = config.trPadraoMensal
     const correcao = r.correcaoMonetaria ?? round2(saldoCorrigido - saldoCorrigido / (1 + tr))

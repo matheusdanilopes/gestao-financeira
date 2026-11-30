@@ -119,7 +119,7 @@ export default function ParametrosSheet({ config, tr: infoTr, onAtualizarTr, onC
               <div className="mt-2.5">
                 {infoTr.semTabela ? (
                   <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                    Falta criar a tabela da TR: rode <code>supabase/migration_financiamento_tr.sql</code> no Supabase. Até lá vale o valor manual ({pct(infoTr.manual)} a.m.).
+                    Falta criar a tabela da TR: rode <code>supabase/migration_financiamento.sql</code> no Supabase. Até lá vale o valor manual ({pct(infoTr.manual)} a.m.).
                   </p>
                 ) : infoTr.media12 !== null ? (
                   <p className="text-xs text-gray-700 dark:text-gray-200">

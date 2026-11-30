@@ -13,7 +13,6 @@ export interface LinhaTr {
   mes: string
   /** % ao mês (0.12 = 0,12%). */
   tr: number
-  fonte: 'bcb' | 'manual'
   updated_at: string
 }
 

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   const agora = new Date().toISOString()
   const linhas = pontos
     .filter(p => Number.isFinite(p.variacao) && p.variacao >= 0 && p.variacao < 5)
-    .map(p => ({ mes: `${p.mes}-01`, tr: p.variacao, fonte: 'bcb', updated_at: agora }))
+    .map(p => ({ mes: `${p.mes}-01`, tr: p.variacao, updated_at: agora }))
   if (linhas.length === 0) return NextResponse.json({ ok: true, atualizados: 0 })
 
   const { error } = await supabase.from('financiamento_tr').upsert(linhas, { onConflict: 'mes' })

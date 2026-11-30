@@ -6,24 +6,10 @@ import {
   planejarMeta, projetar, vencimentoDoNumero, type PrestacaoRegistrada,
 } from '@/lib/financiamento/calculo'
 import { mediaTr12, trPorMesPrestacao } from '@/lib/financiamento/tr'
+import { REGISTRADAS_MONTICELLO } from '@/lib/financiamento/dados'
 import { pagamentosPrestacoes, previstosParaAtualizar, vincularDespesas, type DespesaFinanciamento } from '@/lib/financiamento/despesas'
 
-const registradas: PrestacaoRegistrada[] = CARGA_MONTICELLO.map(c => ({
-  numero: c.numero,
-  vencimento: c.vencimento,
-  amortizacaoJuros: c.amortizacaoJuros,
-  juros: c.juros ?? null,
-  amortizacao: c.amortizacao ?? null,
-  seguro: c.seguro,
-  taxa: c.taxa,
-  correcaoMonetaria: c.correcaoMonetaria ?? null,
-  trMes: null,
-  valorDevido: c.valorDevido,
-  valorPago: c.valorPago,
-  dataPagamento: null,
-  saldoApos: c.saldoApos ?? null,
-  origem: 'extrato',
-}))
+const registradas: PrestacaoRegistrada[] = REGISTRADAS_MONTICELLO
 
 const p27 = CARGA_MONTICELLO.find(c => c.numero === 27)!
 

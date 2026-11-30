@@ -1,35 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
-import { MONTICELLO, type FontesMeta } from '@/lib/financiamento/contrato'
+import type { FontesMeta } from '@/lib/financiamento/contrato'
 import { configDaLinha } from '@/lib/financiamento/dados'
 import { ID_FINANCIAMENTO, MES_RE, buscarConfigLinha, buscarDespesasMonticello, tabelaFaltando } from '@/lib/financiamento/servidor'
 
-/** Tudo que a tela do Monticello usa: parâmetros, extrato, aportes, cenários e despesas. */
+/** Tudo que a tela do Monticello usa: parâmetros, aportes, cenários, TR e despesas. */
 export async function GET(req: NextRequest) {
   const { supabase, unauthorized } = await requireAuth(req)
   if (unauthorized) return unauthorized
 
   try {
-    const [despesas, cfg, prest, extras, cenarios, tr] = await Promise.all([
+    const [despesas, cfg, extras, cenarios, tr] = await Promise.all([
       buscarDespesasMonticello(supabase),
       supabase.from('financiamento').select('*').eq('id', ID_FINANCIAMENTO).maybeSingle(),
-      supabase.from('financiamento_prestacao').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('numero'),
       supabase.from('financiamento_amortizacao_extra').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('data'),
       supabase.from('financiamento_cenario').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('created_at'),
       supabase.from('financiamento_tr').select('mes, tr, fonte, updated_at').order('mes'),
     ])
-    // TR é opcional: sem a tabela (migration_financiamento_tr.sql), a projeção usa a TR padrão.
+    // TR é opcional: sem a tabela (migration_financiamento.sql), a projeção usa a TR padrão.
     const trLinhas = tr.error ? [] : (tr.data ?? [])
 
-    if ([cfg, prest, extras, cenarios].some(r => tabelaFaltando(r.error))) {
-      return NextResponse.json({ semTabelas: true, config: null, prestacoes: [], extras: [], cenarios: [], tr: [], despesas })
+    if ([cfg, extras, cenarios].some(r => tabelaFaltando(r.error))) {
+      return NextResponse.json({ semTabelas: true, config: null, extras: [], cenarios: [], tr: [], despesas })
     }
-    const erro = cfg.error ?? prest.error ?? extras.error ?? cenarios.error
+    const erro = cfg.error ?? extras.error ?? cenarios.error
     if (erro) return NextResponse.json({ error: erro.message }, { status: 500 })
 
     return NextResponse.json({
       config: cfg.data ?? null,
-      prestacoes: prest.data ?? [],
       extras: extras.data ?? [],
       cenarios: cenarios.data ?? [],
       tr: trLinhas,
@@ -96,21 +94,10 @@ export async function PATCH(req: NextRequest) {
     // Garante a linha (se a carga da migração não rodou) e aplica as mudanças.
     const base = {
       id: ID_FINANCIAMENTO,
-      nome: MONTICELLO.nome,
-      credor: MONTICELLO.credor,
-      contrato: MONTICELLO.contrato,
-      valor_financiado: MONTICELLO.valorFinanciado,
-      prazo_meses: MONTICELLO.prazoMeses,
-      juros_nominais_aa: MONTICELLO.jurosAA,
-      dia_vencimento: MONTICELLO.diaVencimento,
       tr_padrao_mensal: atual.trPadraoMensal,
       tr_automatica: atual.trAutomatica,
       seguro: atual.seguro,
       taxa_administracao: atual.taxaAdministracao,
-      saldo_inicial: atual.ancora.saldoApos,
-      data_saldo_inicial: atual.ancora.vencimento,
-      numero_prestacao_inicial: atual.ancora.numero,
-      amortizacao_juros_inicial: atual.ancora.amortizacaoJuros,
       meta_quitacao: atual.metaQuitacao ? `${atual.metaQuitacao}-01` : null,
       fontes: atual.fontes,
     }

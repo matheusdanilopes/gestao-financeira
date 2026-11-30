@@ -7,7 +7,7 @@ import {
 } from './calculo'
 import type { ConfigFinanciamento } from './contrato'
 import {
-  aporteDaLinha, cenarioDaLinha, configDaLinha, prestacaoDaLinha,
+  REGISTRADAS_MONTICELLO, aporteDaLinha, cenarioDaLinha, configDaLinha,
   type AporteRealizado, type CenarioSalvo,
 } from './dados'
 import {
@@ -39,10 +39,9 @@ export interface InfoTr {
 interface DadosApi {
   semTabelas?: boolean
   config: Record<string, unknown> | null
-  prestacoes: Record<string, unknown>[]
   extras: Record<string, unknown>[]
   cenarios: Record<string, unknown>[]
-  tr?: { mes: string; tr: number | string; fonte: 'bcb' | 'manual'; updated_at: string }[]
+  tr?: { mes: string; tr: number | string; updated_at: string }[]
   trSemTabela?: boolean
   despesas: DespesaFinanciamento[]
 }
@@ -124,9 +123,9 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
   useEffect(() => { recarregar() }, [recarregar])
 
   const linhasTr: LinhaTr[] = useMemo(() => (dados?.tr ?? []).map(l => ({
-    mes: String(l.mes).slice(0, 7), tr: Number(l.tr), fonte: l.fonte, updated_at: String(l.updated_at),
+    mes: String(l.mes).slice(0, 7), tr: Number(l.tr), updated_at: String(l.updated_at),
   })), [dados])
-  const ultimaAtualizacaoTr = linhasTr.filter(l => l.fonte === 'bcb').reduce((m, l) => (l.updated_at > m ? l.updated_at : m), '') || null
+  const ultimaAtualizacaoTr = linhasTr.reduce((m, l) => (l.updated_at > m ? l.updated_at : m), '') || null
 
   // TR do Banco Central: consulta ao abrir se a última tiver mais de 12 h.
   useEffect(() => {
@@ -155,7 +154,7 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
     erro: trErro,
     semTabela: Boolean(dados?.trSemTabela),
   }
-  const registradas = useMemo(() => (dados?.prestacoes ?? []).map(prestacaoDaLinha), [dados])
+  const registradas = REGISTRADAS_MONTICELLO
   const extras = useMemo(() => (dados?.extras ?? []).map(aporteDaLinha), [dados])
   const cenarios = useMemo(() => (dados?.cenarios ?? []).map(cenarioDaLinha), [dados])
 
