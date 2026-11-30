@@ -15,7 +15,6 @@ import CronogramaFinanciamento from '@/components/financiamento/CronogramaFinanc
 import ExtrasRealizados from '@/components/financiamento/ExtrasRealizados'
 import SimuladorFinanciamento from '@/components/financiamento/SimuladorFinanciamento'
 import MetaFinanciamento from '@/components/financiamento/MetaFinanciamento'
-import ConferenciaFinanciamento from '@/components/financiamento/ConferenciaFinanciamento'
 import PrestacaoSheet from '@/components/financiamento/PrestacaoSheet'
 import ParametrosSheet from '@/components/financiamento/ParametrosSheet'
 import { useFinanciamento } from '@/lib/financiamento/useFinanciamento'
@@ -45,10 +44,10 @@ interface DadosApi {
 type Imovel = 'giardini' | 'monticello'
 const IMOVEIS: [Imovel, string][] = [['giardini', 'Giardini 303'], ['monticello', 'Monticello 605']]
 
-type Aba = 'resumo' | 'parcelas' | 'baloes' | 'indices' | 'prestacoes' | 'simulador' | 'conferencia'
+type Aba = 'resumo' | 'parcelas' | 'baloes' | 'indices' | 'prestacoes' | 'simulador'
 const ABAS_IMOVEL: Record<Imovel, [Aba, string][]> = {
   giardini: [['resumo', 'Resumo'], ['parcelas', 'Parcelas'], ['baloes', 'Balões'], ['indices', 'Índices']],
-  monticello: [['resumo', 'Resumo'], ['prestacoes', 'Prestações'], ['simulador', 'Simulador'], ['conferencia', 'Conferência']],
+  monticello: [['resumo', 'Resumo'], ['prestacoes', 'Prestações'], ['simulador', 'Simulador']],
 }
 
 /** Reconsulta o Banco Central se a última atualização tiver mais que isso. */
@@ -211,7 +210,7 @@ export default function ImovelPage() {
           : `${fin.config.nome} · financiamento Caixa`}
         info={imovel === 'giardini'
           ? 'Controle do apartamento na planta: cronograma do contrato, correção mensal pelo INCC-M (índice de 2 meses antes, aplicado no dia 1º sobre o saldo) e projeção do custo final em três cenários. O pagamento de cada parcela vem da despesa Giardini em Finanças → Despesas (ligada pela data de vencimento), e o valor previsto das despesas em aberto é atualizado com o valor corrigido estimado.'
-          : 'Financiamento do Monticello na Caixa (SFH, PRICE, saldo corrigido pela TR): saldo devedor, cronograma até a quitação, simulador de amortização extra, meta de quitação e conferência com o extrato. O pagamento de cada prestação vem da despesa “Prestação Monticello” em Finanças → Despesas (ligada pelo mês do vencimento), e o previsto das despesas em aberto é atualizado com a prestação projetada.'}
+          : 'Financiamento do Monticello na Caixa (SFH, PRICE, saldo corrigido pela TR): saldo devedor, cronograma até a quitação, simulador de amortização extra, meta de quitação. Toque numa prestação para pagar ou lançar os valores do extrato. O pagamento de cada prestação vem da despesa “Prestação Monticello” em Finanças → Despesas (ligada pelo mês do vencimento), e o previsto das despesas em aberto é atualizado com a prestação projetada.'}
       >
         <div className="flex gap-1.5 mb-2" role="radiogroup" aria-label="Imóvel">
           {IMOVEIS.map(([id, label]) => (
@@ -313,11 +312,6 @@ export default function ImovelPage() {
                     bloqueado={fin.semTabelas}
                     onMudou={fin.recarregar}
                   />
-                </div>
-              )}
-              {aba === 'conferencia' && (
-                <div key="m-conferencia" className="tab-content-enter">
-                  <ConferenciaFinanciamento estado={fin} onAbrirPrestacao={setPrestacaoAberta} />
                 </div>
               )}
             </>
