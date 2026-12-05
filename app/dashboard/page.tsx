@@ -1043,7 +1043,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-white/85 flex items-center gap-1">
                   {resumoCaixa.faturaEhPrevisto ? 'Saldo estimado do mês' : 'Saldo atual do mês'}
-                  <InfoPopover tone="inverse" texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('previsto') é o saldo pelo planejamento do mês. Branco = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
+                  <InfoPopover tone="inverse" texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('Previsto') é o saldo pelo planejamento do mês. Branco = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
                 </p>
                 {resumoCaixa.todasDespesasPagas ? (
                   <span key="historico" className="text-xs rounded-full px-2.5 py-1 font-semibold bg-white/15 badge-fade-in">
@@ -1065,7 +1065,7 @@ export default function Dashboard() {
                 </p>
                 {resumoCaixa.receitaTotal > 0 && (
                   <p className="text-xs lg:text-sm text-white/55 num whitespace-nowrap">
-                    previsto {mascarar(resumoCaixa.saldoPrevisto)}
+                    Previsto {mascarar(resumoCaixa.saldoPrevisto)}
                   </p>
                 )}
               </div>
