@@ -718,7 +718,6 @@ export default function Dashboard() {
   // Detalhes que saíram da linha sob a barra para não poluir o topo: ficam no (i) do saldo
   const detalheSaldo = [
     resumoCaixa.pendentesNaFatura > 0 && `Inclui ${mascarar(resumoCaixa.pendentesNaFatura)} que ainda vão cair na fatura.`,
-    resumoCaixa.saldoPrevisto !== heroSaldo && resumoCaixa.receitaTotal > 0 && `Saldo previsto (planejamento): ${mascarar(resumoCaixa.saldoPrevisto)}.`,
   ].filter(Boolean).map(t => `${t} `).join('')
 
   const totalInvestido = useMemo(
@@ -1044,7 +1043,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-white/85 flex items-center gap-1">
                   {resumoCaixa.faturaEhPrevisto ? 'Saldo estimado do mês' : 'Saldo atual do mês'}
-                  <InfoPopover tone="inverse" texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. Branco = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
+                  <InfoPopover tone="inverse" texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('Previsto') é o saldo pelo planejamento do mês. Branco = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
                 </p>
                 {resumoCaixa.todasDespesasPagas ? (
                   <span key="historico" className="text-xs rounded-full px-2.5 py-1 font-semibold bg-white/15 badge-fade-in">
@@ -1057,11 +1056,19 @@ export default function Dashboard() {
                 ) : null}
               </div>
 
-              <p className={`mt-1 text-[38px] lg:text-5xl font-extrabold leading-[1.05] num value-tight ${heroColor}`}>
-                {ocultarSaldo ? 'R$ ••••••' : (
-                  <>{saldoInt}<span className="text-[22px] lg:text-3xl font-bold opacity-75">{saldoDec}</span></>
+              {/* Previsto ao lado do real, discreto: só referência, o destaque é o saldo real */}
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <p className={`text-[38px] lg:text-5xl font-extrabold leading-[1.05] num value-tight ${heroColor}`}>
+                  {ocultarSaldo ? 'R$ ••••••' : (
+                    <>{saldoInt}<span className="text-[22px] lg:text-3xl font-bold opacity-75">{saldoDec}</span></>
+                  )}
+                </p>
+                {resumoCaixa.receitaTotal > 0 && (
+                  <p className="text-xs lg:text-sm text-white/55 num whitespace-nowrap">
+                    Previsto {mascarar(resumoCaixa.saldoPrevisto)}
+                  </p>
                 )}
-              </p>
+              </div>
 
               {/* Barra e % na mesma linha: o topo fica mais baixo e a fatura
                   de quem está logado aparece sem rolar */}
