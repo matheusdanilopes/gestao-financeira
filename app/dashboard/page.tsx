@@ -1242,6 +1242,9 @@ export default function Dashboard() {
           <NoticiasFinancas />
 
 
+          {/* ── CDI × INCC-M (alerta quando o INCC-M passa o CDI) ── */}
+          <GraficoCdiIncc />
+
           {/* ── 3. Investimentos ── */}
           {(carregando || investimentos.length > 0) && (
             <div className="bg-white rounded-3xl shadow-soft p-4">
@@ -1331,9 +1334,6 @@ export default function Dashboard() {
               )}
             </div>
           )}
-
-          {/* ── 4. CDI × INCC-M (alerta quando o INCC-M passa o CDI) ── */}
-          <GraficoCdiIncc />
 
         </div>{/* /resumo */}
 
