@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { criarSupabaseServer } from '@/lib/supabaseServer'
 import {
-  processarCSV,
+  processarExtrato,
   processarTransacoesJSON,
   TransacaoInputJSON,
   TransacaoNubank,
@@ -332,7 +332,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: msg }, { status: 400 })
       }
       const csvText = await file.text()
-      transacoes = processarCSV(csvText, diaVencimento, ajusteFechamento, cartao)
+      transacoes = processarExtrato(csvText, diaVencimento, ajusteFechamento, cartao)
       const faturaField = formData.get('fatura')
       faturaDoArquivo = extrairFaturaDoArquivo(typeof faturaField === 'string' && faturaField ? faturaField : file.name)
     } else {
@@ -363,7 +363,7 @@ export async function POST(req: NextRequest) {
       faturaDoArquivo = extrairFaturaDoArquivo(indicacaoFatura)
 
       if (typeof body?.csv === 'string') {
-        transacoes = processarCSV(body.csv, diaVencimento, ajusteFechamento, cartao)
+        transacoes = processarExtrato(body.csv, diaVencimento, ajusteFechamento, cartao)
       } else if (Array.isArray(body?.transacoes)) {
         transacoes = processarTransacoesJSON(
           body.transacoes as TransacaoInputJSON[],
@@ -372,7 +372,7 @@ export async function POST(req: NextRequest) {
           cartao
         )
       } else {
-        const msg = 'Body deve conter "csv" (string com conteúdo CSV) ou "transacoes" (array de objetos).'
+        const msg = 'Body deve conter "csv" (string com conteúdo CSV ou OFX) ou "transacoes" (array de objetos).'
         await registrarLog(`ERRO: ${msg}`)
         await notificarImportacao(supabase, 'erro', undefined, undefined, cartao)
         return NextResponse.json({ error: msg }, { status: 400 })

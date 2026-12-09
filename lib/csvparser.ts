@@ -258,7 +258,8 @@ export function processarTransacoesJSON(
   transacoes: TransacaoInputJSON[],
   diaVencimento: number = 10,
   ajusteFechamento: number = 0,
-  cartao: string = 'nubank'
+  cartao: string = 'nubank',
+  responsavelPadrao?: 'Matheus' | 'Jeniffer' | 'Conjunto'
 ): TransacaoNubank[] {
   function sanitizar(str: string): string {
     return str
@@ -297,7 +298,8 @@ export function processarTransacoesJSON(
     if (isEstorno && isPagamentoFatura(descricao)) continue
 
     const responsavel: 'Matheus' | 'Jeniffer' | 'Conjunto' =
-      descricao.toLowerCase().includes('jeniffer') ? 'Jeniffer' : 'Matheus'
+      responsavelPadrao ??
+      (descricao.toLowerCase().includes('jeniffer') ? 'Jeniffer' : 'Matheus')
 
     const dataCompra = new Date(dataISO + 'T12:00:00')
     const projetoFatura = calcularProjetoFatura(dataCompra, diaVencimento, ajusteFechamento)
@@ -338,4 +340,74 @@ export function processarTransacoesJSON(
   }
 
   return result
+}
+
+/** Arquivo OFX (SGML 1.x ou XML 2.x), como o "Nubank_AAAA-MM-DD.ofx" exportado pelo NuBank. */
+export function ehOFX(texto: string): boolean {
+  const inicio = texto.replace(/^\uFEFF/, '').trimStart().slice(0, 500)
+  return /^OFXHEADER\s*:/i.test(inicio) || /<\?OFX\b/i.test(inicio) || /^<OFX>/i.test(inicio)
+}
+
+function decodificarEntidadesSGML(valor: string): string {
+  return valor
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+}
+
+/**
+ * Converte as <STMTTRN> de um OFX para o formato de entrada JSON (date, title, amount).
+ *
+ * O sinal do OFX é o do extrato (DEBIT = compra negativa, CREDIT = pagamento/estorno
+ * positivo), o oposto do CSV do NuBank — aqui ele é invertido, para que compras
+ * fiquem positivas e pagamentos/estornos negativos, como no CSV. Assim descrição,
+ * data e valor saem iguais aos do CSV e o hash de deduplicação também.
+ *
+ * Aceita tags SGML sem fechamento (`<TRNAMT>-19.99`) e com fechamento (`</TRNAMT>`).
+ */
+export function parseOFX(texto: string): TransacaoInputJSON[] {
+  const blocos = texto.split(/<STMTTRN>/i).slice(1)
+  const resultado: TransacaoInputJSON[] = []
+
+  for (const bloco of blocos) {
+    const corpo = bloco.split(/<\/STMTTRN>|<\/BANKTRANLIST>/i)[0]
+    const campo = (tag: string): string => {
+      const m = corpo.match(new RegExp(`<${tag}>([^<\\r\\n]*)`, 'i'))
+      return m ? decodificarEntidadesSGML(m[1]).trim() : ''
+    }
+
+    const data = campo('DTPOSTED').match(/^(\d{4})(\d{2})(\d{2})/)
+    if (!data) continue
+
+    const valor = parseValorMonetario(campo('TRNAMT'))
+    if (valor === null) continue
+
+    const descricao = campo('MEMO') || campo('NAME')
+    if (!descricao) continue
+
+    resultado.push({
+      date: `${data[1]}-${data[2]}-${data[3]}`,
+      title: descricao,
+      amount: -valor,
+    })
+  }
+
+  return resultado
+}
+
+/** Processa um extrato exportado — CSV ou OFX, detectado pelo conteúdo. */
+export function processarExtrato(
+  texto: string,
+  diaVencimento: number = 10,
+  ajusteFechamento: number = 0,
+  cartao: string = 'nubank',
+  responsavelPadrao?: 'Matheus' | 'Jeniffer' | 'Conjunto'
+): TransacaoNubank[] {
+  if (ehOFX(texto)) {
+    return processarTransacoesJSON(parseOFX(texto), diaVencimento, ajusteFechamento, cartao, responsavelPadrao)
+  }
+  return processarCSV(texto, diaVencimento, ajusteFechamento, cartao, responsavelPadrao)
 }
