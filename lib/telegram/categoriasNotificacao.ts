@@ -14,6 +14,7 @@ export type CategoriaNotificacaoTelegram =
   | 'movimentacoes'
   | 'mercado'
   | 'wishlist'
+  | 'indices'
 
 export interface InfoCategoriaTelegram {
   id: CategoriaNotificacaoTelegram
@@ -28,6 +29,7 @@ export const CATEGORIAS_NOTIFICACAO_TELEGRAM: InfoCategoriaTelegram[] = [
   { id: 'movimentacoes', titulo: 'Pagamentos e aportes', descricao: 'Quando a outra pessoa registra pagamento, receita ou aporte' },
   { id: 'mercado', titulo: 'Lista de mercado', descricao: 'Itens adicionados pela outra pessoa' },
   { id: 'wishlist', titulo: 'Wishlist', descricao: 'Desejos novos da outra pessoa' },
+  { id: 'indices', titulo: 'INCC-M acima do CDI', descricao: 'Quando o INCC-M do mês passar o CDI, uma vez por mês' },
 ]
 
 export type PreferenciasNotificacaoTelegram = Partial<Record<CategoriaNotificacaoTelegram, boolean>>

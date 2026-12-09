@@ -28,6 +28,7 @@ export type NotificacaoTipo =
   | 'conta_atrasada'
   | 'pagamento_registrado'
   | 'assinatura_alterada'
+  | 'incc_acima_cdi'
   // Ações financeiras (legado)
   | 'aporte'
   | 'pagar'
@@ -340,6 +341,18 @@ export const NOTIFICACAO_META: Record<string, NotificacaoMeta> = {
     autoFechar: false,
     exigeInteracao: false,
     rotulo: 'Assinatura',
+  },
+
+  incc_acima_cdi: {
+    rota: '/dashboard',
+    grupo: 'financeiro',
+    corIcone: 'text-orange-500',
+    corBorda: 'border-l-orange-400',
+    corFundo: 'bg-orange-50/40 dark:bg-orange-900/10',
+    pushTag: 'incc-acima-cdi',
+    autoFechar: false,
+    exigeInteracao: false,
+    rotulo: 'CDI × INCC-M',
   },
 
   // ── Ações financeiras (legado) ─────────────────────────────────────────────
