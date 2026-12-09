@@ -6,6 +6,8 @@ module.exports = {
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './lib/**/*.{js,ts,jsx,tsx,mdx}',
+    // Testes não têm classes de UI; o OFX de exemplo ("[-3:BRT]") virava CSS inválido.
+    '!./lib/**/*.test.ts',
   ],
   theme: {
     extend: {
