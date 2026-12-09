@@ -14,8 +14,17 @@ import type { PontoIndice } from '@/lib/imovel/bcb'
 export const SERIE_CDI_MENSAL = 4391
 export const SERIE_INCC_M = 7456
 
-/** Meses mostrados no gráfico do Resumo. */
+/** Janela do alerta e período padrão do gráfico do Resumo. */
 export const MESES_COMPARATIVO = 6
+
+/** Períodos do seletor do gráfico (em meses) — a API devolve o maior. */
+export const PERIODOS_GRAFICO = [
+  { meses: 6, rotulo: '6M' },
+  { meses: 12, rotulo: '1A' },
+  { meses: 24, rotulo: '2A' },
+  { meses: 60, rotulo: '5A' },
+] as const
+export const MESES_HISTORICO_GRAFICO = 60
 
 export interface PontoComparativo {
   /** 'YYYY-MM' */
@@ -74,6 +83,15 @@ export function inccAcimaDoCdi(p: PontoComparativo): boolean {
 export function acumular(variacoes: number[]): number {
   const fator = variacoes.reduce((f, v) => f * (1 + v / 100), 1)
   return Math.round((fator - 1) * 10000) / 100
+}
+
+/** Variações mensais em % → acumulado composto mês a mês, em %. */
+export function serieAcumulada(variacoes: number[]): number[] {
+  let fator = 1
+  return variacoes.map(v => {
+    fator *= 1 + v / 100
+    return Math.round((fator - 1) * 10000) / 100
+  })
 }
 
 const NOMES_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

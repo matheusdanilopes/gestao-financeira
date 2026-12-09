@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { acumular, inccAcimaDoCdi, montarComparativo, rotuloMes, textoAlerta } from '@/lib/indicadores/cdiIncc'
+import { acumular, serieAcumulada, inccAcimaDoCdi, montarComparativo, rotuloMes, textoAlerta } from '@/lib/indicadores/cdiIncc'
 
 const serie = (pares: [string, number][]) => pares.map(([mes, variacao]) => ({ mes, variacao }))
 
@@ -45,4 +45,9 @@ test('rótulo e texto do alerta', () => {
   assert.match(t.titulo, /set\/26/)
   assert.match(t.corpo, /INCC-M 1,50% × CDI 1,12%/)
   assert.match(t.corpo, /0,38 p\.p\. acima/)
+})
+
+test('série acumulada compõe mês a mês e termina no acumulado', () => {
+  assert.deepEqual(serieAcumulada([1, 1, -0.5]), [1, 2.01, 1.5])
+  assert.equal(serieAcumulada([1.05, 0.98, 1.1]).at(-1), acumular([1.05, 0.98, 1.1]))
 })
