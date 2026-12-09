@@ -109,6 +109,7 @@ const ICONES_ACAO: Record<string, ComponentType<{ className?: string }>> = {
   conta_atrasada:               AlertTriangle,
   pagamento_registrado:         CreditCard,
   assinatura_alterada:          Calendar,
+  incc_acima_cdi:               TrendingUp,
   aporte:                       PiggyBank,
   pagar:                        CreditCard,
   receber:                      TrendingUp,

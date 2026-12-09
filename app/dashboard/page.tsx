@@ -33,6 +33,9 @@ const GraficoProjecao = dynamic(() => import('@/components/GraficoProjecao'), {
   loading: () => <div className="h-56 md:h-64 lg:h-72 skeleton rounded-2xl" />,
 })
 
+// Some sozinho se o Banco Central não responder — sem placeholder.
+const GraficoCdiIncc = dynamic(() => import('@/components/dashboard/GraficoCdiIncc'), { ssr: false })
+
 const GraficoEvolucaoMensal = dynamic(() => import('@/components/GraficoEvolucaoMensal'), {
   ssr: false,
   loading: () => <div className="h-56 md:h-64 lg:h-72 skeleton rounded-2xl" />,
@@ -1238,6 +1241,9 @@ export default function Dashboard() {
           <CotacoesTicker />
           <NoticiasFinancas />
 
+
+          {/* ── CDI × INCC-M (alerta quando o INCC-M passa o CDI) ── */}
+          <GraficoCdiIncc />
 
           {/* ── 3. Investimentos ── */}
           {(carregando || investimentos.length > 0) && (
