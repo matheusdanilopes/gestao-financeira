@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
-import { processarCSV } from '@/lib/csvparser'
+import { processarExtrato } from '@/lib/csvparser'
 import { corrigirFaturaPeloFechamentoReal } from '@/lib/faturaVirada'
 import { extrairFaturaDoArquivo, aplicarFaturaDoArquivo } from '@/lib/faturaArquivo'
 import { notificarImportacao } from '@/lib/pushImportacao'
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const ajusteFechamento = parseInt(configs?.find((c: { chave: string; valor: string }) => c.chave === 'ajuste_fechamento')?.valor || '0')
 
     const csvText = await file.text()
-    const transacoes = processarCSV(csvText, diaVencimento, ajusteFechamento)
+    const transacoes = processarExtrato(csvText, diaVencimento, ajusteFechamento)
 
     // Fatura das linhas: quando o nome do arquivo diz qual é (ex.: "Nubank_2027-01-01.csv"),
     // ela vale para todas — inclusive as já gravadas, que a conciliação move (ver
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     if (transacoesNormais.length === 0 && estornos.length === 0) {
       return NextResponse.json({
         success: false,
-        error: 'Nenhuma transacao valida. Verifique se e um CSV do Nubank.',
+        error: 'Nenhuma transacao valida. Verifique se e um CSV ou OFX do Nubank.',
       }, { status: 422 })
     }
 

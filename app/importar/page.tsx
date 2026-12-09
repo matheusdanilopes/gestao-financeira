@@ -536,7 +536,7 @@ export default function ImportarPage() {
     e.preventDefault()
     setArrastando(false)
     const file = e.dataTransfer.files?.[0]
-    if (file && file.name.endsWith('.csv')) processarArquivo(file)
+    if (file && /\.(csv|ofx)$/i.test(file.name)) processarArquivo(file)
   }, [])
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -549,7 +549,7 @@ export default function ImportarPage() {
   return (
     <div className="min-h-screen bg-gray-50 page-content page-bottom-safe page-enter">
       <PageHeader
-        title="Importar CSV"
+        title="Importar fatura"
         subtitle="Selecione o cartão e faça upload do arquivo"
         bell
         bleed
@@ -586,7 +586,7 @@ export default function ImportarPage() {
               : 'border-gray-200 hover:border-primary-300 hover:bg-gray-50/60 active:scale-[0.99]'
         }`}
       >
-        <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileInput} className="hidden" disabled={uploading} />
+        <input ref={fileInputRef} type="file" accept=".csv,.ofx" onChange={handleFileInput} className="hidden" disabled={uploading} />
 
         {uploading ? (
           <div className="flex flex-col items-center gap-4">
@@ -613,11 +613,11 @@ export default function ImportarPage() {
             </div>
             <div>
               <p className="font-semibold text-gray-700 text-sm">
-                {arrastando ? 'Solte o arquivo aqui' : `Arraste o CSV do ${cartaoLabels[cartaoSelecionado]}`}
+                {arrastando ? 'Solte o arquivo aqui' : `Arraste o CSV ou OFX do ${cartaoLabels[cartaoSelecionado]}`}
               </p>
               <p className="text-xs text-gray-400 mt-0.5">ou toque para selecionar</p>
             </div>
-            <span className="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full font-mono">.csv</span>
+            <span className="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full font-mono">.csv · .ofx</span>
           </div>
         )}
       </div>

@@ -3,7 +3,7 @@ import { TransacaoNubank } from '@/lib/csvparser'
 /**
  * Fatura (mes_referencia 'yyyy-MM-01') indicada pelo próprio arquivo exportado.
  *
- * O NuBank nomeia o CSV de cada fatura com a data de vencimento
+ * O NuBank nomeia o CSV/OFX de cada fatura com a data de vencimento
  * (ex.: "Nubank_2027-01-01.csv" = fatura de janeiro/2027). É a única fonte
  * confiável de em qual fatura cada compra entrou: o NuBank não separa as faturas
  * por uma data de corte fixa (no mesmo dia 23/11, uma compra ficou em dezembro e
@@ -13,7 +13,7 @@ import { TransacaoNubank } from '@/lib/csvparser'
  */
 export function extrairFaturaDoArquivo(nomeOuFatura: string | null | undefined): string | null {
   if (!nomeOuFatura) return null
-  const m = nomeOuFatura.match(/(\d{4})-(\d{2})(?:-\d{2})?(?:\.csv)?\s*$/i)
+  const m = nomeOuFatura.match(/(\d{4})-(\d{2})(?:-\d{2})?(?:\.(?:csv|ofx))?\s*$/i)
   if (!m) return null
   const ano = Number(m[1])
   const mes = Number(m[2])

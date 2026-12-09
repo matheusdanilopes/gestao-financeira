@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
-import { processarCSV } from '@/lib/csvparser'
+import { processarExtrato } from '@/lib/csvparser'
 import { notificarImportacao } from '@/lib/pushImportacao'
 import {
   conciliarLote,
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       .find(Boolean) || undefined
 
     const csvText = await file.text()
-    const transacoes = processarCSV(csvText, diaVencimento, ajusteFechamento, cartao, responsavelPadrao)
+    const transacoes = processarExtrato(csvText, diaVencimento, ajusteFechamento, cartao, responsavelPadrao)
 
     const transacoesNormais = transacoes.filter(t => !t.is_estorno)
     const estornos = transacoes.filter(t => t.is_estorno)
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
     if (transacoesNormais.length === 0 && estornos.length === 0) {
       return NextResponse.json({
         success: false,
-        error: 'Nenhuma transação válida. Verifique se o CSV está no formato correto (date, title, amount).',
+        error: 'Nenhuma transação válida. Verifique se o arquivo é um OFX ou um CSV no formato correto (date, title, amount).',
       }, { status: 422 })
     }
 
