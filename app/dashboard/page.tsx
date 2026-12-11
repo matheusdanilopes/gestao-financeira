@@ -744,10 +744,20 @@ export default function Dashboard() {
   // ── Fatura: o bloco de quem está logado fica fixo; o resto gira ──
   const blocoUsuario = blocosPrincipal[0] ?? null
   const itensFaturaRotativos = useMemo<ItemCarrossel[]>(() => {
+    // Todos os slides seguem o mesmo padrão: título pequeno em caixa alta e
+    // conteúdo em cartões brancos arredondados sobre o fundo do carrossel.
+    const titulo = (texto: string) => (
+      <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-gray-500 mb-2 pr-16 truncate">{texto}</p>
+    )
     const itens: ItemCarrossel[] = blocosPrincipal.slice(1).map(bloco => ({
       chave: `bloco-${bloco.responsavel}`,
       conteudo: (
-        <BlocoFaturaPrincipal bloco={bloco} onComposicao={abrirComposicaoFatura} onProjecao={abrirDetalhesProjecao} />
+        <div>
+          {titulo('Cartão principal')}
+          <div className="bg-white dark:bg-white/5 rounded-xl px-3 pt-2.5 pb-0.5">
+            <BlocoFaturaPrincipal bloco={bloco} onComposicao={abrirComposicaoFatura} onProjecao={abrirDetalhesProjecao} />
+          </div>
+        </div>
       ),
     }))
     if (fatura.cartoesExtras.length > 0) {
@@ -755,19 +765,45 @@ export default function Dashboard() {
         chave: 'outros-cartoes',
         conteudo: (
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-2">Outros cartões</p>
+            {titulo('Outros cartões')}
             <div className="space-y-2">
-              {fatura.cartoesExtras.map((card) => (
-                <div key={card.tipo} className="flex items-center justify-between py-2 px-3 bg-white dark:bg-white/5 rounded-xl">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className={`w-2 h-2 rounded-full shrink-0 ${estiloResponsavel(card.responsavelDono).ponto}`} />
-                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{card.label}</span>
+              {fatura.cartoesExtras.map((card) => {
+                // Nome em linha própria (antes dividia a linha com os valores e
+                // era cortado: "PicPay M..."); valores e barra de uso logo abaixo.
+                const cor = estiloResponsavel(card.responsavelDono)
+                const temPrevisto = card.previsto > 0
+                const pct = temPrevisto ? Math.round((card.atual / card.previsto) * 100) : null
+                const excedeu = temPrevisto && card.atual > card.previsto
+                return (
+                  <div key={card.tipo} className="flex items-center gap-3 py-2.5 px-3 bg-white dark:bg-white/5 rounded-xl">
+                    <span className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center ${cor.badge}`}>
+                      <CreditCard className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-semibold text-gray-800 truncate">{card.label}</span>
+                        {pct !== null && !ocultarSaldo && (
+                          <span className={`text-[11px] font-semibold num shrink-0 ${excedeu ? 'text-red-500' : 'text-gray-500'}`}>
+                            {pct}%
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-gray-500 num truncate">
+                        <span className={`text-[13px] font-semibold ${excedeu ? 'text-red-500' : 'text-gray-800'}`}>{mascarar(card.atual)}</span>
+                        {' '}{temPrevisto ? <>de {mascarar(card.previsto)}</> : 'sem previsto'}
+                      </p>
+                      {temPrevisto && (
+                        <div className={`mt-1.5 h-1.5 rounded-full overflow-hidden ${cor.trilho}`}>
+                          <div
+                            className={`h-full rounded-full transition-[width] duration-500 ${excedeu ? 'bg-red-500' : cor.segNovo}`}
+                            style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300 num shrink-0">
-                    {mascarar(card.atual)} <span className="font-normal text-gray-400">/ {card.previsto > 0 ? mascarar(card.previsto) : '–'}</span>
-                  </span>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         ),
@@ -778,18 +814,36 @@ export default function Dashboard() {
         chave: 'totais',
         conteudo: (
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-2">Total por pessoa · todos os cartões</p>
+            {titulo('Total por pessoa · todos os cartões')}
             <div className="grid grid-cols-2 gap-2">
               {fatura.totaisPorResponsavel.map((t) => {
                 const cor = estiloResponsavel(t.responsavel)
+                const temPrevisto = t.previsto > 0
+                const pct = temPrevisto ? Math.round((t.atual / t.previsto) * 100) : null
+                const excedeu = temPrevisto && t.atual > t.previsto
                 return (
-                  <div key={t.responsavel} className={`${cor.tileFundo} rounded-2xl p-3`}>
-                    <div className="flex items-center gap-1.5 mb-1.5 min-w-0">
-                      <div className={`w-2 h-2 rounded-full shrink-0 ${cor.ponto}`} />
-                      <span className={`text-[11px] font-semibold truncate ${cor.tileTexto}`}>{t.responsavel} total</span>
+                  <div key={t.responsavel} className="bg-white dark:bg-white/5 rounded-xl p-3 min-w-0">
+                    <div className="flex items-center justify-between gap-1.5 mb-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div className={`w-2 h-2 rounded-full shrink-0 ${cor.ponto}`} />
+                        <span className="text-xs font-semibold text-gray-700 truncate">{t.responsavel}</span>
+                      </div>
+                      {pct !== null && !ocultarSaldo && (
+                        <span className={`text-[11px] font-semibold num shrink-0 ${excedeu ? 'text-red-500' : 'text-gray-500'}`}>{pct}%</span>
+                      )}
                     </div>
-                    <p className="text-xl font-bold text-gray-900 num">{mascarar(t.atual)}</p>
-                    <p className="text-[11px] text-gray-400 num mt-0.5">de {mascarar(t.previsto)}</p>
+                    <p className={`text-lg font-bold num leading-tight truncate ${excedeu ? 'text-red-500' : 'text-gray-900'}`}>{mascarar(t.atual)}</p>
+                    <p className="text-[11px] text-gray-500 num mt-0.5 truncate">
+                      {temPrevisto ? <>de {mascarar(t.previsto)}</> : 'sem previsto'}
+                    </p>
+                    {temPrevisto && (
+                      <div className={`mt-2 h-1.5 rounded-full overflow-hidden ${cor.trilho}`}>
+                        <div
+                          className={`h-full rounded-full transition-[width] duration-500 ${excedeu ? 'bg-red-500' : cor.segNovo}`}
+                          style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 )
               })}
@@ -799,7 +853,7 @@ export default function Dashboard() {
       })
     }
     return itens
-  }, [blocosPrincipal, fatura.cartoesExtras, fatura.totaisPorResponsavel, mascarar, abrirComposicaoFatura, abrirDetalhesProjecao])
+  }, [blocosPrincipal, fatura.cartoesExtras, fatura.totaisPorResponsavel, mascarar, ocultarSaldo, abrirComposicaoFatura, abrirDetalhesProjecao])
 
   // ── Destaques do topo: giram sob o saldo. Só entram os que têm dado no mês ──
   // Todos com a mesma altura (ícone + título, valor, detalhe) para o topo não
