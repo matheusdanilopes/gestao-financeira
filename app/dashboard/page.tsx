@@ -747,7 +747,7 @@ export default function Dashboard() {
     // Todos os slides seguem o mesmo padrão: título pequeno em caixa alta e
     // conteúdo em cartões brancos arredondados sobre o fundo do carrossel.
     const titulo = (texto: string) => (
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-2">{texto}</p>
+      <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-gray-500 mb-2 pr-16 truncate">{texto}</p>
     )
     const itens: ItemCarrossel[] = blocosPrincipal.slice(1).map(bloco => ({
       chave: `bloco-${bloco.responsavel}`,

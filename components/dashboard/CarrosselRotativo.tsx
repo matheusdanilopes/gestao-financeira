@@ -158,7 +158,8 @@ export default function CarrosselRotativo({
       onClick={onClick}
     >
       {expansivel && (
-        <span className={`absolute right-0 top-0 inline-flex items-center gap-0.5 text-[11px] font-semibold ${corAcao}`} aria-hidden="true">
+        // Dentro do padding do card (p-3), na mesma linha do título do slide
+        <span className={`absolute right-3 top-3 z-10 inline-flex items-center gap-0.5 text-[11px] leading-4 font-semibold ${corAcao}`} aria-hidden="true">
           Ver tudo <ChevronDown className="w-3.5 h-3.5" />
         </span>
       )}
