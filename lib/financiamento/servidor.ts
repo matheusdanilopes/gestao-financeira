@@ -9,9 +9,10 @@ export const UUID_RE = /^[0-9a-f-]{36}$/i
 
 export type Supa = NonNullable<Awaited<ReturnType<typeof requireAuth>>['supabase']>
 
-/** Tabela ainda não criada (migration_financiamento.sql não rodou). */
+/** Tabela ainda não criada (migration_financiamento.sql não rodou). Coluna inexistente não conta. */
 export function tabelaFaltando(error: { code?: string; message?: string } | null) {
   if (!error) return false
+  if (error.code === '42703' || /^column .* does not exist/i.test(error.message ?? '')) return false
   return error.code === '42P01' || error.code === 'PGRST205' || /does not exist|schema cache/i.test(error.message ?? '')
 }
 

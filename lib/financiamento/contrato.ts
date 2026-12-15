@@ -89,7 +89,7 @@ export const MONTICELLO: ConfigFinanciamento = {
   metaQuitacao: '2028-12',
   fontes: {
     fgtsSaldo: 0,
-    fgtsUltimoUso: '2025-09',
+    fgtsUltimoUso: '2026-12',
     fgtsEsposaSaldo: 0,
     fgtsEsposaUltimoUso: null,
     reservaSaldo: 0,
@@ -133,3 +133,11 @@ export const CARGA_MONTICELLO: PrestacaoCarga[] = [
     juros: 821.34, amortizacao: 265.11, correcaoMonetaria: 164.41, saldoApos: 137390.24,
   },
 ]
+
+/**
+ * Valor total devido de prestações futuras já informado pela Caixa (app
+ * Habitação). Só o total: juros, amortização e saldo continuam projetados.
+ */
+export const VALOR_DEVIDO_CAIXA: Record<number, { vencimento: string; valorDevido: number }> = {
+  28: { vencimento: '2027-01-01', valorDevido: 1143.56 },
+}

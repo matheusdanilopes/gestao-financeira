@@ -86,7 +86,7 @@ test('aporte anterior à âncora é ignorado (já está no saldo)', () => {
 
 test('prestação registrada depois da âncora vira a nova âncora', () => {
   const r28: PrestacaoRegistrada = {
-    ...registradas.at(-1)!, numero: 28, vencimento: '2027-01-01', amortizacaoJuros: 1087.8, juros: 820.5, amortizacao: 267.3,
+    ...registradas.find(r => r.numero === 27)!, numero: 28, vencimento: '2027-01-01', amortizacaoJuros: 1087.8, juros: 820.5, amortizacao: 267.3,
     correcaoMonetaria: 160, saldoApos: 137282.94, valorDevido: 1143.05, valorPago: null,
   }
   const p = projetar({ config: MONTICELLO, registradas: [...registradas, r28] })
@@ -126,10 +126,12 @@ test('FGTS: 24 meses desde o último uso', () => {
 test('meta de quitação: FGTS usado na liberação e falta coberta pela reserva', () => {
   const config: ConfigFinanciamento = {
     ...MONTICELLO,
-    fontes: { ...MONTICELLO.fontes, fgtsSaldo: 20000, fgtsEsposaSaldo: 10000, reservaSaldo: 30000, reservaAporteMensal: 2000 },
+    fontes: { ...MONTICELLO.fontes, fgtsUltimoUso: '2025-09', fgtsSaldo: 20000, fgtsEsposaSaldo: 10000, reservaSaldo: 30000, reservaAporteMensal: 2000 },
   }
   const m = planejarMeta({ config, registradas, extras: [], mesAtual: '2026-11', alvo: '2028-12' })
   assert.equal(m.usoFgts?.mes, '2027-09')
+  // Padrão atual: FGTS usado em dez/26 nas parcelas → só libera de novo em dez/28.
+  assert.equal(liberacaoFgts(MONTICELLO.fontes.fgtsUltimoUso), '2028-12')
   assert.equal(m.usoFgtsEsposa?.mes, '2026-12')
   assert.ok(m.usoFgts!.valor > 20000)
   assert.ok(m.saldoNoAlvo > 0)

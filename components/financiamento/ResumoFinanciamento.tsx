@@ -107,7 +107,7 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
           <div className="flex-1 min-w-0">
             <p className="text-[11px] text-gray-500 dark:text-gray-400">Próxima prestação · nº {proxima.numero}</p>
             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-              {dataBr(proxima.vencimento)} · {formatBRL(proxima.total)}
+              {dataBr(proxima.vencimento)} · {proxima.fgts ? `${formatBRL(proxima.aPagar)} a pagar (parcela ${formatBRL(proxima.parcela)} − FGTS ${formatBRL(proxima.fgts.valor)})` : formatBRL(proxima.parcela)}
               {!proxima.oficial && <span className="ml-1 text-[10px] font-normal text-gray-400">(estimado)</span>}
             </p>
           </div>

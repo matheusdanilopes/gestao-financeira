@@ -9,6 +9,7 @@
 
 import { normalizarDespesa, type DespesaGiardini } from '@/lib/imovel/despesas'
 import type { ConfigFinanciamento } from './contrato'
+import { valorAPagar } from './fgts'
 import { mesDe, numeroDoMes, somarMeses, type LinhaFinanciamento, type PagamentoPrestacao } from './calculo'
 
 /** Filtro (ilike) do nome das despesas do financiamento. */
@@ -62,16 +63,22 @@ export function mesReferenciaPara(vencimento: string): string {
   return `${somarMeses(mesDe(vencimento), -1)}-01`
 }
 
-/** Despesas em aberto cujo previsto difere da prestação projetada (≥ 1 centavo). */
+/**
+ * Despesas em aberto cujo previsto difere do valor a pagar da prestação
+ * (≥ 1 centavo). Valor a pagar = parcela (devido informado pela Caixa ou a
+ * projetada) − FGTS usado na parcela.
+ */
 export function previstosParaAtualizar(
   linhas: LinhaFinanciamento[],
   vinculo: Map<number, DespesaFinanciamento>,
+  opcoes: { valorDevido?: Map<number, number>; fgts?: Map<number, number> } = {},
 ): { id: string; valor: number }[] {
   const out: { id: string; valor: number }[] = []
   for (const l of linhas) {
     const d = vinculo.get(l.numero)
     if (!d || d.pago) continue
-    if (Math.abs(d.valor_previsto - l.total) >= 0.01) out.push({ id: d.id, valor: l.total })
+    const valor = valorAPagar(opcoes.valorDevido?.get(l.numero) ?? l.total, opcoes.fgts?.get(l.numero) ?? 0)
+    if (Math.abs(d.valor_previsto - valor) >= 0.01) out.push({ id: d.id, valor })
   }
   return out
 }

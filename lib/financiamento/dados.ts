@@ -2,7 +2,7 @@
  * Conversão entre as linhas do Supabase e os tipos do cálculo do financiamento.
  */
 
-import { CARGA_MONTICELLO, MONTICELLO, type ConfigFinanciamento, type FonteAporte, type FontesMeta } from './contrato'
+import { CARGA_MONTICELLO, MONTICELLO, VALOR_DEVIDO_CAIXA, type ConfigFinanciamento, type FonteAporte, type FontesMeta } from './contrato'
 import type { AporteExtra, PrestacaoRegistrada } from './calculo'
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -28,8 +28,12 @@ export function configDaLinha(row: Record<string, unknown> | null): ConfigFinanc
   }
 }
 
-/** Prestações 15 a 27 do extrato da Caixa (fixas, no código). */
-export const REGISTRADAS_MONTICELLO: PrestacaoRegistrada[] = CARGA_MONTICELLO.map(c => ({
+/**
+ * Prestações 15 a 27 do extrato da Caixa (fixas, no código) e prestações
+ * futuras com o valor devido já informado pela Caixa (só o total: o resto da
+ * linha continua projetado).
+ */
+export const REGISTRADAS_MONTICELLO: PrestacaoRegistrada[] = [...CARGA_MONTICELLO.map(c => ({
   numero: c.numero,
   vencimento: c.vencimento,
   amortizacaoJuros: c.amortizacaoJuros,
@@ -41,7 +45,19 @@ export const REGISTRADAS_MONTICELLO: PrestacaoRegistrada[] = CARGA_MONTICELLO.ma
   valorDevido: c.valorDevido,
   valorPago: c.valorPago,
   saldoApos: c.saldoApos ?? null,
-}))
+})), ...Object.entries(VALOR_DEVIDO_CAIXA).map(([numero, v]) => ({
+  numero: Number(numero),
+  vencimento: v.vencimento,
+  amortizacaoJuros: null,
+  juros: null,
+  amortizacao: null,
+  seguro: null,
+  taxa: null,
+  correcaoMonetaria: null,
+  valorDevido: v.valorDevido,
+  valorPago: null,
+  saldoApos: null,
+}))]
 
 export interface AporteRealizado extends AporteExtra {
   id: string
