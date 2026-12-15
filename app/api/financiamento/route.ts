@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
       supabase.from('financiamento').select('*').eq('id', ID_FINANCIAMENTO).maybeSingle(),
       supabase.from('financiamento_amortizacao_extra').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('data'),
       supabase.from('financiamento_cenario').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('created_at'),
-      supabase.from('financiamento_tr').select('mes, tr, fonte, updated_at').order('mes'),
+      supabase.from('financiamento_tr').select('mes, tr, updated_at').order('mes'),
       supabase.from('financiamento_fgts_parcelas').select('parcela_num, mes, valor_fgts, observacao').eq('financiamento_id', ID_FINANCIAMENTO).order('parcela_num'),
     ])
     // TR é opcional: sem a tabela (migration_financiamento.sql), a projeção usa a TR padrão.

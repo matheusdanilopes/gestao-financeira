@@ -55,3 +55,11 @@ test('FGTS do banco: linha vira parcela/mês/valor; zero não entra no mapa', ()
   assert.deepEqual(f, { parcela: 30, mes: '2027-03', valor: 914.86, observacao: 'x' })
   assert.equal(fgtsPorParcela([{ ...f, valor: 0 }]).size, 0)
 })
+
+test('coluna inexistente não é tratada como tabela faltando', async () => {
+  const { tabelaFaltando } = await import('@/lib/financiamento/servidor')
+  assert.equal(tabelaFaltando({ code: '42703', message: 'column financiamento_tr.fonte does not exist' }), false)
+  assert.equal(tabelaFaltando({ message: 'column financiamento_tr.fonte does not exist' }), false)
+  assert.equal(tabelaFaltando({ code: '42P01', message: 'relation "financiamento_tr" does not exist' }), true)
+  assert.equal(tabelaFaltando({ code: 'PGRST205', message: "Could not find the table 'public.financiamento_tr' in the schema cache" }), true)
+})
