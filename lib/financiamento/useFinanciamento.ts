@@ -13,6 +13,7 @@ import {
 import {
   pagamentosPrestacoes, previstosParaAtualizar, vincularDespesas, type DespesaFinanciamento,
 } from './despesas'
+import { fgtsDaLinha, fgtsPorParcela, valorAPagar, type FgtsParcela } from './fgts'
 import { mediaTr12, trPorMesPrestacao, type LinhaTr } from './tr'
 
 /** Reconsulta a TR no Banco Central se a última atualização tiver mais que isso. */
@@ -43,6 +44,7 @@ interface DadosApi {
   cenarios: Record<string, unknown>[]
   tr?: { mes: string; tr: number | string; updated_at: string }[]
   trSemTabela?: boolean
+  fgts?: Record<string, unknown>[]
   despesas: DespesaFinanciamento[]
 }
 
@@ -55,6 +57,12 @@ export interface PrestacaoTela extends LinhaFinanciamento {
   registrada: PrestacaoRegistrada | null
   /** Linha do histórico (até a âncora) ou da projeção. */
   realizada: boolean
+  /** Valor da parcela: devido informado pela Caixa ou o total calculado. */
+  parcela: number
+  /** FGTS usado para pagar a parcela (não abate o saldo). */
+  fgts: FgtsParcela | null
+  /** parcela − FGTS. */
+  aPagar: number
 }
 
 export interface EstadoFinanciamento {
@@ -157,6 +165,11 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
   const registradas = REGISTRADAS_MONTICELLO
   const extras = useMemo(() => (dados?.extras ?? []).map(aporteDaLinha), [dados])
   const cenarios = useMemo(() => (dados?.cenarios ?? []).map(cenarioDaLinha), [dados])
+  const fgtsParcelas = useMemo(() => (dados?.fgts ?? []).map(fgtsDaLinha), [dados])
+  const fgtsPorNumero = useMemo(() => new Map(fgtsParcelas.map(f => [f.parcela, f])), [fgtsParcelas])
+  const valorDevido = useMemo(() => new Map(
+    registradas.filter(r => r.valorDevido !== null).map(r => [r.numero, r.valorDevido!]),
+  ), [registradas])
 
   const projecao = useMemo(() => projetar({ config, registradas, extras }), [config, registradas, extras])
   const hist = useMemo(() => historico(config, registradas), [config, registradas])
@@ -169,10 +182,16 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
     const montar = (l: LinhaFinanciamento, realizada: boolean): PrestacaoTela => {
       const pagamento = pagamentos.get(l.numero) ?? null
       const status: StatusPrestacao = pagamento ? 'paga' : l.vencimento < hoje ? 'atrasada' : 'aberta'
-      return { ...l, status, pagamento, despesa: vinculo.get(l.numero) ?? null, registrada: porNumero.get(l.numero) ?? null, realizada }
+      const registrada = porNumero.get(l.numero) ?? null
+      const parcela = registrada?.valorDevido ?? l.total
+      const fgts = fgtsPorNumero.get(l.numero) ?? null
+      return {
+        ...l, status, pagamento, despesa: vinculo.get(l.numero) ?? null, registrada, realizada,
+        parcela, fgts, aPagar: valorAPagar(parcela, fgts?.valor ?? 0),
+      }
     }
     return [...hist.map(l => montar(l, true)), ...projecao.linhas.map(l => montar(l, false))]
-  }, [hist, projecao, pagamentos, vinculo, registradas, hoje])
+  }, [hist, projecao, pagamentos, vinculo, registradas, fgtsPorNumero, hoje])
 
   const atrasadas = prestacoes.filter(p => p.status === 'atrasada')
   const proxima = prestacoes.find(p => p.status !== 'paga') ?? null
@@ -188,10 +207,10 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
   const jurosPagos = pagas.reduce((s, p) => s + p.juros, 0)
   const amortizadoHistorico = pagas.reduce((s, p) => s + p.amortizacao, 0)
 
-  // Valor previsto das despesas Monticello em aberto = prestação projetada.
+  // Valor previsto das despesas Monticello em aberto = prestação a pagar (parcela − FGTS).
   useEffect(() => {
     if (!dados || dados.semTabelas) return
-    const itens = previstosParaAtualizar(projecao.linhas, vinculo)
+    const itens = previstosParaAtualizar(projecao.linhas, vinculo, { valorDevido, fgts: fgtsPorParcela(fgtsParcelas) })
     const assinatura = JSON.stringify(itens)
     if (itens.length === 0 || assinatura === ultimaSincronizacao.current) return
     ultimaSincronizacao.current = assinatura
@@ -201,7 +220,7 @@ export function useFinanciamento(hoje: string): EstadoFinanciamento {
     })
       .then(res => (res.ok ? recarregar() : null))
       .catch(() => {})
-  }, [dados, projecao, vinculo, recarregar])
+  }, [dados, projecao, vinculo, valorDevido, fgtsParcelas, recarregar])
 
   return {
     carregando: !dados && !erro,

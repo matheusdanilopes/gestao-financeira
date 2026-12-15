@@ -55,12 +55,13 @@ export default function CronogramaFinanciamento({ prestacoes, mesHoje, proxima, 
         </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Cronograma até a quitação
-          <InfoPopover texto="Mês a mês: saldo no início, TR do mês, juros sobre o saldo corrigido, amortização, seguro, taxa, prestação total e saldo no fim. As realizadas vêm do extrato (marcadas em verde; juros e saldo das antigas são estimados a partir dele). As projetadas usam a TR padrão e já descontam as amortizações extras registradas. Toque numa linha para ver, pagar ou conferir a prestação." />
+          <InfoPopover texto="Mês a mês: saldo no início, TR do mês, juros sobre o saldo corrigido, amortização, seguro, taxa, parcela, FGTS usado, valor a pagar e saldo no fim. As realizadas vêm do extrato (marcadas em verde; juros e saldo das antigas são estimados a partir dele). As projetadas usam a TR padrão e já descontam as amortizações extras registradas. Parcelas com o selo FGTS foram pagas em parte com o FGTS: a pagar = parcela − FGTS; saldo, juros e amortização não mudam (não é amortização extra). Nas pagas, “A pagar” mostra o valor pago. Toque numa linha para ver, pagar ou conferir a prestação." />
         </h2>
       </div>
       <div className="flex gap-3 ml-10 mb-3 text-[10px] text-gray-500 dark:text-gray-400">
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" /> realizada</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-gray-300 dark:bg-gray-600" /> projetada</span>
+        <span className="flex items-center gap-1"><span className="px-1 rounded text-[9px] font-bold text-violet-700 bg-violet-50 dark:text-violet-300 dark:bg-violet-900/30">FGTS</span> paga com FGTS</span>
       </div>
 
       <ol className="space-y-2">
@@ -99,7 +100,9 @@ export default function CronogramaFinanciamento({ prestacoes, mesHoje, proxima, 
                         <th className="font-medium px-2">Amort.</th>
                         <th className="font-medium px-2">Seguro</th>
                         <th className="font-medium px-2">Taxa</th>
-                        <th className="font-medium px-2">Prestação</th>
+                        <th className="font-medium px-2">Parcela</th>
+                        <th className="font-medium px-2">FGTS</th>
+                        <th className="font-medium px-2">A pagar</th>
                         <th className="font-medium px-2">Extra</th>
                         <th className="font-medium px-2">Saldo final</th>
                       </tr>
@@ -118,6 +121,7 @@ export default function CronogramaFinanciamento({ prestacoes, mesHoje, proxima, 
                             <td className="text-left px-2 py-1.5 sticky left-0 bg-white dark:bg-gray-900">
                               <span className={`inline-block w-1.5 h-3 rounded-sm mr-1.5 align-middle ${l.realizada ? 'bg-emerald-400' : l.status === 'paga' ? 'bg-emerald-200' : 'bg-gray-300 dark:bg-gray-600'}`} />
                               <b>{l.numero}</b> · {mesCurto(l.mes)}
+                              {l.fgts && <span className="ml-1 px-1 rounded text-[9px] font-bold text-violet-700 bg-violet-50 dark:text-violet-300 dark:bg-violet-900/30">FGTS</span>}
                               {l.status === 'atrasada' && <span className="ml-1 text-[9px] font-bold text-amber-600">VENCIDA</span>}
                             </td>
                             <td className="px-2">{n2(l.saldoInicial)}</td>
@@ -126,7 +130,9 @@ export default function CronogramaFinanciamento({ prestacoes, mesHoje, proxima, 
                             <td className="px-2">{n2(l.amortizacao)}</td>
                             <td className="px-2">{n2(l.seguro)}</td>
                             <td className="px-2">{n2(l.taxa)}</td>
-                            <td className="px-2 font-semibold">{n2(l.pagamento?.valor ?? l.total)}</td>
+                            <td className="px-2">{n2(l.parcela)}</td>
+                            <td className="px-2 text-violet-600 dark:text-violet-400">{l.fgts ? `− ${n2(l.fgts.valor)}` : ''}</td>
+                            <td className="px-2 font-semibold">{n2(l.pagamento?.valor ?? l.aPagar)}</td>
                             <td className="px-2 text-sky-600 dark:text-sky-400">{l.extra > 0 ? n2(l.extra) : ''}</td>
                             <td className="px-2">{n2(l.saldoFinal)}</td>
                           </tr>

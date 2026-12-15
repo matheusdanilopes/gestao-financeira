@@ -4,24 +4,28 @@ import type { FontesMeta } from '@/lib/financiamento/contrato'
 import { configDaLinha } from '@/lib/financiamento/dados'
 import { ID_FINANCIAMENTO, MES_RE, buscarConfigLinha, buscarDespesasMonticello, tabelaFaltando } from '@/lib/financiamento/servidor'
 
-/** Tudo que a tela do Monticello usa: parâmetros, aportes, cenários, TR e despesas. */
+/** Tudo que a tela do Monticello usa: parâmetros, aportes, cenários, TR, FGTS nas parcelas e despesas. */
 export async function GET(req: NextRequest) {
   const { supabase, unauthorized } = await requireAuth(req)
   if (unauthorized) return unauthorized
 
   try {
-    const [despesas, cfg, extras, cenarios, tr] = await Promise.all([
+    const [despesas, cfg, extras, cenarios, tr, fgts] = await Promise.all([
       buscarDespesasMonticello(supabase),
       supabase.from('financiamento').select('*').eq('id', ID_FINANCIAMENTO).maybeSingle(),
       supabase.from('financiamento_amortizacao_extra').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('data'),
       supabase.from('financiamento_cenario').select('*').eq('financiamento_id', ID_FINANCIAMENTO).order('created_at'),
       supabase.from('financiamento_tr').select('mes, tr, fonte, updated_at').order('mes'),
+      supabase.from('financiamento_fgts_parcelas').select('parcela_num, mes, valor_fgts, observacao').eq('financiamento_id', ID_FINANCIAMENTO).order('parcela_num'),
     ])
     // TR é opcional: sem a tabela (migration_financiamento.sql), a projeção usa a TR padrão.
     const trLinhas = tr.error ? [] : (tr.data ?? [])
+    // FGTS nas parcelas também é opcional (migration_financiamento_fgts_parcelas.sql).
+    if (fgts.error && !tabelaFaltando(fgts.error)) return NextResponse.json({ error: fgts.error.message }, { status: 500 })
+    const fgtsLinhas = fgts.error ? [] : (fgts.data ?? [])
 
     if ([cfg, extras, cenarios].some(r => tabelaFaltando(r.error))) {
-      return NextResponse.json({ semTabelas: true, config: null, extras: [], cenarios: [], tr: [], despesas })
+      return NextResponse.json({ semTabelas: true, config: null, extras: [], cenarios: [], tr: [], fgts: [], despesas })
     }
     const erro = cfg.error ?? extras.error ?? cenarios.error
     if (erro) return NextResponse.json({ error: erro.message }, { status: 500 })
@@ -32,6 +36,7 @@ export async function GET(req: NextRequest) {
       cenarios: cenarios.data ?? [],
       tr: trLinhas,
       trSemTabela: tabelaFaltando(tr.error),
+      fgts: fgtsLinhas,
       despesas,
     })
   } catch (e) {

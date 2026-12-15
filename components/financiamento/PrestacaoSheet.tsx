@@ -20,11 +20,10 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
   const pag = p.pagamento
   const pagoNaDespesa = pag?.fonte === 'despesa'
   const [data, setData] = useState(pagoNaDespesa ? pag.data : (p.vencimento < hoje ? p.vencimento : hoje))
-  const [valor, setValor] = useState(formatarMoedaInput(pagoNaDespesa ? pag.valor : (p.registrada?.valorDevido ?? p.total)))
+  const [valor, setValor] = useState(formatarMoedaInput(pagoNaDespesa ? pag.valor : p.aPagar))
+  const [fgts, setFgts] = useState(formatarMoedaInput(p.fgts?.valor ?? 0))
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-
-  const reg = p.registrada
 
   const despesaNome = p.despesa?.item ?? NOME_DESPESA_MONTICELLO
   const mesDespesa = mesCurto((p.despesa?.mes_referencia ?? mesReferenciaPara(p.vencimento)).slice(0, 7))
@@ -43,13 +42,30 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
     try {
       const json = await chamar('/api/financiamento/pagamento', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ numero: p.numero, dataPagamento: data, valorPago: v, valorPrevisto: p.total }),
+        body: JSON.stringify({ numero: p.numero, dataPagamento: data, valorPago: v, valorPrevisto: p.aPagar }),
       }, 'Falha ao salvar')
       if (json.criada) log('inserir', 'planejamento', `Novo item: ${json.item} — ${formatBRL(v)}`, v)
       log('pagar', 'planejamento', `Pago: ${json.item ?? despesaNome} — ${formatBRL(v)}`, v)
       onSalvo(); close()
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao salvar')
+    } finally { setSalvando(false) }
+  }
+
+  async function salvarFgts() {
+    const v = parseMoeda(fgts)
+    if (!(v >= 0)) { setErro('Informe o valor do FGTS.'); return }
+    setSalvando(true); setErro(null)
+    try {
+      await chamar('/api/financiamento/fgts', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ parcela: p.numero, valorFgts: v }),
+      }, 'Falha ao salvar o FGTS')
+      log('editar', 'financiamento', `FGTS da prestação ${p.numero}: ${formatBRL(v)}`, v)
+      if (!pagoNaDespesa) setValor(formatarMoedaInput(Math.max(0, Math.round((p.parcela - v) * 100) / 100)))
+      onSalvo()
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Falha ao salvar o FGTS')
     } finally { setSalvando(false) }
   }
 
@@ -74,6 +90,11 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
     ['Amortização', formatBRL(p.amortizacao)],
     ['Seguro', formatBRL(p.seguro)],
     ['Taxa de administração', formatBRL(p.taxa)],
+    ...(p.fgts ? [
+      ['Parcela', formatBRL(p.parcela)],
+      ['FGTS usado', `− ${formatBRL(p.fgts.valor)}`],
+      ['A pagar', formatBRL(p.aPagar)],
+    ] as [string, string][] : []),
     ...(p.extra > 0 ? [['Amortização extra', `− ${formatBRL(p.extra)}`] as [string, string]] : []),
     ['Saldo após', formatBRL(p.saldoFinal)],
   ]
@@ -97,7 +118,12 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
 
           <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-4 mb-4">
             <p className="text-[11px] text-gray-500 dark:text-gray-400">{pag ? 'Valor pago' : 'Valor da prestação'}</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatBRL(pag ? pag.valor : (reg?.valorDevido ?? p.total))}</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatBRL(pag ? pag.valor : (p.fgts ? p.aPagar : p.parcela))}</p>
+            {p.fgts && !pag && (
+              <p className="text-xs text-violet-600 dark:text-violet-400 mt-0.5">
+                A pagar: parcela {formatBRL(p.parcela)} − FGTS {formatBRL(p.fgts.valor)}
+              </p>
+            )}
             {pag
               ? <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">Pago em {dataBr(pag.data)} · {pag.fonte === 'despesa' ? 'despesa do app' : 'extrato da Caixa'}</p>
               : <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{origemValores}</p>}
@@ -112,6 +138,24 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
             {pag && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-2">{origemValores}</p>}
           </div>
 
+
+          {p.fgts && (
+            <div className="mb-4">
+              <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">FGTS nesta parcela</p>
+              <div className="flex gap-2 items-end">
+                <label className="block flex-1">
+                  <span className="text-[11px] text-gray-500 dark:text-gray-400">FGTS usado (R$)</span>
+                  <input inputMode="numeric" value={fgts} onChange={e => setFgts(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
+                </label>
+                <button onClick={salvarFgts} disabled={salvando} className="tap-scale px-4 py-3 rounded-2xl text-sm font-semibold text-violet-700 bg-violet-50 dark:text-violet-300 dark:bg-violet-900/30 disabled:opacity-50">
+                  Salvar FGTS
+                </button>
+              </div>
+              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
+                Não é amortização extra: saldo, juros e amortização não mudam. {p.fgts.observacao ?? ''}
+              </p>
+            </div>
+          )}
 
           <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Pagamento</p>
           <div className="grid grid-cols-2 gap-2">

@@ -4,7 +4,8 @@ import { FILTRO_DESPESA_MONTICELLO } from '@/lib/financiamento/despesas'
 
 /**
  * Atualiza o valor previsto das despesas Monticello ainda em aberto com a
- * prestação projetada. Só mexe em despesas Monticello não pagas.
+ * prestação a pagar (projetada ou devida, menos o FGTS da parcela). Só mexe
+ * em despesas Monticello não pagas.
  */
 export async function PUT(req: NextRequest) {
   const { supabase, unauthorized } = await requireAuth(req)
@@ -15,7 +16,7 @@ export async function PUT(req: NextRequest) {
     const itens: { id: string; valor: number }[] = Array.isArray(body?.itens)
       ? body.itens
         .map((i: { id?: unknown; valor?: unknown }) => ({ id: String(i?.id ?? ''), valor: Math.round(Number(i?.valor) * 100) / 100 }))
-        .filter((i: { id: string; valor: number }) => i.id && i.valor > 0)
+        .filter((i: { id: string; valor: number }) => i.id && Number.isFinite(i.valor) && i.valor >= 0)
       : []
     if (itens.length === 0) return NextResponse.json({ ok: true, atualizados: 0 })
 
