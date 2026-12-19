@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Newspaper, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { tempoRelativo, type Noticia } from '@/lib/mercado'
 import CarrosselRotativo from './CarrosselRotativo'
 import { useJsonPublico } from './useJsonPublico'
@@ -39,12 +39,7 @@ export default function NoticiasFinancas() {
 
   return (
     <section className="bg-white rounded-3xl shadow-soft p-4" aria-label="Notícias de finanças">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-sky-50 dark:bg-white/10 flex items-center justify-center">
-          <Newspaper className="w-4 h-4 text-sky-600 dark:text-sky-300" />
-        </div>
-        <h2 className="text-base font-semibold text-gray-800">Notícias</h2>
-      </div>
+      <h2 className="text-base font-semibold text-gray-800 mb-3">Notícias</h2>
       <CarrosselRotativo itens={itens} intervaloMs={7000} rotulo="Notícias de finanças" />
     </section>
   )

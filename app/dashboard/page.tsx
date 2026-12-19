@@ -13,14 +13,14 @@ import {
   resumirAtividadeRecente, inicioHistoricoRecente,
   type AtividadeRecente, type TransacaoRecenteRow,
 } from '@/lib/atividadeRecente'
-import { BarChart2, BarChart3, CalendarRange, CreditCard, PiggyBank, Layers, Scale, TrendingUp, TrendingDown, LineChart, Activity, Eye, EyeOff, ShoppingCart, ShoppingBasket, Users, CalendarClock, Gauge, Receipt, Hourglass, Home, Clock } from 'lucide-react'
+import { BarChart2, BarChart3, CalendarRange, ChevronDown, PiggyBank, Layers, Scale, TrendingUp, TrendingDown, LineChart, Activity, Eye, EyeOff, ShoppingCart, ShoppingBasket, Users, CalendarClock, Gauge, Receipt, Hourglass, Home } from 'lucide-react'
 import { criarIconeFin } from '@/components/chat/IconeFin'
 import { ptBR } from 'date-fns/locale'
 import { useMes } from '@/components/MesProvider'
 import MonthSelector from '@/components/MonthSelector'
 import NotificacoesBell from '@/components/NotificacoesBell'
 import ImportacaoRapida from '@/components/ImportacaoRapida'
-import { ValoresOcultosProvider, GraficoOcultavel, MASCARA_VALOR } from '@/components/ValoresOcultos'
+import { ValoresOcultosProvider, GraficoOcultavel, MASCARA_VALOR, useFormatarValor, useValoresOcultos } from '@/components/ValoresOcultos'
 import DataStatusIndicator from '@/components/DataStatusIndicator'
 import { useRefreshContext } from '@/components/RefreshProvider'
 import { useCountUp } from '@/lib/useCountUp'
@@ -543,6 +543,50 @@ const RESUMO_INICIAL: ResumoCaixaState = {
   todasDespesasPagas: false,
 }
 
+/**
+ * Uma linha compacta de consumo (outros cartões, total por pessoa): nome à
+ * esquerda, "atual de previsto" e % à direita, barra fina de uso embaixo.
+ */
+function LinhaConsumo({ rotulo, responsavel, atual, previsto }: {
+  rotulo: string
+  /** Define a cor do ponto e da barra (null = neutro). */
+  responsavel: string | null
+  atual: number
+  previsto: number
+}) {
+  const fmtValor = useFormatarValor()
+  const ocultos = useValoresOcultos()
+  const cor = estiloResponsavel(responsavel)
+  const temPrevisto = previsto > 0
+  const pct = temPrevisto ? Math.round((atual / previsto) * 100) : null
+  const excedeu = temPrevisto && atual > previsto
+  return (
+    <li className="py-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="flex items-center gap-1.5 min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${cor.ponto}`} aria-hidden="true" />
+          <span className="text-[13px] font-medium text-gray-700 truncate">{rotulo}</span>
+        </span>
+        <span className="text-xs text-gray-500 num whitespace-nowrap shrink-0">
+          <span className={`text-[13px] font-semibold ${excedeu ? 'text-red-500' : 'text-gray-800'}`}>{fmtValor(atual)}</span>
+          {' '}{temPrevisto ? <>de {fmtValor(previsto)}</> : 'sem previsto'}
+          {pct !== null && !ocultos && (
+            <span className={`ml-1.5 font-semibold ${excedeu ? 'text-red-500' : 'text-gray-400'}`}>{pct}%</span>
+          )}
+        </span>
+      </div>
+      {temPrevisto && (
+        <div className={`mt-1.5 h-1 rounded-full overflow-hidden ${cor.trilho}`}>
+          <div
+            className={`h-full rounded-full transition-[width] duration-500 ${excedeu ? 'bg-red-500' : cor.segNovo}`}
+            style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
+          />
+        </div>
+      )}
+    </li>
+  )
+}
+
 export default function Dashboard() {
   const router = useRouter()
   const { mesAtual, setMesAtual } = useMes()
@@ -741,119 +785,27 @@ export default function Dashboard() {
     [fatura.principalBlocks]
   )
 
-  // ── Fatura: o bloco de quem está logado fica fixo; o resto gira ──
-  const blocoUsuario = blocosPrincipal[0] ?? null
-  const itensFaturaRotativos = useMemo<ItemCarrossel[]>(() => {
-    // Todos os slides seguem o mesmo padrão: título pequeno em caixa alta e
-    // conteúdo em cartões brancos arredondados sobre o fundo do carrossel.
-    const titulo = (texto: string) => (
-      <p className="text-[11px] leading-4 font-semibold uppercase tracking-wide text-gray-500 mb-2 pr-16 truncate">{texto}</p>
-    )
-    const itens: ItemCarrossel[] = blocosPrincipal.slice(1).map(bloco => ({
-      chave: `bloco-${bloco.responsavel}`,
-      conteudo: (
-        <div>
-          {titulo('Cartão principal')}
-          <div className="bg-white dark:bg-white/5 rounded-xl px-3 pt-2.5 pb-0.5">
-            <BlocoFaturaPrincipal bloco={bloco} onComposicao={abrirComposicaoFatura} onProjecao={abrirDetalhesProjecao} />
-          </div>
-        </div>
-      ),
-    }))
-    if (fatura.cartoesExtras.length > 0) {
-      itens.push({
-        chave: 'outros-cartoes',
-        conteudo: (
-          <div>
-            {titulo('Outros cartões')}
-            <div className="space-y-2">
-              {fatura.cartoesExtras.map((card) => {
-                // Nome em linha própria (antes dividia a linha com os valores e
-                // era cortado: "PicPay M..."); valores e barra de uso logo abaixo.
-                const cor = estiloResponsavel(card.responsavelDono)
-                const temPrevisto = card.previsto > 0
-                const pct = temPrevisto ? Math.round((card.atual / card.previsto) * 100) : null
-                const excedeu = temPrevisto && card.atual > card.previsto
-                return (
-                  <div key={card.tipo} className="flex items-center gap-3 py-2.5 px-3 bg-white dark:bg-white/5 rounded-xl">
-                    <span className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center ${cor.badge}`}>
-                      <CreditCard className="w-[18px] h-[18px]" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-sm font-semibold text-gray-800 truncate">{card.label}</span>
-                        {pct !== null && !ocultarSaldo && (
-                          <span className={`text-[11px] font-semibold num shrink-0 ${excedeu ? 'text-red-500' : 'text-gray-500'}`}>
-                            {pct}%
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-gray-500 num truncate">
-                        <span className={`text-[13px] font-semibold ${excedeu ? 'text-red-500' : 'text-gray-800'}`}>{mascarar(card.atual)}</span>
-                        {' '}{temPrevisto ? <>de {mascarar(card.previsto)}</> : 'sem previsto'}
-                      </p>
-                      {temPrevisto && (
-                        <div className={`mt-1.5 h-1.5 rounded-full overflow-hidden ${cor.trilho}`}>
-                          <div
-                            className={`h-full rounded-full transition-[width] duration-500 ${excedeu ? 'bg-red-500' : cor.segNovo}`}
-                            style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        ),
-      })
-    }
-    if (fatura.totaisPorResponsavel.length > 0) {
-      itens.push({
-        chave: 'totais',
-        conteudo: (
-          <div>
-            {titulo('Total por pessoa · todos os cartões')}
-            <div className="grid grid-cols-2 gap-2">
-              {fatura.totaisPorResponsavel.map((t) => {
-                const cor = estiloResponsavel(t.responsavel)
-                const temPrevisto = t.previsto > 0
-                const pct = temPrevisto ? Math.round((t.atual / t.previsto) * 100) : null
-                const excedeu = temPrevisto && t.atual > t.previsto
-                return (
-                  <div key={t.responsavel} className="bg-white dark:bg-white/5 rounded-xl p-3 min-w-0">
-                    <div className="flex items-center justify-between gap-1.5 mb-1.5 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <div className={`w-2 h-2 rounded-full shrink-0 ${cor.ponto}`} />
-                        <span className="text-xs font-semibold text-gray-700 truncate">{t.responsavel}</span>
-                      </div>
-                      {pct !== null && !ocultarSaldo && (
-                        <span className={`text-[11px] font-semibold num shrink-0 ${excedeu ? 'text-red-500' : 'text-gray-500'}`}>{pct}%</span>
-                      )}
-                    </div>
-                    <p className={`text-lg font-bold num leading-tight truncate ${excedeu ? 'text-red-500' : 'text-gray-900'}`}>{mascarar(t.atual)}</p>
-                    <p className="text-[11px] text-gray-500 num mt-0.5 truncate">
-                      {temPrevisto ? <>de {mascarar(t.previsto)}</> : 'sem previsto'}
-                    </p>
-                    {temPrevisto && (
-                      <div className={`mt-2 h-1.5 rounded-full overflow-hidden ${cor.trilho}`}>
-                        <div
-                          className={`h-full rounded-full transition-[width] duration-500 ${excedeu ? 'bg-red-500' : cor.segNovo}`}
-                          style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        ),
-      })
-    }
-    return itens
-  }, [blocosPrincipal, fatura.cartoesExtras, fatura.totaisPorResponsavel, mascarar, ocultarSaldo, abrirComposicaoFatura, abrirDetalhesProjecao])
+  // Fechamento da fatura: data e dias que faltam. Fica no card da Fatura; o
+  // topo só usa os dias para o "Dá para gastar por dia".
+  const fechamento = useMemo(() => {
+    if (!dataFechamentoNubank) return null
+    const data = new Date(dataFechamentoNubank + 'T12:00:00')
+    const dias = differenceInCalendarDays(data, startOfDay(new Date()))
+    return { data, dias: dias >= 0 && dias <= 45 ? dias : null }
+  }, [dataFechamentoNubank])
+  const diasAteFechamento = fechamento?.dias ?? null
+
+  // Meta somada dos investimentos (percentual do saldo atual de cada um)
+  const metaInvestTotal = useMemo(
+    () => resumoCaixa.sobraLiquida > 0
+      ? investimentos.reduce((a, i) => a + resumoCaixa.sobraLiquida * i.percentual / 100, 0)
+      : 0,
+    [investimentos, resumoCaixa.sobraLiquida]
+  )
+
+  // "Outros cartões" e "Total por pessoa" ficam recolhidos sob as faturas do principal
+  const [detalheCartoesAberto, setDetalheCartoesAberto] = useState(false)
+  const temDetalheCartoes = fatura.cartoesExtras.length > 0 || fatura.totaisPorResponsavel.length > 0
 
   // ── Destaques do topo: giram sob o saldo. Só entram os que têm dado no mês ──
   // Todos com a mesma altura (ícone + título, valor, detalhe) para o topo não
@@ -863,7 +815,7 @@ export default function Dashboard() {
     type Icone = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
     const destaque = (
       chave: string, Icon: Icone, titulo: string, valor: React.ReactNode,
-      sub?: React.ReactNode, opts: { progresso?: number; iconeSoEmTelaLarga?: boolean } = {},
+      sub?: React.ReactNode, opts: { iconeSoEmTelaLarga?: boolean } = {},
     ): ItemCarrossel => {
       const corpo = (
         <div className="flex items-start gap-3 min-h-[66px]">
@@ -874,11 +826,6 @@ export default function Dashboard() {
             <p className={`${rotulo} pr-14 leading-snug`}>{titulo}</p>
             <div className="mt-1 text-[17px] font-bold leading-tight break-words">{valor}</div>
             {sub && <div className="mt-0.5 text-xs text-white/75 leading-snug break-words">{sub}</div>}
-            {opts.progresso !== undefined && (
-              <div className="mt-1.5 h-1 bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-white/80 rounded-full" style={{ width: `${Math.round(Math.min(Math.max(opts.progresso, 0), 1) * 100)}%` }} />
-              </div>
-            )}
           </div>
         </div>
       )
@@ -952,25 +899,14 @@ export default function Dashboard() {
         { iconeSoEmTelaLarga: true }))
     }
 
+    // A data e a contagem do fechamento ficam no card da Fatura; aqui só o
+    // quanto dá para gastar por dia até lá sem ficar no vermelho.
     const ehMesCorrente = format(mesAtual, 'yyyy-MM') === format(new Date(), 'yyyy-MM')
-    if (dataFechamentoNubank) {
-      const d = new Date(dataFechamentoNubank + 'T12:00:00')
-      const hoje = startOfDay(new Date())
-      const dias = differenceInCalendarDays(d, hoje)
-      if (dias >= 0 && dias <= 45) {
-        const ciclo = Math.max(differenceInCalendarDays(d, subMonths(d, 1)), 1)
-        const texto = dias === 0 ? 'Fecha hoje' : dias === 1 ? 'Fecha amanhã' : `Faltam ${dias} dias`
-        itens.push(destaque('fechamento', CalendarClock, 'Fechamento da fatura', texto,
-          `NuBank fecha ${format(d, "EEEE, dd/MM", { locale: ptBR })}`,
-          { progresso: (ciclo - dias) / ciclo }))
-
-        // Quanto dá para gastar por dia até o fechamento sem ficar no vermelho
-        if (ehMesCorrente && dias > 0 && resumoCaixa.sobraLiquida > 0 && resumoCaixa.receitaTotal > 0) {
-          itens.push(destaque('por-dia', Gauge, 'Dá para gastar por dia',
-            <><span className="num">{mascarar(resumoCaixa.sobraLiquida / dias)}</span><span className="text-sm font-semibold text-white/75">/dia</span></>,
-            `por ${dias} ${dias === 1 ? 'dia' : 'dias'}, até o fechamento, sem ficar no vermelho`))
-        }
-      }
+    const dias = diasAteFechamento
+    if (ehMesCorrente && dias !== null && dias > 0 && resumoCaixa.sobraLiquida > 0 && resumoCaixa.receitaTotal > 0) {
+      itens.push(destaque('por-dia', Gauge, 'Dá para gastar por dia',
+        <><span className="num">{mascarar(resumoCaixa.sobraLiquida / dias)}</span><span className="text-sm font-semibold text-white/75">/dia</span></>,
+        `por ${dias} ${dias === 1 ? 'dia' : 'dias'}, até o fechamento, sem ficar no vermelho`))
     }
 
     if (ativ && ativ.totalSemana > 0) {
@@ -989,22 +925,8 @@ export default function Dashboard() {
         `${m.descricao} · ${m.responsavel} · ${format(new Date(m.data + 'T12:00:00'), 'dd/MM')}`))
     }
 
-    const metaInvest = resumoCaixa.sobraLiquida > 0
-      ? investimentos.reduce((a, i) => a + resumoCaixa.sobraLiquida * i.percentual / 100, 0)
-      : 0
-    if (investimentos.length > 0 && metaInvest > 0) {
-      const p = Math.round((totalInvestido / metaInvest) * 100)
-      itens.push(destaque('investimentos', PiggyBank, 'Investimentos',
-        p >= 100 ? 'Meta do mês atingida' : <><span className="num">{p}%</span> da meta do mês</>,
-        <>Aportado <span className="num">{mascarar(totalInvestido)}</span> de <span className="num">{mascarar(metaInvest)}</span></>,
-        { progresso: totalInvestido / metaInvest }))
-    }
-
-    if (resumoCaixa.pendentesNaFatura > 0) {
-      itens.push(destaque('a-cair', Clock, 'Ainda vai cair na fatura',
-        <span className="num">{mascarar(resumoCaixa.pendentesNaFatura)}</span>,
-        'assinaturas e compras previstas'))
-    }
+    // Meta dos investimentos e o que ainda vai cair na fatura ficam nos
+    // próprios cards (Investimentos e Fatura) — aqui seriam repetição.
 
     const ultimas = fatura.principalBlocks.flatMap(b => b.projecaoItens).filter(i => i.total_parcelas > 1 && i.parcela_atual === i.total_parcelas)
     if (ultimas.length > 0) {
@@ -1022,7 +944,7 @@ export default function Dashboard() {
     }
 
     return itens
-  }, [resumoCaixa, dataFechamentoNubank, atividadeRecente, isMatheus, mesAtual, investimentos, totalInvestido, fatura.principalBlocks, mascarar])
+  }, [resumoCaixa, diasAteFechamento, atividadeRecente, isMatheus, mesAtual, fatura.principalBlocks, mascarar])
 
   const hora = new Date().getHours()
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'
@@ -1207,41 +1129,37 @@ export default function Dashboard() {
           </nav>
 
           {/* ── 2. Fatura dos cartões (logo após os atalhos: visível ao abrir o app) ── */}
-          <div className="bg-white rounded-3xl shadow-soft p-4">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center">
-                  <CreditCard className="w-4 h-4 text-primary-600" />
-                </div>
-                <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
-                  Fatura NuBank
-                  <InfoPopover texto="Gastos no NuBank divididos por pessoa. 'Atual': valor já lançado na fatura do mês. 'Previsto': orçamento planejado. 'Sobra': margem restante dentro do orçamento. 'A cair': o que ainda vai entrar na fatura — parcelas previstas (quando a fatura ainda não tem lançamentos), assinaturas a cobrar e compras previstas (tela Compras previstas); toque para ver o detalhe. Esses valores já estão descontados do restante e do saldo do mês. 'Outros cartões' e o 'Resumo' consolidam todos os cartões por pessoa." />
-                </h2>
-              </div>
-              {dataFechamentoNubank && !carregando && (() => {
-                const d = new Date(dataFechamentoNubank + 'T12:00:00')
-                return (
-                  <div className="shrink-0 bg-gray-100 dark:bg-white/15 rounded-full px-3 py-1 text-xs text-gray-500 dark:text-gray-300 whitespace-nowrap">
-                    Fecha <span className="font-bold text-gray-800 dark:text-white num">{format(d, 'dd/MM')}</span>
-                    {' · '}{format(d, 'EEE', { locale: ptBR }).replace('.', '')}
-                  </div>
-                )
-              })()}
-            </div>
+          <section className="bg-white rounded-3xl shadow-soft p-4" aria-label="Fatura NuBank">
+            <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5 mb-3">
+              Fatura NuBank
+              <InfoPopover texto="Gastos no NuBank divididos por pessoa. 'Atual': valor já lançado na fatura do mês. 'Previsto': orçamento planejado. 'Sobra': margem restante dentro do orçamento. 'A cair': o que ainda vai entrar na fatura — parcelas previstas (quando a fatura ainda não tem lançamentos), assinaturas a cobrar e compras previstas (tela Compras previstas); toque para ver o detalhe. Esses valores já estão descontados do restante e do saldo do mês. Ao lado do total, 'a cair' soma as assinaturas e compras previstas de todos. 'Outros cartões' e 'Total por pessoa' consolidam todos os cartões por pessoa." />
+            </h2>
 
             {carregando ? (
               <div className="skeleton-group space-y-3">
                 <div className="h-8 bg-gray-100 rounded-xl w-2/5" />
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="h-28 bg-gray-100 rounded-2xl" />
-                  <div className="h-28 bg-gray-100 rounded-2xl" />
-                </div>
+                <div className="h-14 bg-gray-100 rounded-2xl" />
+                <div className="h-14 bg-gray-100 rounded-2xl" />
               </div>
             ) : (
               <div className="content-enter">
-                {/* Total */}
-                <div className="mb-3 pb-3 border-b border-gray-100 flex items-baseline justify-between gap-3 flex-wrap">
-                  <p className="text-xs font-medium text-gray-500">Total atual</p>
+                {/* Total + fechamento: o resumo da fatura numa linha */}
+                <div className="pb-3 border-b border-gray-100 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-gray-500">Total atual</p>
+                    {fechamento && (
+                      <p className="mt-1 text-xs text-gray-500 flex items-start gap-1">
+                        <CalendarClock className="w-3.5 h-3.5 mt-px text-gray-400 shrink-0" aria-hidden="true" />
+                        <span>
+                          Fecha {format(fechamento.data, 'EEEEEE', { locale: ptBR })},{' '}
+                          <span className="font-semibold text-gray-700 num">{format(fechamento.data, 'dd/MM')}</span>
+                          {fechamento.dias !== null && (
+                            <> · <span className="whitespace-nowrap">{fechamento.dias === 0 ? 'hoje' : fechamento.dias === 1 ? 'amanhã' : `em ${fechamento.dias} dias`}</span></>
+                          )}
+                        </span>
+                      </p>
+                    )}
+                  </div>
                   {(() => {
                     const totalExibido = fatura.totalRealizado > 0 ? fatura.totalRealizado : totalProjecaoParcelas
                     const totalStr = mascarar(totalExibido)
@@ -1249,7 +1167,7 @@ export default function Dashboard() {
                     const intPart = commaIdx >= 0 ? totalStr.slice(0, commaIdx) : totalStr
                     const decPart = commaIdx >= 0 ? totalStr.slice(commaIdx) : ''
                     return (
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
                         <p className="text-2xl font-bold text-gray-900 num leading-none">
                           {intPart}<span className="text-gray-300">{decPart}</span>
                         </p>
@@ -1257,38 +1175,82 @@ export default function Dashboard() {
                           <button
                             type="button"
                             onClick={() => abrirDetalhesProjecao('Todos', totalProjecaoParcelas, fatura.principalBlocks.flatMap(b => b.projecaoItens))}
-                            className="text-[10px] text-orange-500 font-medium underline decoration-dotted underline-offset-2 mt-1"
+                            className="block ml-auto text-[11px] text-gray-500 font-medium underline decoration-dotted underline-offset-2 mt-1"
                           >
                             soma das parcelas previstas
                           </button>
+                        )}
+                        {resumoCaixa.pendentesNaFatura > 0 && (
+                          <p className="mt-1 text-[11px] text-gray-500 num" title="Assinaturas e compras previstas que ainda vão cair na fatura">
+                            + {mascarar(resumoCaixa.pendentesNaFatura)} a cair
+                          </p>
                         )}
                       </div>
                     )
                   })()}
                 </div>
 
-                {/* Fixo: a fatura de quem está logado (primeiro bloco). O resto —
-                    outras pessoas, outros cartões e totais — gira num carrossel;
-                    tocar nele abre tudo de uma vez. */}
-                {blocoUsuario && (
-                  <BlocoFaturaPrincipal
-                    bloco={blocoUsuario}
-                    onComposicao={abrirComposicaoFatura}
-                    onProjecao={abrirDetalhesProjecao}
-                  />
-                )}
-                {itensFaturaRotativos.length > 0 && (
-                  <CarrosselRotativo
-                    expansivel
-                    itens={itensFaturaRotativos}
-                    intervaloMs={5000}
-                    rotulo="Demais faturas"
-                    className="mt-3 bg-gray-50 dark:bg-white/5 rounded-2xl p-3"
-                  />
+                {/* Todas as pessoas visíveis de uma vez (quem está logado primeiro),
+                    para dar para comparar sem esperar um carrossel girar */}
+                <div className="divide-y divide-gray-100">
+                  {blocosPrincipal.map(bloco => (
+                    <div key={bloco.responsavel} className="pt-3 pb-1">
+                      <BlocoFaturaPrincipal
+                        bloco={bloco}
+                        onComposicao={abrirComposicaoFatura}
+                        onProjecao={abrirDetalhesProjecao}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Outros cartões e o consolidado por pessoa: recolhidos, abrem no toque */}
+                {temDetalheCartoes && (
+                  <div className="mt-1 border-t border-gray-100">
+                    <button
+                      type="button"
+                      onClick={() => setDetalheCartoesAberto(v => !v)}
+                      aria-expanded={detalheCartoesAberto}
+                      aria-controls="fatura-detalhe-cartoes"
+                      className="flex w-full items-center justify-between gap-2 pt-3 text-[13px] font-semibold text-gray-600 active:opacity-70"
+                    >
+                      {[
+                        fatura.cartoesExtras.length > 0 && 'Outros cartões',
+                        fatura.totaisPorResponsavel.length > 0 && 'Total por pessoa',
+                      ].filter(Boolean).join(' · ')}
+                      <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${detalheCartoesAberto ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </button>
+                    {detalheCartoesAberto && (
+                      <div id="fatura-detalhe-cartoes" className="content-enter mt-2 space-y-3">
+                        {fatura.cartoesExtras.length > 0 && (
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Outros cartões</p>
+                            <ul className="divide-y divide-gray-100">
+                              {fatura.cartoesExtras.map(card => (
+                                <LinhaConsumo key={card.tipo} rotulo={card.label} responsavel={card.responsavelDono}
+                                  atual={card.atual} previsto={card.previsto} />
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {fatura.totaisPorResponsavel.length > 0 && (
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Total por pessoa · todos os cartões</p>
+                            <ul className="divide-y divide-gray-100">
+                              {fatura.totaisPorResponsavel.map(t => (
+                                <LinhaConsumo key={t.responsavel} rotulo={t.responsavel} responsavel={t.responsavel}
+                                  atual={t.atual} previsto={t.previsto} />
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}
-          </div>
+          </section>
 
           {/* ── Cotações do dia rolando e notícias (somem se as fontes não
                  responderem). Ficam abaixo da fatura para ela caber na 1ª tela ── */}
@@ -1301,92 +1263,89 @@ export default function Dashboard() {
 
           {/* ── 3. Investimentos ── */}
           {(carregando || investimentos.length > 0) && (
-            <div className="bg-white rounded-3xl shadow-soft p-4">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center">
-                    <PiggyBank className="w-4 h-4 text-violet-600" />
-                  </div>
-                  <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
-                    Investimentos
-                    <InfoPopover texto="Progresso dos aportes do mês em cada investimento. A meta é calculada como um percentual do saldo atual (receita − gastos reais). Verde = meta atingida. A linha 'prev.' indica a meta com base no saldo planejado, quando for diferente do saldo real." />
-                  </h2>
-                </div>
-                <a href="/investimentos" className="text-xs text-violet-600 hover:text-violet-700 transition-colors font-medium">
+            <section className="bg-white rounded-3xl shadow-soft p-4" aria-label="Investimentos">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
+                  Investimentos
+                  <InfoPopover texto="Progresso dos aportes do mês em cada investimento. A meta é calculada como um percentual do saldo atual (receita − gastos reais). Verde = meta atingida. A linha 'prev.' indica a meta com base no saldo planejado, quando for diferente do saldo real. O total no fim soma os aportes e as metas de todos os investimentos." />
+                </h2>
+                <Link href="/investimentos" className="text-xs text-primary-600 hover:text-primary-700 transition-colors font-medium">
                   Ver tudo
-                </a>
+                </Link>
               </div>
               {carregando ? (
                 <div className="skeleton-group space-y-2.5">
-                  <div className="h-20 bg-gray-100 rounded-2xl" />
-                  <div className="h-20 bg-gray-100 rounded-2xl" />
+                  <div className="h-14 bg-gray-100 rounded-2xl" />
+                  <div className="h-14 bg-gray-100 rounded-2xl" />
                 </div>
               ) : (
-                <div className="content-enter space-y-2.5">
-                  {investimentos.map((inv) => {
-                    const meta = resumoCaixa.sobraLiquida > 0 ? resumoCaixa.sobraLiquida * inv.percentual / 100 : 0
-                    const metaPrevista = resumoCaixa.saldoPrevisto > 0 ? resumoCaixa.saldoPrevisto * inv.percentual / 100 : 0
-                    const progresso = meta > 0 ? Math.min((inv.aportado / meta) * 100, 100) : 0
-                    const concluido = meta > 0 && inv.aportado >= meta
-                    const pct = Math.round(progresso)
-                    return (
-                      <div key={inv.id} className="bg-gray-50 rounded-2xl p-3.5">
-                        {/* Name + badge */}
-                        <div className="flex items-center justify-between gap-2 mb-2.5">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${concluido ? 'bg-emerald-500' : 'bg-violet-400'}`} />
-                            <span className="text-sm font-semibold text-gray-700 truncate">{inv.descricao}</span>
-                          </div>
-                          {concluido ? (
-                            <span className="text-[10px] font-bold text-white bg-emerald-500 rounded-full px-2 py-0.5 shrink-0">✓ Calc. Atual</span>
-                          ) : (
-                            <span className={`text-[11px] font-bold num text-white rounded-full px-2 py-0.5 shrink-0 ${
-                              pct >= 80 ? 'bg-amber-400' : 'bg-violet-500'
-                            }`}>{pct}%</span>
-                          )}
-                        </div>
-
-                        {/* Progress bar */}
-                        <div className="w-full bg-gray-200 rounded-full h-1.5 mb-2.5 overflow-hidden">
-                          <div
-                            key={`${inv.id}-${inv.aportado}`}
-                            className={`h-full rounded-full bar-enter ${
-                              concluido
-                                ? 'bg-emerald-400'
-                                : pct >= 80
-                                ? 'bg-amber-400'
-                                : 'bg-violet-400'
-                            }`}
-                            style={{ '--bar-w': `${progresso}%` } as React.CSSProperties}
-                          />
-                        </div>
-
-                        {/* Aportado / meta */}
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className={`text-base font-bold num ${concluido ? 'text-emerald-600' : 'text-gray-800'}`}>
-                            {mascarar(inv.aportado)}
-                          </span>
-                          <div className="text-right">
-                            <span className="text-xs text-gray-400 num">Calculado Atual {mascarar(meta)}</span>
-                            {metaPrevista !== meta && metaPrevista > 0 && (
-                              <span className="block text-[10px] text-gray-500 num">Previsto {mascarar(metaPrevista)}</span>
+                <div className="content-enter">
+                  <ul className="divide-y divide-gray-100">
+                    {investimentos.map((inv) => {
+                      const meta = resumoCaixa.sobraLiquida > 0 ? resumoCaixa.sobraLiquida * inv.percentual / 100 : 0
+                      const metaPrevista = resumoCaixa.saldoPrevisto > 0 ? resumoCaixa.saldoPrevisto * inv.percentual / 100 : 0
+                      const progresso = meta > 0 ? Math.min((inv.aportado / meta) * 100, 100) : 0
+                      const concluido = meta > 0 && inv.aportado >= meta
+                      const pct = Math.round(progresso)
+                      return (
+                        <li key={inv.id} className="py-2.5">
+                          {/* Nome e progresso */}
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-sm font-medium text-gray-700 truncate">{inv.descricao}</span>
+                            {concluido ? (
+                              <span className="text-xs font-semibold text-emerald-600 shrink-0">✓ Meta atingida</span>
+                            ) : (
+                              <span className="text-xs font-semibold text-gray-500 num shrink-0">{pct}%</span>
                             )}
                           </div>
-                        </div>
-                      </div>
-                    )
-                  })}
 
-                  {/* Total row */}
+                          <div className="mt-1.5 w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              key={`${inv.id}-${inv.aportado}`}
+                              className={`h-full rounded-full bar-enter ${concluido ? 'bg-emerald-500' : 'bg-primary-500'}`}
+                              style={{ '--bar-w': `${progresso}%` } as React.CSSProperties}
+                            />
+                          </div>
+
+                          {/* Aportado / meta */}
+                          <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                            <span className={`text-sm font-semibold num ${concluido ? 'text-emerald-600' : 'text-gray-800'}`}>
+                              {mascarar(inv.aportado)}
+                            </span>
+                            <span className="text-xs text-gray-500 num text-right">
+                              meta {mascarar(meta)}
+                              {metaPrevista !== meta && metaPrevista > 0 && (
+                                <span className="text-gray-400"> · prev. {mascarar(metaPrevista)}</span>
+                              )}
+                            </span>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+
+                  {/* Total: aportado do mês contra a meta somada */}
                   {investimentos.length > 0 && (
-                    <div className="flex items-center justify-between px-1 pt-1">
-                      <span className="text-xs text-gray-400 font-medium">Total aportado</span>
-                      <span className="text-sm font-bold text-violet-700 num">{mascarar(totalInvestido)}</span>
+                    <div className="flex items-baseline justify-between gap-2 pt-2.5 border-t border-gray-100">
+                      <span className="text-xs text-gray-500 font-medium">Total aportado</span>
+                      <span className="text-xs text-gray-500 num text-right">
+                        <span className="text-sm font-bold text-gray-900">{mascarar(totalInvestido)}</span>
+                        {metaInvestTotal > 0 && (
+                          <>
+                            {' '}de {mascarar(metaInvestTotal)}
+                            {!ocultarSaldo && (
+                              totalInvestido >= metaInvestTotal
+                                ? <span className="ml-1.5 font-semibold text-emerald-600">✓ meta do mês</span>
+                                : <span className="ml-1.5 font-semibold">{Math.round((totalInvestido / metaInvestTotal) * 100)}%</span>
+                            )}
+                          </>
+                        )}
+                      </span>
                     </div>
                   )}
                 </div>
               )}
-            </div>
+            </section>
           )}
 
         </div>{/* /resumo */}
