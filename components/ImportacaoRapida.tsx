@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AlertCircle, CheckCircle2, ChevronRight, Info, RefreshCw, XCircle } from 'lucide-react'
 import { format, isToday, isYesterday } from 'date-fns'
@@ -36,7 +36,14 @@ const ICONE_TOM: Record<TomCenario, typeof CheckCircle2> = {
  * (fundo colorido). Mostra a última importação e, ao tocar, dispara a importação do
  * NuBank sem sair da tela — o andamento aparece aqui mesmo.
  */
-export default function ImportacaoRapida() {
+export default function ImportacaoRapida({
+  className = 'mt-1',
+  onConcluida,
+}: {
+  className?: string
+  /** Chamado quando uma execução termina com sucesso (ex.: recarregar a lista da tela). */
+  onConcluida?: () => void
+} = {}) {
   const { disparando, erro, execucao, execucaoManual, disparar } = useImportacaoScript()
 
   // Se o polling desistiu (erro de timeout), o status fica 'running' — libera o botão.
@@ -49,6 +56,16 @@ export default function ImportacaoRapida() {
   // Recarrega a data da última importação quando uma execução termina.
   const chaveFim = execucao?.status === 'running' ? null : `${execucao?.status ?? ''}|${execucao?.finalizadoEm ?? ''}`
   const { ultimaImportacao, loading } = useUltimaImportacao(chaveFim)
+
+  // Avisa a tela quando uma execução que vimos rodar termina com sucesso.
+  const statusAnteriorRef = useRef(execucao?.status ?? null)
+  const onConcluidaRef = useRef(onConcluida)
+  useEffect(() => { onConcluidaRef.current = onConcluida }, [onConcluida])
+  useEffect(() => {
+    const atual = execucao?.status ?? null
+    if (atual === 'success' && statusAnteriorRef.current === 'running') onConcluidaRef.current?.()
+    statusAnteriorRef.current = atual
+  }, [execucao?.status])
 
   // Resultado de sucesso/neutro some sozinho; aviso/erro ficam até a próxima ação.
   const chaveResultado = `${execucaoManual?.status ?? ''}|${execucaoManual?.finalizadoEm ?? ''}|${execucaoManual?.iniciadoEm ?? ''}`
@@ -81,23 +98,25 @@ export default function ImportacaoRapida() {
   const comFalha = status.tipo === 'falha-disparo' || (status.tipo === 'resultado' && status.resultado.tom === 'erro')
 
   return (
-    <div className="flex items-center gap-2 mt-1 min-w-0">
+    <div className={`flex items-center gap-1.5 min-w-0 ${className}`}>
       <button
         type="button"
         onClick={() => disparar('nubank')}
         disabled={rodando}
-        className="inline-flex items-center gap-1.5 shrink-0 rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-1
-                   text-[11px] font-semibold text-white tap-scale transition-colors disabled:opacity-80 disabled:cursor-default
+        className="inline-flex items-center gap-1 shrink-0 py-1 -my-1 rounded-md
+                   text-[11px] font-medium text-white/70 hover:text-white hover:underline underline-offset-2
+                   transition-colors disabled:cursor-default disabled:no-underline disabled:hover:text-white/70
                    focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         aria-label={rodando ? 'Importação em andamento' : 'Importar faturas agora via Google Sheets'}
       >
         {rodando
-          ? <span className="w-3 h-3 shrink-0 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
+          ? <span className="w-3 h-3 shrink-0 rounded-full border-[1.5px] border-white/30 border-t-white/80 animate-spin" aria-hidden="true" />
           : <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />}
-        {disparando ? 'Acionando…' : rodando ? 'Importando…' : comFalha ? 'Tentar de novo' : 'Importar agora'}
+        {disparando ? 'Acionando…' : rodando ? 'Importando…' : comFalha ? 'Tentar de novo' : 'Importar'}
       </button>
 
-      <span className="min-w-0 text-[11px] text-white/75 truncate" aria-live="polite">
+      {!(status.tipo === 'ocioso' && loading) && <span className="text-[11px] text-white/40" aria-hidden="true">·</span>}
+      <span className="min-w-0 text-[11px] text-white/60 truncate" aria-live="polite">
         {status.tipo === 'rodando' && (decorrido ? `há ${decorrido}` : 'Buscando faturas no e-mail…')}
 
         {status.tipo === 'falha-disparo' && (
@@ -125,7 +144,7 @@ export default function ImportacaoRapida() {
               <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />
             </Link>
           ) : (
-            <span className="inline-flex items-center gap-1 text-white">{conteudo}</span>
+            <span className="inline-flex items-center gap-1 text-white/80">{conteudo}</span>
           )
         })()}
 
