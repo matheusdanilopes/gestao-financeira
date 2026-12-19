@@ -814,7 +814,7 @@ export default function Dashboard() {
   // não "pular" a cada troca; o detalhe ganha linha própria em vez de ser cortado.
   const destaquesTopo = useMemo<ItemCarrossel[]>(() => {
     // Mesmo esqueleto em todos: ícone pequeno + título, valor grande, detalhe.
-    const rotulo = 'flex items-center gap-1.5 text-[11px] uppercase tracking-wide font-semibold text-white/65 leading-none'
+    const rotulo = 'flex items-center gap-1.5 text-xs font-medium text-white/60 leading-none'
     type Icone = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
     const destaque = (
       chave: string, Icon: Icone, titulo: string, valor: React.ReactNode, sub?: React.ReactNode,
@@ -822,21 +822,19 @@ export default function Dashboard() {
       chave,
       conteudo: (
         <div className="min-w-0">
-          <p className={rotulo}>
-            <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <p className={`${rotulo} pr-16`}>
+            <Icon className="w-3.5 h-3.5 shrink-0 text-white/50" aria-hidden />
             <span className="truncate">{titulo}</span>
           </p>
-          <div className="mt-2 text-[22px] font-bold leading-none break-words">{valor}</div>
-          {sub && <div className="mt-1.5 text-xs text-white/70 leading-snug break-words">{sub}</div>}
+          <div className="mt-1 text-base font-semibold leading-tight break-words">{valor}</div>
+          {sub && <div className="mt-0.5 text-[11px] text-white/55 leading-snug break-words">{sub}</div>}
         </div>
       ),
     })
     const pct = (atual: number, base: number) => Math.round(((atual - base) / base) * 100)
     // Variação como etiqueta: o sinal e a cor dizem se gastou mais ou menos
     const variacao = (p: number) => (
-      <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-px text-[11px] font-semibold leading-4 align-[1px] ${
-        p > 0 ? 'bg-white/15 text-red-200' : 'bg-white/15 text-emerald-200'
-      }`}>
+      <span className={`inline-flex items-center gap-0.5 font-medium ${p > 0 ? 'text-red-200/90' : 'text-emerald-200/90'}`}>
         {p > 0 ? '▲' : '▼'}<span className="num">{Math.abs(p)}%</span>
       </span>
     )
@@ -844,16 +842,16 @@ export default function Dashboard() {
     const colunaValor = (Icon: Icone, corIcone: string, titulo: string, valor: number) => (
       <div className="min-w-0">
         <p className={rotulo}>
-          <Icon className={`w-3.5 h-3.5 shrink-0 ${corIcone}`} aria-hidden />
+          <Icon className={`w-3.5 h-3.5 shrink-0 ${corIcone} opacity-70`} aria-hidden />
           {titulo}
         </p>
-        <p className="mt-2 text-lg font-bold leading-none num whitespace-nowrap">{mascarar(valor)}</p>
+        <p className="mt-1 text-base font-semibold leading-tight num whitespace-nowrap">{mascarar(valor)}</p>
       </div>
     )
     const itens: ItemCarrossel[] = [{
       chave: 'receita-gastos',
       conteudo: (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 pr-16">
           {colunaValor(TrendingUp, 'text-emerald-200', 'Receita', resumoCaixa.receitaTotal)}
           {colunaValor(TrendingDown, 'text-red-200', 'Gastos', resumoCaixa.totalGastosDespesas)}
         </div>
@@ -876,11 +874,11 @@ export default function Dashboard() {
             const total = totais.get(r) ?? 0
             return (
               <span key={r} className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[11px] font-medium text-white/75 leading-none">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ring-1 ring-white/40 ${estiloResponsavel(r).ponto}`} aria-hidden="true" />
+                <span className="flex items-center gap-1.5 text-[11px] font-normal text-white/55 leading-none">
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${estiloResponsavel(r).ponto}`} aria-hidden="true" />
                   <span className="truncate">{r}</span>
                 </span>
-                <span className={`block mt-1.5 text-base num whitespace-nowrap ${total === 0 ? 'text-white/50' : ''}`}>{mascarar(total)}</span>
+                <span className={`block mt-1 text-sm font-semibold num whitespace-nowrap ${total === 0 ? 'text-white/45' : ''}`}>{mascarar(total)}</span>
               </span>
             )
           })}
@@ -897,7 +895,7 @@ export default function Dashboard() {
     const dias = diasAteFechamento
     if (ehMesCorrente && dias !== null && dias > 0 && resumoCaixa.sobraLiquida > 0 && resumoCaixa.receitaTotal > 0) {
       itens.push(destaque('por-dia', Gauge, 'Dá para gastar por dia',
-        <><span className="num">{mascarar(resumoCaixa.sobraLiquida / dias)}</span><span className="text-sm font-semibold text-white/75">/dia</span></>,
+        <><span className="num">{mascarar(resumoCaixa.sobraLiquida / dias)}</span><span className="text-xs font-normal text-white/55">/dia</span></>,
         `por ${dias} ${dias === 1 ? 'dia' : 'dias'}, até o fechamento, sem ficar no vermelho`))
     }
 
@@ -1064,8 +1062,9 @@ export default function Dashboard() {
                 itens={destaquesTopo}
                 intervaloMs={6000}
                 rotulo="Destaques do mês"
+                pontosNoTopo
                 alturaDoMaior
-                className="mt-3 bg-white/10 rounded-2xl px-4 pt-3.5 pb-2.5"
+                className="mt-3 bg-white/[0.07] rounded-xl px-3 py-2"
               />
             </div>
           )}

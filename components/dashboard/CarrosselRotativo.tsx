@@ -117,8 +117,8 @@ export default function CarrosselRotativo({
   if (total === 0) return null
 
   const inverse = tone === 'inverse'
-  const corDot = inverse ? 'bg-white/35' : 'bg-gray-300 dark:bg-white/25'
-  const corDotAtivo = inverse ? 'bg-white' : 'bg-primary-600 dark:bg-primary-300'
+  const corDot = inverse ? 'bg-white/25' : 'bg-gray-300 dark:bg-white/25'
+  const corDotAtivo = inverse ? 'bg-white/80' : 'bg-primary-600 dark:bg-primary-300'
   const corAcao = inverse ? 'text-white/85' : 'text-primary-600 dark:text-primary-300'
 
   if (expandido) {
@@ -198,10 +198,10 @@ export default function CarrosselRotativo({
                 aria-label={`Item ${i + 1} de ${total}`}
                 aria-current={i === atual || undefined}
                 onClick={e => { e.stopPropagation(); irPara(i) }}
-                className={`relative overflow-hidden h-1.5 rounded-full transition-all duration-300 ${
-                  i !== atual ? `w-1.5 ${corDot}`
+                className={`relative overflow-hidden rounded-full transition-all duration-300 ${pontosNoTopo ? 'h-1' : 'h-1.5'} ${
+                  i !== atual ? `${pontosNoTopo ? 'w-1' : 'w-1.5'} ${corDot}`
                     // Girando no topo: a bolinha atual enche com o tempo até a troca
-                    : girando && inverse ? `w-5 ${corDot}` : `w-4 ${corDotAtivo}`}
+                    : girando && inverse ? `w-4 ${corDot}` : `${pontosNoTopo ? 'w-3' : 'w-4'} ${corDotAtivo}`}
                             focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400`}
               >
                 {i === atual && girando && inverse && (
