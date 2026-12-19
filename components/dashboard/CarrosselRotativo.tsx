@@ -117,8 +117,8 @@ export default function CarrosselRotativo({
   if (total === 0) return null
 
   const inverse = tone === 'inverse'
-  const corDot = inverse ? 'bg-white/35' : 'bg-gray-300 dark:bg-white/25'
-  const corDotAtivo = inverse ? 'bg-white' : 'bg-primary-600 dark:bg-primary-300'
+  const corDot = inverse ? 'bg-white/25' : 'bg-gray-300 dark:bg-white/25'
+  const corDotAtivo = inverse ? 'bg-white/80' : 'bg-primary-600 dark:bg-primary-300'
   const corAcao = inverse ? 'text-white/85' : 'text-primary-600 dark:text-primary-300'
 
   if (expandido) {
@@ -169,7 +169,7 @@ export default function CarrosselRotativo({
             <div
               key={i === atual ? `${it.chave}:ativo` : it.chave}
               style={{ gridArea: '1 / 1' }}
-              className={i === atual ? 'carrossel-slide-enter' : 'invisible'}
+              className={`flex flex-col justify-center ${i === atual ? 'carrossel-slide-enter' : 'invisible'}`}
               aria-hidden={i === atual ? undefined : true}
               inert={i === atual ? undefined : true}
             >
@@ -183,7 +183,7 @@ export default function CarrosselRotativo({
         </div>
       )}
       {total > 1 && (
-        <div className={pontosNoTopo ? 'absolute right-3 top-2.5 flex gap-1' : 'flex justify-center gap-1.5 mt-2'}>
+        <div className={pontosNoTopo ? 'absolute right-3 top-2.5 flex gap-1' : 'flex justify-center gap-1.5 mt-2.5'}>
           {itens.map((it, i) => (
             // Pausado, a bolinha do item atual vira o ícone de pausa
             pausado && i === atual ? (
@@ -198,20 +198,24 @@ export default function CarrosselRotativo({
                 aria-label={`Item ${i + 1} de ${total}`}
                 aria-current={i === atual || undefined}
                 onClick={e => { e.stopPropagation(); irPara(i) }}
-                className={`h-1.5 rounded-full transition-all duration-300 ${i === atual ? `w-4 ${corDotAtivo}` : `w-1.5 ${corDot}`}
+                className={`relative overflow-hidden rounded-full transition-all duration-300 ${pontosNoTopo ? 'h-1' : 'h-1.5'} ${
+                  i !== atual ? `${pontosNoTopo ? 'w-1' : 'w-1.5'} ${corDot}`
+                    // Girando no topo: a bolinha atual enche com o tempo até a troca
+                    : girando && inverse ? `w-4 ${corDot}` : `${pontosNoTopo ? 'w-3' : 'w-4'} ${corDotAtivo}`}
                             focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400`}
-              />
+              >
+                {i === atual && girando && inverse && (
+                  <span
+                    key={`p-${atual}`}
+                    aria-hidden="true"
+                    className={`carrossel-progresso absolute inset-y-0 left-0 rounded-full ${corDotAtivo}`}
+                    style={{ '--carrossel-ms': `${intervaloMs}ms` } as React.CSSProperties}
+                  />
+                )}
+              </button>
             )
           ))}
         </div>
-      )}
-      {girando && inverse && (
-        <span
-          key={`p-${atual}`}
-          aria-hidden="true"
-          className="carrossel-progresso absolute left-0 bottom-0 h-0.5 bg-white/50"
-          style={{ '--carrossel-ms': `${intervaloMs}ms` } as React.CSSProperties}
-        />
       )}
     </div>
   )
