@@ -179,6 +179,8 @@ body.theme-transition {
 .dark .border-blue-200    { border-color: #1d4ed8 !important; }
 .dark .border-pink-200    { border-color: #9d174d !important; }
 .dark .border-t         { border-color: var(--color-border) !important; }
+/* divide-* (linhas entre itens de lista): sem isto ficavam brancas no tema escuro */
+.dark :is(.divide-gray-50, .divide-gray-100, .divide-gray-200) > * { border-color: var(--color-border) !important; }
 
 /* Estados interativos — hover/active não cobertos por pseudo-classes do Tailwind + .dark */
 .dark .hover\:bg-gray-50:hover   { background-color: var(--color-bg) !important; }

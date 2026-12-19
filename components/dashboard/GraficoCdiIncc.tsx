@@ -12,7 +12,6 @@ import {
   Tooltip,
 } from 'chart.js'
 import type { ActiveElement, Chart, ChartEvent, Plugin, ScriptableContext } from 'chart.js'
-import { Building2 } from 'lucide-react'
 import { useIsDark } from '@/lib/useIsDark'
 import { CHART_ANIMATION, axisColors } from '@/lib/chartTheme'
 import { InfoPopover } from '@/components/InfoPopover'
@@ -218,9 +217,6 @@ export default function GraficoCdiIncc() {
       {/* Título + Mensal/Acumulado */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center shrink-0">
-            <Building2 className="w-4 h-4 text-orange-600" />
-          </div>
           <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5 whitespace-nowrap">
             CDI × INCC-M
             <InfoPopover texto={`CDI (Banco Central, série 4391) e INCC-M/FGV (série 7456). 'Acumulado' mostra quanto cada um subiu desde o início do período, como comparar duas ações; 'Mensal' mostra a variação de cada mês. Arraste o dedo no gráfico para ver um mês específico. Quando o INCC-M do último mês divulgado passa o CDI, você recebe um aviso no sino, por push e pelo Telegram — uma vez por mês.`} />

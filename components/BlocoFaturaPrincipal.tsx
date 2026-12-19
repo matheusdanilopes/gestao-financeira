@@ -120,14 +120,16 @@ export default function BlocoFaturaPrincipal({ bloco, onComposicao, onProjecao }
     bloco.sobra >= 0 && bloco.previsto > 0 && (bloco.sobra / bloco.previsto) * 100 <= 10
 
   return (
-    <div className="mb-2">
-      <div className="flex items-center justify-between mb-1">
+    <div>
+      <div className="flex items-baseline justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <div className={`w-2 h-2 rounded-full shrink-0 ${cor.ponto}`} />
           <span className="text-sm font-semibold text-gray-800 truncate">{bloco.responsavel}</span>
         </div>
-        <span className="text-sm font-medium text-gray-700 num shrink-0">
-          {fmt(bloco.atual)} / {bloco.previsto > 0 ? fmt(bloco.previsto) : '–'}
+        {/* Gasto em destaque; o previsto é só a referência */}
+        <span className="num shrink-0 whitespace-nowrap">
+          <span className="text-[15px] font-bold text-gray-900">{fmt(bloco.atual)}</span>
+          <span className="text-xs text-gray-400"> / {bloco.previsto > 0 ? fmt(bloco.previsto) : '–'}</span>
         </span>
       </div>
 
@@ -143,25 +145,26 @@ export default function BlocoFaturaPrincipal({ bloco, onComposicao, onProjecao }
       </button>
 
       <div className="flex items-center justify-between gap-2 mt-1.5">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+        {/* Status em texto, sem pílula colorida: só o alerta ganha cor */}
+        <span className={`inline-flex items-center gap-1 text-xs ${
           bloco.sobra < 0
-            ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
+            ? 'text-red-600 dark:text-red-400'
             : sobraWarning
-              ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
-              : cor.badge
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-gray-500'
         }`}>
           {bloco.sobra < 0
-            ? <><AlertTriangle className="w-3 h-3" /> Excesso {fmt(Math.abs(bloco.sobra))}</>
+            ? <><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Excesso <span className="font-semibold num">{fmt(Math.abs(bloco.sobra))}</span></>
             : sobraWarning
-              ? <><AlertTriangle className="w-3 h-3" /> Atenção {fmt(Math.abs(bloco.sobra))}</>
-              : <>✓ Restante {fmt(Math.abs(bloco.sobra))}</>}
+              ? <><AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Restante <span className="font-semibold num">{fmt(Math.abs(bloco.sobra))}</span></>
+              : <>Restante <span className="font-semibold text-gray-700 num">{fmt(Math.abs(bloco.sobra))}</span></>}
         </span>
         {aCair > 0 && (
           <button
             type="button"
             onClick={() => setDetalheAberto(v => !v)}
             aria-expanded={detalheAberto}
-            className="inline-flex items-center gap-1 text-[11px] text-gray-400 active:opacity-70"
+            className="inline-flex items-center gap-1 text-xs text-gray-400 active:opacity-70"
           >
             a cair <span className="font-medium text-gray-600 num">{fmt(aCair)}</span>
             <ChevronDown className={`w-3 h-3 transition-transform ${detalheAberto ? 'rotate-180' : ''}`} />
