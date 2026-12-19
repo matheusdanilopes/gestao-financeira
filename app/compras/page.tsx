@@ -9,7 +9,7 @@ import { SwipeableItem } from '@/components/SwipeableItem'
 import { Trash2, X, ShoppingBag, Lock, WifiOff, SlidersHorizontal, Calendar, Search, CreditCard } from 'lucide-react'
 import MonthSelector from '@/components/MonthSelector'
 import EmptyState from '@/components/EmptyState'
-import UltimaImportacaoInfo from '@/components/UltimaImportacaoInfo'
+import ImportacaoRapida from '@/components/ImportacaoRapida'
 import { addMonths, subMonths, format, startOfMonth, endOfMonth, isToday, isYesterday, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { log } from '@/lib/logger'
@@ -686,7 +686,7 @@ export default function ComprasPage() {
 
       <PageHeader
         title="Compras"
-        subtitle={<UltimaImportacaoInfo className="text-white/75" />}
+        subtitle={<ImportacaoRapida className="mt-1" onConcluida={refetch} />}
         bell
         sync
         bleed

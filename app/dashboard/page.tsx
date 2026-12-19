@@ -19,7 +19,7 @@ import { ptBR } from 'date-fns/locale'
 import { useMes } from '@/components/MesProvider'
 import MonthSelector from '@/components/MonthSelector'
 import NotificacoesBell from '@/components/NotificacoesBell'
-import UltimaImportacaoInfo from '@/components/UltimaImportacaoInfo'
+import ImportacaoRapida from '@/components/ImportacaoRapida'
 import { ValoresOcultosProvider, GraficoOcultavel, MASCARA_VALOR } from '@/components/ValoresOcultos'
 import DataStatusIndicator from '@/components/DataStatusIndicator'
 import { useRefreshContext } from '@/components/RefreshProvider'
@@ -1048,8 +1048,8 @@ export default function Dashboard() {
               <span className="text-white/80">{saudacao}{nomeLogado ? ',' : ''}</span>
               {nomeLogado && <>{' '}<span className="font-bold">{nomeLogado}</span></>}
             </h1>
-            {/* Momento da última importação; toque leva para a tela de importação */}
-            <UltimaImportacaoInfo href="/importar" className="text-white/75" />
+            {/* Acionamento rápido da importação + momento da última importação */}
+            <ImportacaoRapida />
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
