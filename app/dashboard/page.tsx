@@ -810,61 +810,52 @@ export default function Dashboard() {
   const temDetalheCartoes = fatura.cartoesExtras.length > 0 || fatura.totaisPorResponsavel.length > 0
 
   // ── Destaques do topo: giram sob o saldo. Só entram os que têm dado no mês ──
-  // Todos com a mesma altura (ícone + título, valor, detalhe) para o topo não
-  // "pular" a cada troca; o detalhe ganha linha própria em vez de ser cortado.
+  // O carrossel reserva a altura do maior e centraliza os outros, para o topo
+  // não "pular" a cada troca; o detalhe ganha linha própria em vez de ser cortado.
   const destaquesTopo = useMemo<ItemCarrossel[]>(() => {
-    const rotulo = 'text-[10.5px] uppercase tracking-wide font-semibold text-white/70 leading-none'
+    // Mesmo esqueleto em todos: ícone pequeno + título, valor grande, detalhe.
+    const rotulo = 'flex items-center gap-1.5 text-[11px] uppercase tracking-wide font-semibold text-white/65 leading-none'
     type Icone = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
     const destaque = (
-      chave: string, Icon: Icone, titulo: string, valor: React.ReactNode,
-      sub?: React.ReactNode, opts: { iconeSoEmTelaLarga?: boolean } = {},
-    ): ItemCarrossel => {
-      const corpo = (
-        <div className="flex items-start gap-3 min-h-[66px]">
-          <span className={`mt-0.5 w-9 h-9 shrink-0 rounded-xl bg-white/15 items-center justify-center ${opts.iconeSoEmTelaLarga ? 'hidden min-[400px]:flex' : 'flex'}`}>
-            <Icon className="w-[18px] h-[18px]" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className={`${rotulo} pr-14 leading-snug`}>{titulo}</p>
-            <div className="mt-1 text-[17px] font-bold leading-tight break-words">{valor}</div>
-            {sub && <div className="mt-0.5 text-xs text-white/75 leading-snug break-words">{sub}</div>}
-          </div>
+      chave: string, Icon: Icone, titulo: string, valor: React.ReactNode, sub?: React.ReactNode,
+    ): ItemCarrossel => ({
+      chave,
+      conteudo: (
+        <div className="min-w-0">
+          <p className={rotulo}>
+            <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{titulo}</span>
+          </p>
+          <div className="mt-2 text-[22px] font-bold leading-none break-words">{valor}</div>
+          {sub && <div className="mt-1.5 text-xs text-white/70 leading-snug break-words">{sub}</div>}
         </div>
-      )
-      return {
-        chave,
-        conteudo: corpo,
-      }
-    }
+      ),
+    })
     const pct = (atual: number, base: number) => Math.round(((atual - base) / base) * 100)
+    // Variação como etiqueta: o sinal e a cor dizem se gastou mais ou menos
     const variacao = (p: number) => (
-      <span className={p > 0 ? 'text-red-200 font-semibold' : 'text-emerald-200 font-semibold'}>
-        {p > 0 ? '▲' : '▼'} <span className="num">{Math.abs(p)}%</span>
+      <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-px text-[11px] font-semibold leading-4 align-[1px] ${
+        p > 0 ? 'bg-white/15 text-red-200' : 'bg-white/15 text-emerald-200'
+      }`}>
+        {p > 0 ? '▲' : '▼'}<span className="num">{Math.abs(p)}%</span>
       </span>
     )
 
+    const colunaValor = (Icon: Icone, corIcone: string, titulo: string, valor: number) => (
+      <div className="min-w-0">
+        <p className={rotulo}>
+          <Icon className={`w-3.5 h-3.5 shrink-0 ${corIcone}`} aria-hidden />
+          {titulo}
+        </p>
+        <p className="mt-2 text-lg font-bold leading-none num whitespace-nowrap">{mascarar(valor)}</p>
+      </div>
+    )
     const itens: ItemCarrossel[] = [{
       chave: 'receita-gastos',
       conteudo: (
-        <div className="grid grid-cols-2 gap-3 min-h-[66px] pt-3 items-center">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 shrink-0 rounded-lg bg-white/15 hidden min-[360px]:flex items-center justify-center">
-              <TrendingUp className="w-4 h-4 text-emerald-200" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className={`block ${rotulo}`}>Receita</span>
-              <span className="block mt-1 text-[15px] font-bold num whitespace-nowrap">{mascarar(resumoCaixa.receitaTotal)}</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 shrink-0 rounded-lg bg-white/15 hidden min-[360px]:flex items-center justify-center">
-              <TrendingDown className="w-4 h-4 text-red-200" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className={`block ${rotulo}`}>Gastos</span>
-              <span className="block mt-1 text-[15px] font-bold num whitespace-nowrap">{mascarar(resumoCaixa.totalGastosDespesas)}</span>
-            </span>
-          </div>
+        <div className="grid grid-cols-2 gap-4">
+          {colunaValor(TrendingUp, 'text-emerald-200', 'Receita', resumoCaixa.receitaTotal)}
+          {colunaValor(TrendingDown, 'text-red-200', 'Gastos', resumoCaixa.totalGastosDespesas)}
         </div>
       ),
     }]
@@ -880,16 +871,16 @@ export default function Dashboard() {
         isMatheus ? 'Matheus' : 'Jeniffer',
       ).slice(0, 3)
       itens.push(destaque('ultimos-dias', Users, `Gastos dos últimos ${ativ.dias} dias`,
-        <span className="grid grid-cols-3 gap-x-2">
+        <span className="grid grid-cols-3 gap-x-3">
           {pessoas.map(r => {
             const total = totais.get(r) ?? 0
             return (
               <span key={r} className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[11px] font-medium text-white/80 leading-none">
+                <span className="flex items-center gap-1.5 text-[11px] font-medium text-white/75 leading-none">
                   <span className={`w-2 h-2 rounded-full shrink-0 ring-1 ring-white/40 ${estiloResponsavel(r).ponto}`} aria-hidden="true" />
-                  <span className="break-words">{r}</span>
+                  <span className="truncate">{r}</span>
                 </span>
-                <span className={`block mt-px text-[15px] num whitespace-nowrap ${total === 0 ? 'text-white/55' : ''}`}>{mascarar(total)}</span>
+                <span className={`block mt-1.5 text-base num whitespace-nowrap ${total === 0 ? 'text-white/50' : ''}`}>{mascarar(total)}</span>
               </span>
             )
           })}
@@ -897,8 +888,7 @@ export default function Dashboard() {
         <>
           <span className="num">{mascarar(ativ.totalJanela)}</span> em <span className="num">{ativ.comprasJanela}</span> {ativ.comprasJanela === 1 ? 'compra' : 'compras'}
           {ritmo !== null && Math.abs(ritmo) >= 5 && <> · {variacao(ritmo)} vs. média</>}
-        </>,
-        { iconeSoEmTelaLarga: true }))
+        </>))
     }
 
     // A data e a contagem do fechamento ficam no card da Fatura; aqui só o
@@ -916,7 +906,7 @@ export default function Dashboard() {
       itens.push(destaque('semana', Activity, 'Gastos nos últimos 7 dias',
         <span className="num">{mascarar(ativ.totalSemana)}</span>,
         p !== null
-          ? <>{variacao(p)} vs. 7 dias anteriores (<span className="num">{mascarar(ativ.totalSemanaAnterior)}</span>)</>
+          ? <>{variacao(p)} vs. <span className="num">{mascarar(ativ.totalSemanaAnterior)}</span> nos 7 dias anteriores</>
           : 'sem compras nos 7 dias anteriores'))
     }
 
@@ -1074,9 +1064,8 @@ export default function Dashboard() {
                 itens={destaquesTopo}
                 intervaloMs={6000}
                 rotulo="Destaques do mês"
-                pontosNoTopo
                 alturaDoMaior
-                className="mt-3 bg-white/10 rounded-xl px-3 py-2"
+                className="mt-3 bg-white/10 rounded-2xl px-4 pt-3.5 pb-2.5"
               />
             </div>
           )}
