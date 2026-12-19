@@ -561,28 +561,30 @@ function LinhaConsumo({ rotulo, responsavel, atual, previsto }: {
   const pct = temPrevisto ? Math.round((atual / previsto) * 100) : null
   const excedeu = temPrevisto && atual > previsto
   return (
-    <li className="py-2">
+    <li className="py-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="flex items-center gap-1.5 min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 ${cor.ponto}`} aria-hidden="true" />
-          <span className="text-[13px] font-medium text-gray-700 truncate">{rotulo}</span>
+          <span className="text-sm font-medium text-gray-700 truncate">{rotulo}</span>
         </span>
-        <span className="text-xs text-gray-500 num whitespace-nowrap shrink-0">
-          <span className={`text-[13px] font-semibold ${excedeu ? 'text-red-500' : 'text-gray-800'}`}>{fmtValor(atual)}</span>
-          {' '}{temPrevisto ? <>de {fmtValor(previsto)}</> : 'sem previsto'}
-          {pct !== null && !ocultos && (
-            <span className={`ml-1.5 font-semibold ${excedeu ? 'text-red-500' : 'text-gray-400'}`}>{pct}%</span>
-          )}
+        <span className={`text-sm font-semibold num whitespace-nowrap shrink-0 ${excedeu ? 'text-red-500' : 'text-gray-900'}`}>
+          {fmtValor(atual)}
         </span>
       </div>
       {temPrevisto && (
-        <div className={`mt-1.5 h-1 rounded-full overflow-hidden ${cor.trilho}`}>
+        <div className={`mt-1.5 h-1.5 rounded-full overflow-hidden ${cor.trilho}`}>
           <div
             className={`h-full rounded-full transition-[width] duration-500 ${excedeu ? 'bg-red-500' : cor.segNovo}`}
             style={{ width: `${Math.min(pct ?? 0, 100)}%` }}
           />
         </div>
       )}
+      <div className="mt-1 flex items-baseline justify-between gap-3 text-[11px] text-gray-500 num">
+        <span>{temPrevisto ? <>de {fmtValor(previsto)}</> : 'sem previsto'}</span>
+        {pct !== null && !ocultos && (
+          <span className={`font-semibold ${excedeu ? 'text-red-500' : ''}`}>{pct}%</span>
+        )}
+      </div>
     </li>
   )
 }
@@ -1143,58 +1145,60 @@ export default function Dashboard() {
               </div>
             ) : (
               <div className="content-enter">
-                {/* Total + fechamento: o resumo da fatura numa linha */}
-                <div className="pb-3 border-b border-gray-100 flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-gray-500">Total atual</p>
-                    {fechamento && (
-                      <p className="mt-1 text-xs text-gray-500 flex items-start gap-1">
-                        <CalendarClock className="w-3.5 h-3.5 mt-px text-gray-400 shrink-0" aria-hidden="true" />
-                        <span>
-                          Fecha {format(fechamento.data, 'EEEEEE', { locale: ptBR })},{' '}
-                          <span className="font-semibold text-gray-700 num">{format(fechamento.data, 'dd/MM')}</span>
-                          {fechamento.dias !== null && (
-                            <> · <span className="whitespace-nowrap">{fechamento.dias === 0 ? 'hoje' : fechamento.dias === 1 ? 'amanhã' : `em ${fechamento.dias} dias`}</span></>
-                          )}
-                        </span>
-                      </p>
-                    )}
-                  </div>
-                  {(() => {
-                    const totalExibido = fatura.totalRealizado > 0 ? fatura.totalRealizado : totalProjecaoParcelas
-                    const totalStr = mascarar(totalExibido)
-                    const commaIdx = totalStr.lastIndexOf(',')
-                    const intPart = commaIdx >= 0 ? totalStr.slice(0, commaIdx) : totalStr
-                    const decPart = commaIdx >= 0 ? totalStr.slice(commaIdx) : ''
-                    return (
-                      <div className="text-right shrink-0">
-                        <p className="text-2xl font-bold text-gray-900 num leading-none">
-                          {intPart}<span className="text-gray-300">{decPart}</span>
+                {/* Total na 1ª linha; fechamento e "a cair" lado a lado na 2ª */}
+                {(() => {
+                  const totalExibido = fatura.totalRealizado > 0 ? fatura.totalRealizado : totalProjecaoParcelas
+                  const totalStr = mascarar(totalExibido)
+                  const commaIdx = totalStr.lastIndexOf(',')
+                  const intPart = commaIdx >= 0 ? totalStr.slice(0, commaIdx) : totalStr
+                  const decPart = commaIdx >= 0 ? totalStr.slice(commaIdx) : ''
+                  return (
+                    <div className="pb-3 border-b border-gray-100">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-xs font-medium text-gray-500">Total atual</p>
+                        <p className="text-2xl font-bold text-gray-900 num leading-none whitespace-nowrap">
+                          {intPart}<span className="text-gray-400">{decPart}</span>
                         </p>
-                        {fatura.totalRealizado === 0 && totalProjecaoParcelas > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => abrirDetalhesProjecao('Todos', totalProjecaoParcelas, fatura.principalBlocks.flatMap(b => b.projecaoItens))}
-                            className="block ml-auto text-[11px] text-gray-500 font-medium underline decoration-dotted underline-offset-2 mt-1"
-                          >
-                            soma das parcelas previstas
-                          </button>
-                        )}
-                        {resumoCaixa.pendentesNaFatura > 0 && (
-                          <p className="mt-1 text-[11px] text-gray-500 num" title="Assinaturas e compras previstas que ainda vão cair na fatura">
-                            + {mascarar(resumoCaixa.pendentesNaFatura)} a cair
-                          </p>
-                        )}
                       </div>
-                    )
-                  })()}
-                </div>
+                      <div className="mt-2 flex items-start justify-between gap-3 text-xs text-gray-500">
+                        {fechamento ? (
+                          <p className="flex items-center gap-1 min-w-0">
+                            <CalendarClock className="w-3.5 h-3.5 text-gray-400 shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              Fecha {format(fechamento.data, 'EEEEEE', { locale: ptBR })},{' '}
+                              <span className="font-semibold text-gray-700 num">{format(fechamento.data, 'dd/MM')}</span>
+                              {fechamento.dias !== null && (
+                                <> · {fechamento.dias === 0 ? 'hoje' : fechamento.dias === 1 ? 'amanhã' : `em ${fechamento.dias} dias`}</>
+                              )}
+                            </span>
+                          </p>
+                        ) : <span />}
+                        <div className="text-right shrink-0">
+                          {resumoCaixa.pendentesNaFatura > 0 && (
+                            <p className="num whitespace-nowrap" title="Assinaturas e compras previstas que ainda vão cair na fatura">
+                              + {mascarar(resumoCaixa.pendentesNaFatura)} a cair
+                            </p>
+                          )}
+                          {fatura.totalRealizado === 0 && totalProjecaoParcelas > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => abrirDetalhesProjecao('Todos', totalProjecaoParcelas, fatura.principalBlocks.flatMap(b => b.projecaoItens))}
+                              className="font-medium underline decoration-dotted underline-offset-2"
+                            >
+                              soma das parcelas previstas
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
 
                 {/* Todas as pessoas visíveis de uma vez (quem está logado primeiro),
                     para dar para comparar sem esperar um carrossel girar */}
                 <div className="divide-y divide-gray-100">
                   {blocosPrincipal.map(bloco => (
-                    <div key={bloco.responsavel} className="pt-3 pb-1">
+                    <div key={bloco.responsavel} className="py-3">
                       <BlocoFaturaPrincipal
                         bloco={bloco}
                         onComposicao={abrirComposicaoFatura}
@@ -1206,22 +1210,23 @@ export default function Dashboard() {
 
                 {/* Outros cartões e o consolidado por pessoa: recolhidos, abrem no toque */}
                 {temDetalheCartoes && (
-                  <div className="mt-1 border-t border-gray-100">
+                  <div className="border-t border-gray-100">
                     <button
                       type="button"
                       onClick={() => setDetalheCartoesAberto(v => !v)}
                       aria-expanded={detalheCartoesAberto}
                       aria-controls="fatura-detalhe-cartoes"
-                      className="flex w-full items-center justify-between gap-2 pt-3 text-[13px] font-semibold text-gray-600 active:opacity-70"
+                      className="flex w-full items-center justify-between gap-2 pt-3 text-[13px] font-medium text-gray-500 active:opacity-70"
                     >
+                      {detalheCartoesAberto ? 'Ocultar' : 'Ver'}{' '}
                       {[
-                        fatura.cartoesExtras.length > 0 && 'Outros cartões',
-                        fatura.totaisPorResponsavel.length > 0 && 'Total por pessoa',
-                      ].filter(Boolean).join(' · ')}
+                        fatura.cartoesExtras.length > 0 && 'outros cartões',
+                        fatura.totaisPorResponsavel.length > 0 && 'total por pessoa',
+                      ].filter(Boolean).join(' e ')}
                       <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${detalheCartoesAberto ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </button>
                     {detalheCartoesAberto && (
-                      <div id="fatura-detalhe-cartoes" className="content-enter mt-2 space-y-3">
+                      <div id="fatura-detalhe-cartoes" className="content-enter mt-3 space-y-4">
                         {fatura.cartoesExtras.length > 0 && (
                           <div>
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Outros cartões</p>
