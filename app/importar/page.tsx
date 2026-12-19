@@ -2,16 +2,19 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import ModalPortal from '@/components/ModalPortal'
-import { Upload, CheckCircle2, XCircle, Sparkles, Clock, AlertCircle, ShieldCheck, Trash2, Code2, Copy, Check, X, FileSpreadsheet, RotateCcw, Search, Calendar, Info, ChevronDown, ChevronUp, FileCheck, FileX } from 'lucide-react'
+import { Upload, CheckCircle2, XCircle, Sparkles, Clock, AlertCircle, ShieldCheck, Trash2, Code2, Copy, Check, X, FileSpreadsheet, RotateCcw, Search, Calendar, Info, ChevronDown, ChevronUp } from 'lucide-react'
 import { useCategorizacao } from '@/components/CategorizacaoProvider'
 import { useImportacaoScript, type StatusExecucaoScript } from '@/components/ImportacaoScriptProvider'
 import { supabase } from '@/lib/supabaseClient'
-import { format, startOfMonth } from 'date-fns'
+import { format, startOfMonth, isToday, isYesterday } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 import FilterSelect from '@/components/FilterSelect'
 import { mascaraMoeda, parseMoeda, formatBRL } from '@/lib/format'
 import PageHeader from '@/components/PageHeader'
 import ComparacaoPrevisaoCard from '@/components/ComparacaoPrevisaoCard'
 import type { ComparacaoPrevisaoFatura } from '@/lib/comparacaoPrevisao'
+import { useUltimaImportacao } from '@/lib/useUltimaImportacao'
+import { classificarCenarioScript, formatarDuracao, parseInstante, type TomCenario } from '@/lib/importacaoScriptStatus'
 
 interface StatsFatura {
   noCSV: number
@@ -146,43 +149,6 @@ interface DiagnosticoParcelas {
   divergencias: DivergenciaParcela[]
 }
 
-type CenarioScript =
-  | 'sucesso-total'
-  | 'sucesso-parcial'
-  | 'nada-para-importar'
-  | 'email-sem-anexo'
-  | 'erro'
-  | 'generico'
-
-function classificarCenarioScript(execucao: StatusExecucaoScript): { cenario: CenarioScript; mensagem: string } {
-  if (execucao.status === 'error') {
-    return { cenario: 'erro', mensagem: execucao.erro || 'Erro desconhecido na execução do Google Apps Script.' }
-  }
-
-  const resumo = execucao.resumo
-  if (!resumo) {
-    return { cenario: 'generico', mensagem: execucao.mensagem || 'Importação via Google Apps Script concluída com sucesso.' }
-  }
-
-  if (!resumo.arquivoEncontrado) {
-    return resumo.emailsEncontrados === 0
-      ? { cenario: 'nada-para-importar', mensagem: 'Nenhum e-mail novo para importar.' }
-      : { cenario: 'email-sem-anexo', mensagem: 'E-mail encontrado, mas sem anexo CSV.' }
-  }
-
-  if (resumo.sucessoGeral) {
-    return {
-      cenario: 'sucesso-total',
-      mensagem: `${resumo.arquivosEnviadosComSucesso} arquivo(s) importado(s) com sucesso.`,
-    }
-  }
-
-  return {
-    cenario: 'sucesso-parcial',
-    mensagem: `Importação com falhas: ${resumo.arquivosEnviadosComSucesso} enviado(s), ${resumo.arquivosComFalha} com erro.`,
-  }
-}
-
 function formatarHora(iso: string | null | undefined): string {
   if (!iso) return '—'
   try {
@@ -202,7 +168,21 @@ function formatarDecorrido(iso: string | null | undefined, agora: number): strin
   return `${minutos}m ${segundos % 60}s`
 }
 
-const ORIGEM_LABELS: Record<string, string> = { api: 'nosso app', job: 'gatilho automático do Apps Script' }
+function formatarDataRelativa(d: Date): string {
+  if (isToday(d)) return `hoje às ${format(d, 'HH:mm')}`
+  if (isYesterday(d)) return `ontem às ${format(d, 'HH:mm')}`
+  return format(d, "dd 'de' MMM 'às' HH:mm", { locale: ptBR })
+}
+
+// Cores do bloco de resultado da importação automática, por tom.
+const ESTILO_TOM: Record<TomCenario, { icone: typeof CheckCircle2; caixa: string; bolha: string; icone_cor: string; titulo: string; texto: string }> = {
+  sucesso: { icone: CheckCircle2, caixa: 'bg-green-50', bolha: 'bg-green-100', icone_cor: 'text-green-600', titulo: 'text-green-700', texto: 'text-green-600' },
+  neutro: { icone: Info, caixa: 'bg-gray-50 border border-gray-100', bolha: 'bg-gray-100', icone_cor: 'text-gray-500', titulo: 'text-gray-700', texto: 'text-gray-500' },
+  aviso: { icone: AlertCircle, caixa: 'bg-amber-50', bolha: 'bg-amber-100', icone_cor: 'text-amber-600', titulo: 'text-amber-800', texto: 'text-amber-700' },
+  erro: { icone: XCircle, caixa: 'bg-red-50', bolha: 'bg-red-100', icone_cor: 'text-red-500', titulo: 'text-red-600', texto: 'text-red-500' },
+}
+
+const ORIGEM_LABELS: Record<string, string> = { api: 'este app', job: 'agendamento automático' }
 
 type TipoCartao = 'nubank' | 'cartao1' | 'cartao2'
 
@@ -258,6 +238,9 @@ export default function ImportarPage() {
     disparar: dispararScript,
     verificarStatusAgora: verificarStatusScriptAgora,
   } = useImportacaoScript()
+  const { ultimaImportacao } = useUltimaImportacao(
+    scriptExecucao?.status === 'running' ? null : `${scriptExecucao?.status ?? ''}|${scriptExecucao?.finalizadoEm ?? ''}`,
+  )
 
   // Usuário acessou a tela de importação → limpa notificações de importação concluída
   useEffect(() => {
@@ -363,10 +346,14 @@ export default function ImportarPage() {
     dispararScript(cartaoSelecionado)
   }
 
-  const cenarioScript = useMemo(() => {
-    if (!scriptExecucao || scriptExecucao.status === 'running') return null
+  // Se o polling desistiu (timeout), o status fica 'running' — libera o botão para tentar de novo.
+  const scriptRodando = scriptExecucao?.status === 'running' && !scriptErro
+  const scriptOcupado = disparandoScript || scriptRodando
+  const resultadoScript = useMemo(() => {
+    if (!scriptExecucao || scriptExecucao.status === 'running' || scriptExecucao.status === null) return null
     return classificarCenarioScript(scriptExecucao)
   }, [scriptExecucao])
+  const scriptComFalha = !!scriptErro || resultadoScript?.tom === 'erro'
 
   function copiarTexto(chave: string, texto: string) {
     navigator.clipboard.writeText(texto).catch(() => {})
@@ -637,135 +624,159 @@ export default function ImportarPage() {
       )}
 
       {/* Importar via Google Apps Script */}
-      <div className="bg-white rounded-3xl shadow-soft p-5 mb-4">
-        <h2 className="text-sm font-bold text-gray-900 mb-1 flex items-center gap-2">
-          <FileSpreadsheet className="w-4 h-4 text-gray-500" />
-          Importar via Google Sheets
-        </h2>
-        <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-          Aciona o Web App do Google Apps Script para enviar os dados da planilha do {cartaoLabels[cartaoSelecionado]} diretamente para nossa API.
-        </p>
-        <button
-          onClick={dispararGoogleAppsScript}
-          disabled={disparandoScript || scriptExecucao?.status === 'running'}
-          className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-full font-semibold hover:bg-primary-700 transition-all disabled:opacity-50 active:scale-[0.98]"
-        >
-          <FileSpreadsheet className={`w-4 h-4 ${disparandoScript || scriptExecucao?.status === 'running' ? 'animate-pulse' : ''}`} />
-          {disparandoScript
-            ? 'Acionando Web App…'
-            : scriptExecucao?.status === 'running'
-              ? 'Importação em andamento…'
-              : 'Importar via Google Apps Script'}
-        </button>
-
-        {/* Indicador direto: encontrou arquivo CSV ou não — sempre visível quando já há um resultado */}
-        {scriptExecucao?.status !== 'running' && scriptExecucao?.resumo && (
-          <div className="mt-3">
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-              scriptExecucao.resumo.arquivoEncontrado
-                ? 'bg-green-50 text-green-700 border-green-100'
-                : 'bg-gray-100 text-gray-500 border-gray-200'
-            }`}>
-              {scriptExecucao.resumo.arquivoEncontrado ? <FileCheck className="w-3.5 h-3.5" /> : <FileX className="w-3.5 h-3.5" />}
-              {scriptExecucao.resumo.arquivoEncontrado ? 'Arquivo CSV encontrado' : 'Nenhum arquivo CSV encontrado'}
-            </span>
+      <section className="bg-white rounded-3xl shadow-soft p-5 mb-4" aria-labelledby="titulo-importacao-script">
+        <div className="flex items-start gap-3 mb-4">
+          <div className="w-10 h-10 rounded-2xl bg-primary-50 flex items-center justify-center shrink-0">
+            <FileSpreadsheet className="w-5 h-5 text-primary-600" aria-hidden="true" />
           </div>
-        )}
-
-        {/* Rodando */}
-        {scriptExecucao?.status === 'running' && (
-          <div className="mt-3 bg-blue-50 rounded-2xl px-4 py-3 text-sm text-blue-700 flex items-start gap-2.5">
-            <span className="w-4 h-4 shrink-0 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin mt-0.5" />
-            <div className="flex-1">
-              <span>
-                Importação em andamento — iniciada às {formatarHora(scriptExecucao.iniciadoEm)}
-                {scriptExecucao.origem ? ` (${ORIGEM_LABELS[scriptExecucao.origem] ?? scriptExecucao.origem})` : ''}
-                {formatarDecorrido(scriptExecucao.iniciadoEm, agoraTick) && ` · há ${formatarDecorrido(scriptExecucao.iniciadoEm, agoraTick)}`}.
-                {' '}Verifique novamente em alguns instantes.
-              </span>
-              <button
-                onClick={verificarStatusScriptAgora}
-                className="block mt-1.5 text-xs font-semibold text-blue-700 underline underline-offset-2 hover:opacity-70 transition-opacity"
-              >
-                Verificar status agora
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Sucesso total */}
-        {cenarioScript?.cenario === 'sucesso-total' && (
-          <div className="mt-3 bg-green-50 rounded-2xl px-4 py-3 text-sm text-green-700 flex items-center gap-2.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-green-600" />
-            {cenarioScript.mensagem}
-          </div>
-        )}
-
-        {/* Nada para importar — estado neutro, não é erro */}
-        {cenarioScript?.cenario === 'nada-para-importar' && (
-          <div className="mt-3 bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm text-gray-500 flex items-center gap-2.5">
-            <Info className="w-4 h-4 shrink-0 text-gray-400" />
-            {cenarioScript.mensagem}
-          </div>
-        )}
-
-        {/* E-mail encontrado mas sem CSV anexado — aviso */}
-        {cenarioScript?.cenario === 'email-sem-anexo' && (
-          <div className="mt-3 bg-amber-50 rounded-2xl px-4 py-3 text-sm text-amber-700 flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-            {cenarioScript.mensagem}
-          </div>
-        )}
-
-        {/* Sucesso parcial — alguns arquivos falharam */}
-        {cenarioScript?.cenario === 'sucesso-parcial' && (
-          <div className="mt-3 bg-amber-50 rounded-2xl p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-                <span className="text-sm font-semibold text-amber-900">{cenarioScript.mensagem}</span>
-              </div>
-              <button
-                onClick={() => setScriptDetalhesAbertos(v => !v)}
-                className="text-xs text-amber-700 font-semibold shrink-0 flex items-center gap-0.5 underline underline-offset-2 hover:opacity-70 transition-opacity"
-              >
-                {scriptDetalhesAbertos ? 'Ocultar' : 'Ver detalhes'}
-                {scriptDetalhesAbertos ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-            {scriptDetalhesAbertos && (
-              <div className="mt-3 space-y-2">
-                {scriptExecucao?.resumo?.detalhes.filter(d => !d.enviado).map((d, i) => (
-                  <div key={i} className="bg-white rounded-xl p-3 text-xs border border-amber-100">
-                    <p className="font-semibold text-gray-800 truncate">{d.arquivo ?? d.assunto ?? 'Arquivo'}</p>
-                    {d.assunto && d.arquivo && <p className="text-gray-400 mt-0.5">{d.assunto}</p>}
-                    <p className="text-red-600 mt-1">
-                      {d.erro ?? 'Erro desconhecido'}
-                      {d.tentativas ? ` (após ${d.tentativas} tentativa(s))` : ''}
-                    </p>
-                  </div>
-                ))}
-              </div>
+          <div className="min-w-0 flex-1">
+            <h2 id="titulo-importacao-script" className="text-sm font-bold text-gray-900">Importação automática</h2>
+            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+              Busca no e-mail a fatura em CSV do {cartaoLabels[cartaoSelecionado]} e importa direto no app, via Google Sheets.
+            </p>
+            {ultimaImportacao && (
+              <p className="text-[11px] text-gray-400 mt-1 flex items-center gap-1">
+                <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                Última importação: {formatarDataRelativa(ultimaImportacao)}
+              </p>
             )}
           </div>
-        )}
+        </div>
 
-        {/* Erro na execução (Apps Script rodou e falhou) */}
-        {cenarioScript?.cenario === 'erro' && (
-          <div className="mt-3 bg-red-50 rounded-2xl px-4 py-3 text-sm text-red-700 flex items-center gap-2.5">
-            <XCircle className="w-4 h-4 shrink-0 text-red-500" />
-            {cenarioScript.mensagem}
-          </div>
-        )}
+        <button
+          onClick={dispararGoogleAppsScript}
+          disabled={scriptOcupado}
+          className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-full font-semibold hover:bg-primary-700 transition-all disabled:opacity-60 active:scale-[0.98]"
+        >
+          {scriptOcupado
+            ? <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
+            : <RotateCcw className="w-4 h-4" aria-hidden="true" />}
+          {disparandoScript
+            ? 'Acionando…'
+            : scriptRodando
+              ? 'Importando…'
+              : scriptComFalha
+                ? 'Tentar novamente'
+                : 'Importar agora'}
+        </button>
 
-        {/* Erro ao disparar (configuração, token ou rede) — antes de qualquer execução */}
-        {scriptErro && (
-          <div className="mt-3 bg-red-50 rounded-2xl px-4 py-3 text-sm text-red-700 flex items-center gap-2.5">
-            <XCircle className="w-4 h-4 shrink-0 text-red-500" />
-            {scriptErro}
-          </div>
-        )}
-      </div>
+        <div aria-live="polite">
+          {/* Rodando */}
+          {scriptRodando && (
+            <div className="mt-3 bg-blue-50 rounded-2xl p-4 flex items-start gap-3">
+              <span className="w-5 h-5 shrink-0 rounded-full border-2 border-current border-t-transparent text-blue-600 animate-spin mt-0.5" aria-hidden="true" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-blue-800">Importando faturas…</p>
+                <p className="text-xs text-blue-700 mt-0.5 leading-relaxed">
+                  Buscando o CSV no e-mail e enviando para o app. Pode sair desta tela — avisamos quando terminar.
+                </p>
+                <p className="text-[11px] text-blue-600 mt-2 flex flex-wrap items-center gap-x-1.5">
+                  <span>Iniciada às {formatarHora(scriptExecucao?.iniciadoEm)}</span>
+                  {formatarDecorrido(scriptExecucao?.iniciadoEm, agoraTick) && (
+                    <span>· há {formatarDecorrido(scriptExecucao?.iniciadoEm, agoraTick)}</span>
+                  )}
+                  {scriptExecucao?.origem && (
+                    <span>· por {ORIGEM_LABELS[scriptExecucao.origem] ?? scriptExecucao.origem}</span>
+                  )}
+                </p>
+                <button
+                  onClick={verificarStatusScriptAgora}
+                  className="mt-2 text-xs font-semibold text-blue-700 underline underline-offset-2 hover:opacity-70 transition-opacity"
+                >
+                  Verificar status agora
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Resultado da última execução */}
+          {!scriptRodando && resultadoScript && (() => {
+            const estilo = ESTILO_TOM[resultadoScript.tom]
+            const Icone = estilo.icone
+            const resumoScript = scriptExecucao?.resumo
+            const falhas = resumoScript?.detalhes.filter(d => !d.enviado) ?? []
+            const inicioMs = parseInstante(scriptExecucao?.iniciadoEm)
+            const fimMs = parseInstante(scriptExecucao?.finalizadoEm)
+            return (
+              <div className={`mt-3 rounded-2xl p-4 ${estilo.caixa}`}>
+                <div className="flex items-start gap-3">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${estilo.bolha}`}>
+                    <Icone className={`w-4 h-4 ${estilo.icone_cor}`} aria-hidden="true" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-semibold ${estilo.titulo}`}>{resultadoScript.titulo}</p>
+                    <p className={`text-xs mt-0.5 leading-relaxed break-words ${estilo.texto}`}>{resultadoScript.descricao}</p>
+                    {resultadoScript.cenario === 'email-sem-anexo' && (
+                      <p className={`text-xs mt-1 leading-relaxed ${estilo.texto}`}>
+                        Confira se o e-mail da fatura trouxe o arquivo anexado ou envie o CSV manualmente acima.
+                      </p>
+                    )}
+                    {resultadoScript.cenario === 'erro' && (
+                      <p className={`text-xs mt-1 leading-relaxed ${estilo.texto}`}>
+                        Tente novamente. Se persistir, verifique a URL e o token do Apps Script nas configurações.
+                      </p>
+                    )}
+                    {fimMs && (
+                      <p className="text-[11px] text-gray-400 mt-2">
+                        {resultadoScript.tom === 'erro' ? 'Encerrada' : 'Concluída'} {formatarDataRelativa(new Date(fimMs))}
+                        {inicioMs && fimMs >= inicioMs ? ` · levou ${formatarDuracao(inicioMs, fimMs)}` : ''}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {falhas.length > 0 && (
+                  <div className="mt-3 pl-11">
+                    <button
+                      onClick={() => setScriptDetalhesAbertos(v => !v)}
+                      aria-expanded={scriptDetalhesAbertos}
+                      className={`text-xs font-semibold flex items-center gap-0.5 underline underline-offset-2 hover:opacity-70 transition-opacity ${estilo.texto}`}
+                    >
+                      {scriptDetalhesAbertos ? 'Ocultar arquivos com erro' : `Ver ${falhas.length === 1 ? 'arquivo' : `${falhas.length} arquivos`} com erro`}
+                      {scriptDetalhesAbertos ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
+                    {scriptDetalhesAbertos && (
+                      <ul className="mt-2 space-y-2">
+                        {falhas.map((d, i) => (
+                          <li key={i} className="bg-white rounded-xl p-3 text-xs border border-amber-100">
+                            <p className="font-semibold text-gray-800 truncate">{d.arquivo ?? d.assunto ?? 'Arquivo'}</p>
+                            {d.assunto && d.arquivo && <p className="text-gray-400 mt-0.5 truncate">{d.assunto}</p>}
+                            <p className="text-red-600 mt-1 break-words">
+                              {d.erro ?? 'Erro desconhecido'}
+                              {d.tentativas ? ` (após ${d.tentativas} ${d.tentativas === 1 ? 'tentativa' : 'tentativas'})` : ''}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
+
+          {/* Erro ao disparar (configuração, token, rede) ou polling sem resposta */}
+          {scriptErro && (
+            <div className="mt-3 bg-red-50 rounded-2xl p-4 flex items-start gap-3">
+              <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                <XCircle className="w-4 h-4 text-red-500" aria-hidden="true" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-red-600">Não foi possível concluir</p>
+                <p className="text-xs text-red-500 mt-0.5 leading-relaxed break-words">{scriptErro}</p>
+                {scriptExecucao?.status === 'running' && (
+                  <button
+                    onClick={verificarStatusScriptAgora}
+                    className="mt-2 text-xs font-semibold text-red-600 underline underline-offset-2 hover:opacity-70 transition-opacity"
+                  >
+                    Verificar status agora
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Erro de importação com causa e ação */}
       {erro && (

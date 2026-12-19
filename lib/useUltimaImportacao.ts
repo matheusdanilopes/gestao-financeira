@@ -7,7 +7,11 @@ function parseTimestamp(ts: string): Date {
   return new Date(temFuso ? ts : `${ts}Z`)
 }
 
-export function useUltimaImportacao() {
+/**
+ * @param recarregarEm muda de valor quando a data deve ser buscada de novo
+ *   (ex.: instante em que uma importação terminou).
+ */
+export function useUltimaImportacao(recarregarEm?: string | number | null) {
   const [ultimaImportacao, setUltimaImportacao] = useState<Date | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -23,7 +27,7 @@ export function useUltimaImportacao() {
       .catch(() => {})
       .finally(() => { if (!cancelado) setLoading(false) })
     return () => { cancelado = true }
-  }, [])
+  }, [recarregarEm])
 
   return { ultimaImportacao, loading }
 }
