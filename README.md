@@ -46,6 +46,10 @@ Quando a reserva também falha, a mensagem de erro diz o motivo (chave ausente o
 
 O chat continua consultando os dados com as ferramentas também pelo Groq; áudio vai para o Whisper do Groq. A resposta gravada registra em `meta.modelo` qual provedor respondeu (ex.: `groq:llama-3.3-70b-versatile`).
 
+## API: registrar uma compra
+
+`POST /api/compras` registra uma compra por chamada, com `Authorization: Bearer <COMPRAS_API_KEY>` (na falta dela, vale a `NUBANK_IMPORT_API_KEY`). Requer `SUPABASE_SERVICE_ROLE_KEY`. Campos, exemplos e respostas em [`docs/api-compras.pdf`](docs/api-compras.pdf), gerado a partir de `docs/api-compras.html`.
+
 ## Assessor financeiro no Telegram
 
 O mesmo agente de IA do chat do app responde pelo Telegram, por texto ou áudio, com os dados do usuário que conectou o Telegram. Perguntas na primeira pessoa ("quanto **eu** gastei?") usam os dados desse usuário; "nós", "a gente" ou perguntas sem pessoa usam o casal todo. Lançamentos (pagar conta, nova despesa etc.) só são gravados depois de tocar em **✅ Confirmar**. Vários lançamentos numa mensagem só ("paguei luz 150, água 80 e internet 100", "coloca arroz, feijão e café na lista") viram um lote, confirmado de uma vez — no app e no Telegram.

@@ -1,0 +1,140 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>API de Compras – Documentação</title>
+<style>
+@page{size:A4;margin:18mm 17mm 20mm}
+*{box-sizing:border-box}
+body{font:10.5pt/1.5 "Liberation Sans",Arial,sans-serif;color:#1d2733;margin:0}
+h1{font-size:23pt;line-height:1.2;margin:0 0 4pt}
+h2{font-size:14.5pt;margin:20pt 0 6pt;padding-bottom:3pt;border-bottom:1px solid #cfd8e0;break-after:avoid}
+h3{font-size:11pt;margin:12pt 0 4pt;break-after:avoid}
+p{margin:0 0 7pt} ul{margin:0 0 7pt;padding-left:16pt} li{margin-bottom:3pt}
+.sub{color:#566575;margin-bottom:12pt}
+code,pre{font-family:"Liberation Mono",monospace}
+code{font-size:9.3pt;background:#eef2f5;padding:0 3pt;border-radius:2pt}
+pre{font-size:8.8pt;line-height:1.45;background:#f4f6f8;border:1px solid #dbe2e8;border-radius:4pt;padding:8pt 10pt;margin:0 0 8pt;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
+table{border-collapse:collapse;width:calc(100% - 1pt);margin:0 0 9pt;font-size:9.6pt}
+th{text-align:left;background:#eef2f5} th,td{border:1px solid #cfd8e0;padding:4.5pt 6pt;vertical-align:top}
+tr{break-inside:avoid} thead{display:table-header-group}
+td:first-child code{white-space:nowrap}
+.end{font:bold 12pt "Liberation Mono",monospace;background:#12324a;color:#fff;border-radius:4pt;padding:8pt 11pt;margin-bottom:10pt}
+</style></head><body>
+<h1>API de Compras</h1>
+<p class="sub">Registro individual de compras no app de gestão financeira · Versão 1.0 · 22/12/2026</p>
+<div class="end">POST /api/compras</div>
+<p>Cada chamada registra <b>uma</b> compra de cartão. Ela aparece na tela de Compras, na fatura calculada pela data. Quando o extrato for importado depois, a compra registrada aqui é reconhecida se cartão, data, valor e descrição coincidirem.</p>
+
+<h2>1. Configuração</h2>
+<p>Variáveis de ambiente no servidor (Vercel). Depois de alterá-las, faça um novo deploy.</p>
+<table><thead><tr><th>Variável</th><th>Uso</th></tr></thead><tbody>
+<tr><td><code>COMPRAS_API_KEY</code></td><td>Chave desta API. Sem ela, vale a <code>NUBANK_IMPORT_API_KEY</code>, se existir.</td></tr>
+<tr><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Necessária para gravar com API key quando o banco só aceita usuários autenticados (RLS).</td></tr>
+<tr><td><code>GEMINI_API_KEY</code></td><td>Opcional. Categoriza por IA as compras que o histórico e as regras não resolverem.</td></tr>
+</tbody></table>
+
+<h2>2. Autenticação</h2>
+<p>Envie a chave no header. Não a coloque em páginas web nem na URL.</p>
+<pre>Authorization: Bearer SUA_API_KEY
+Content-Type: application/json</pre>
+<p>Sem o header <code>Authorization</code>, a API aceita a sessão de quem está logado no app.</p>
+
+<h2>3. Campos da requisição</h2>
+<table><thead><tr><th>Campo</th><th>Obrigatório</th><th>Descrição</th></tr></thead><tbody>
+<tr><td><code>descricao</code></td><td>Sim</td><td>Nome do estabelecimento, até 200 caracteres. Use o nome como aparece no extrato.</td></tr>
+<tr><td><code>valor</code></td><td>Sim</td><td>Maior que zero, até 2 casas decimais: <code>45.90</code>, <code>"45,90"</code> ou <code>"R$ 1.234,56"</code>. Em compra parcelada, é o valor da parcela.</td></tr>
+<tr><td><code>data</code></td><td>Não</td><td><code>AAAA-MM-DD</code> ou <code>DD/MM/AAAA</code>. Não pode ser futura. Padrão: hoje, no horário de Brasília.</td></tr>
+<tr><td><code>cartao</code></td><td>Não</td><td><code>nubank</code> (padrão), <code>cartao1</code> ou <code>cartao2</code>.</td></tr>
+<tr><td><code>responsavel</code></td><td>Não</td><td><code>Matheus</code>, <code>Jeniffer</code> ou <code>Conjunto</code>. Sem ele: herda da parcela anterior; senão, Jeniffer se o nome estiver na descrição; senão, Matheus.</td></tr>
+<tr><td><code>categoria</code></td><td>Não</td><td>Uma das categorias cadastradas no app; maiúsculas e acentos são indiferentes. Sem ela, a compra é categorizada logo após a resposta.</td></tr>
+<tr><td><code>parcela_atual</code><br><code>total_parcelas</code></td><td>Não</td><td>Sempre juntos. Total de 2 a 99. <code>- Parcela 1/10</code> é acrescentado à descrição, como no extrato.</td></tr>
+<tr><td><code>ocorrencia</code></td><td>Não</td><td>De 1 (padrão) a 20. Diferencia compras iguais no mesmo dia (seção 6).</td></tr>
+</tbody></table>
+<p>Campos fora desta lista são recusados, para que um erro de digitação não passe despercebido.</p>
+
+<h2>4. Exemplos</h2>
+<h3>Compra à vista</h3>
+<pre>curl -X POST https://SEU-DOMINIO/api/compras \
+  -H "Authorization: Bearer SUA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "descricao": "Padaria Central",
+    "valor": 27.90,
+    "data": "2026-12-20",
+    "responsavel": "Matheus",
+    "categoria": "Alimentação"
+  }'</pre>
+<h3>Resposta: 201 Created</h3>
+<pre>{
+  "success": true,
+  "situacao": "registrada",
+  "compra": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "descricao": "Padaria Central",
+    "valor": 27.9,
+    "data": "2026-12-20",
+    "cartao": "nubank",
+    "responsavel": "Matheus",
+    "categoria": "Alimentação",
+    "fatura": "2027-01",
+    "parcela_atual": null,
+    "total_parcelas": null
+  }
+}</pre>
+<h3>Compra parcelada</h3>
+<pre>{
+  "descricao": "Loja Azul",
+  "valor": "150,00",
+  "data": "2026-12-02",
+  "cartao": "cartao1",
+  "parcela_atual": 1,
+  "total_parcelas": 10
+}</pre>
+<p>Registra somente a parcela 1, com a descrição <code>Loja Azul - Parcela 1/10</code>. As demais não são criadas.</p>
+<h3>JavaScript</h3>
+<pre>const resposta = await fetch('https://SEU-DOMINIO/api/compras', {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.COMPRAS_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ descricao: 'Uber Trip', valor: 18.4 }),
+})
+const dados = await resposta.json()
+if (!resposta.ok) throw new Error(dados.error)</pre>
+
+<h2>5. Respostas</h2>
+<table><thead><tr><th>HTTP</th><th>Significado</th><th>O que fazer</th></tr></thead><tbody>
+<tr><td>201</td><td><code>registrada</code>: compra gravada.</td><td>Nada.</td></tr>
+<tr><td>200</td><td><code>ja_registrada</code>: a compra já existia. Nada foi alterado; a resposta traz a existente.</td><td>Se for outra compra igual, use <code>ocorrencia</code>.</td></tr>
+<tr><td>400</td><td>JSON ou campos inválidos.</td><td>Corrija conforme <code>detalhes</code>.</td></tr>
+<tr><td>401</td><td>Chave ausente ou inválida.</td><td>Confira o header e a variável no servidor.</td></tr>
+<tr><td>409</td><td>Falta registrar uma ocorrência anterior.</td><td>Registre as ocorrências em ordem.</td></tr>
+<tr><td>500</td><td>Erro interno.</td><td>Tente de novo; repetir a mesma chamada não duplica.</td></tr>
+</tbody></table>
+<h3>Exemplo de erro 400</h3>
+<pre>{
+  "error": "Dados inválidos",
+  "detalhes": [
+    { "campo": "descricao", "mensagem": "Obrigatória: texto não vazio." },
+    { "campo": "valor", "mensagem": "Obrigatório: maior que zero, com até 2 casas decimais (ex.: 45.90 ou \"45,90\")." }
+  ]
+}</pre>
+
+<h2>6. Compras repetidas</h2>
+<p>É considerada a mesma compra quando coincidem cartão, data, valor (diferença de até R$ 0,05) e descrição (igual ou quase igual). Assim, reenviar após uma falha de rede é seguro. O mesmo valor em outro dia é uma compra nova.</p>
+<p>Para dois cafés iguais no mesmo dia, envie o segundo com <code>ocorrencia</code>:</p>
+<pre>{ "descricao": "Padaria Central", "valor": 27.90, "data": "2026-12-20", "ocorrencia": 2 }</pre>
+
+<h2>7. O que acontece depois</h2>
+<ul>
+<li><b>Fatura:</b> segue o vencimento e o fechamento configurados no app. Uma importação que informe a fatura pode corrigi-la.</li>
+<li><b>Categoria:</b> se não foi enviada, vem vazia na resposta e é preenchida em segundo plano por histórico, regras ou IA.</li>
+<li><b>Avisos:</b> cada compra nova gera notificação push e no Telegram, para quem os ativou, e entra no histórico de atividades.</li>
+</ul>
+
+<h2>8. Limitações</h2>
+<ul>
+<li>Só registra. Consultar, editar e excluir continuam no app.</li>
+<li>Não aceita estornos nem valores negativos.</li>
+<li>Se a descrição for muito diferente da do extrato (ex.: “Almoço” e “Rest Sabor LTDA”), a importação não reconhece a compra e ela fica duplicada.</li>
+<li>A comparação “previsão × importado” só é feita quando a fatura ainda está vazia. Uma compra registrada antes da primeira importação daquela fatura impede essa comparação.</li>
+</ul>
+</body></html>
