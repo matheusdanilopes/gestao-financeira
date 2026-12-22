@@ -65,6 +65,8 @@ test('grava a compra com fatura, responsável e categoria', async () => {
   const r = await registrarCompra(cliente, compra({ responsavel: 'Conjunto', categoria: 'alimentacao' }))
   assert.equal(r.situacao, 'registrada')
   const [l] = tabelas.transacoes_nubank
+  assert.equal(l.data, '2026-12-20')
+  assert.ok('compra' in r && r.compra.data_compra === '2026-12-20')
   assert.equal(l.projeto_fatura, '2027-01-01')
   assert.equal(l.responsavel, 'Conjunto')
   assert.equal(l.categoria, 'Alimentação')
@@ -115,7 +117,7 @@ test('categoria não cadastrada é recusada sem gravar', async () => {
 
 test('compra já importada não é alterada', async () => {
   const importada = {
-    id: 'a', hash_linha: 'x', descricao: 'Padaria Central Ltda', valor: 12.5, data_compra: '2026-12-20',
+    id: 'a', hash_linha: 'x', descricao: 'Padaria Central Ltda', valor: 12.5, data: '2026-12-20',
     cartao: 'nubank', projeto_fatura: '2026-12-01', is_estorno: false, status: 'PENDENTE',
   }
   const { cliente, tabelas } = banco([{ ...importada }])
@@ -125,7 +127,7 @@ test('compra já importada não é alterada', async () => {
 
 test('parcela herda o responsável da anterior, salvo se informado', async () => {
   const anterior = {
-    id: 'a', hash_linha: 'x', descricao: 'Loja Azul - Parcela 1/3', valor: 50, data_compra: '2026-11-20', cartao: 'nubank',
+    id: 'a', hash_linha: 'x', descricao: 'Loja Azul - Parcela 1/3', valor: 50, data: '2026-11-20', cartao: 'nubank',
     projeto_fatura: '2026-12-01', is_estorno: false, parcela_atual: 1, total_parcelas: 3, responsavel: 'Jeniffer',
   }
   const p2 = { descricao: 'Loja Azul', valor: 50, parcela_atual: 2, total_parcelas: 3 }
