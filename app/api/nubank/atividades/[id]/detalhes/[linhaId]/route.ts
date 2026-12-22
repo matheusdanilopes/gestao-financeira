@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
 import { inserirRegistro } from '@/lib/conciliacao'
 import { gerarHashLinha } from '@/lib/csvparser'
+import { patchDesfazerConciliacao, patchReaplicarConciliacao, type EstadoAnteriorConciliacao } from '@/lib/importValidacao'
 import { criarSupabaseServer } from '@/lib/supabaseServer'
 
 type Decisao =
@@ -14,15 +15,6 @@ type AcaoPedida = 'reverter' | 'reaplicar'
 interface EstadoAnteriorEstorno {
   original_id: string
   status_anterior: string | null
-}
-
-interface EstadoAnteriorConciliacao {
-  status: string
-  valor: number
-  valor_final: number | null
-  /** Só presentes quando a conciliação também corrigiu a fatura da compra (virada de ciclo) — ver lib/conciliacao.ts */
-  data_compra?: string
-  projeto_fatura?: string
 }
 
 interface LinhaValidacaoRow {
@@ -200,16 +192,9 @@ export async function PATCH(
       if (!linha.transacao_id || !estadoAnterior) {
         return NextResponse.json({ error: 'Não há estado anterior registrado para desfazer esta conciliação.' }, { status: 409 })
       }
-      const restauracao: Record<string, unknown> = { status: estadoAnterior.status, valor_final: estadoAnterior.valor_final }
-      // A conciliação também sobrescreve `valor` (ver lib/conciliacao.ts) — volta o anterior.
-      if (estadoAnterior.valor != null) restauracao.valor = estadoAnterior.valor
-      if (estadoAnterior.data_compra && estadoAnterior.projeto_fatura) {
-        restauracao.data_compra = estadoAnterior.data_compra
-        restauracao.projeto_fatura = estadoAnterior.projeto_fatura
-      }
       const { data: restaurado, error } = await supabase
         .from('transacoes_nubank')
-        .update(restauracao)
+        .update(patchDesfazerConciliacao(estadoAnterior))
         .eq('id', linha.transacao_id)
         .eq('status', 'CONCILIADO')
         .select('id')
@@ -228,15 +213,7 @@ export async function PATCH(
       if (!linha.transacao_id) {
         return NextResponse.json({ error: 'Nenhuma transação associada a esta linha.' }, { status: 409 })
       }
-      const dadosLinha = linha.dados_linha as { valor?: number; data_compra?: string; projeto_fatura?: string }
-      const valorConciliado = dadosLinha.valor ?? linha.valor ?? 0
-      const reaplicacao: Record<string, unknown> = { status: 'CONCILIADO', valor: valorConciliado, valor_final: valorConciliado }
-      // Só reaplica data_compra/projeto_fatura se a conciliação original também tiver
-      // corrigido a fatura (estado_anterior guardou os valores prévios nesse caso).
-      if (estadoAnterior?.data_compra && dadosLinha.data_compra && dadosLinha.projeto_fatura) {
-        reaplicacao.data_compra = dadosLinha.data_compra
-        reaplicacao.projeto_fatura = dadosLinha.projeto_fatura
-      }
+      const reaplicacao = patchReaplicarConciliacao(linha.dados_linha, linha.valor, estadoAnterior)
       const { data: reconciliado, error } = await supabase
         .from('transacoes_nubank')
         .update(reaplicacao)

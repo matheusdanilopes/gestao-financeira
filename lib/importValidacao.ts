@@ -107,3 +107,42 @@ export function linhaDeEstorno(estorno: TransacaoNubank, resultado: ResultadoEst
     registro_conflitante: resultado.registroConflitante ? { ...resultado.registroConflitante } : null,
   }
 }
+
+export interface EstadoAnteriorConciliacao {
+  status: string
+  valor: number
+  valor_final: number | null
+  /** Só presentes quando a conciliação também corrigiu a fatura da compra (virada de ciclo) — ver lib/conciliacao.ts */
+  data_compra?: string
+  projeto_fatura?: string
+}
+
+// Patches de transacoes_nubank para desfazer/reaplicar uma conciliação. Os snapshots
+// guardam a data como data_compra, mas a coluna dessa tabela no banco se chama `data`.
+
+export function patchDesfazerConciliacao(anterior: EstadoAnteriorConciliacao): Record<string, unknown> {
+  const patch: Record<string, unknown> = { status: anterior.status, valor_final: anterior.valor_final }
+  // A conciliação também sobrescreve `valor` (ver lib/conciliacao.ts) — volta o anterior.
+  if (anterior.valor != null) patch.valor = anterior.valor
+  if (anterior.data_compra && anterior.projeto_fatura) {
+    patch.data = anterior.data_compra
+    patch.projeto_fatura = anterior.projeto_fatura
+  }
+  return patch
+}
+
+export function patchReaplicarConciliacao(
+  dadosLinha: { valor?: number; data_compra?: string; projeto_fatura?: string },
+  valorLinha: number | null,
+  anterior: EstadoAnteriorConciliacao | null
+): Record<string, unknown> {
+  const valor = dadosLinha.valor ?? valorLinha ?? 0
+  const patch: Record<string, unknown> = { status: 'CONCILIADO', valor, valor_final: valor }
+  // Só reaplica data/fatura se a conciliação original também tiver corrigido a fatura
+  // (estado_anterior guardou os valores prévios nesse caso).
+  if (anterior?.data_compra && dadosLinha.data_compra && dadosLinha.projeto_fatura) {
+    patch.data = dadosLinha.data_compra
+    patch.projeto_fatura = dadosLinha.projeto_fatura
+  }
+  return patch
+}

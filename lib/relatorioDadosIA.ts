@@ -14,7 +14,8 @@
  *    pelo usuário — sem e-mail, sem login, sem número de cartão.
  */
 import { endOfMonth, format, startOfMonth, subMonths } from 'date-fns'
-import { supabase } from './supabaseClient'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { supabase as supabaseNavegador } from './supabaseClient'
 import { buscarPaginado } from './supabasePaginado'
 import { ehDespesaReal, ehLinhaDeReceita, removerPrefixoCartao } from './tipoCartao'
 import { formatarData, formatarMes } from './relatoriosFormat'
@@ -80,7 +81,6 @@ type PlanejamentoRow = {
 
 type TransacaoRow = {
   data: string | null
-  data_compra: string | null
   descricao: string
   categoria: string | null
   responsavel: string | null
@@ -125,6 +125,7 @@ export async function buscarDadosIA(
   conjuntos: ConjuntoDados[],
   nivel: NivelDetalhe,
   hoje: Date = new Date(),
+  supabase: SupabaseClient = supabaseNavegador,
 ): Promise<RelatorioDadosIA> {
   const erros: string[] = []
   const meses = Array.from({ length: janela }, (_, i) => startOfMonth(subMonths(hoje, janela - 1 - i)))
@@ -150,7 +151,7 @@ export async function buscarDadosIA(
       ? buscarPaginado<TransacaoRow>((de, ate) =>
           supabase
             .from('transacoes_nubank')
-            .select('data, data_compra, descricao, categoria, responsavel, cartao, valor, projeto_fatura')
+            .select('data, descricao, categoria, responsavel, cartao, valor, projeto_fatura')
             .in('projeto_fatura', mesesStr)
             .neq('status', 'ESTORNO')
             .neq('status', 'ESTORNADO')
@@ -296,7 +297,7 @@ export async function buscarDadosIA(
             colunas: ['Fatura', 'Data da compra', 'Descrição', 'Categoria', 'Responsável', 'Cartão', 'Valor'],
             linhas: transacoes.map(t => [
               rotuloMes(t.projeto_fatura),
-              formatarData((t.data_compra ?? t.data ?? '').toString()),
+              formatarData(t.data ?? ''),
               t.descricao ?? '',
               t.categoria ?? 'Sem categoria',
               t.responsavel ?? '',
