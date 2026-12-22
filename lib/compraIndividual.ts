@@ -26,8 +26,9 @@ const TOLERANCIA_VALOR = 0.05
 const VALOR_MAXIMO = 9_999_999.99
 const DESCRICAO_MAXIMA = 200
 const OCORRENCIA_MAXIMA = 20
+// No banco a coluna se chama `data`; o app a trata como data_compra.
 const COLUNAS_COMPRA =
-  'id, descricao, valor, data_compra, cartao, responsavel, categoria, projeto_fatura, parcela_atual, total_parcelas'
+  'id, descricao, valor, data_compra:data, cartao, responsavel, categoria, projeto_fatura, parcela_atual, total_parcelas'
 
 export interface CompraEntrada {
   descricao: string
@@ -214,7 +215,7 @@ export async function registrarCompra(supabase: SupabaseClient, compra: CompraEn
     .from('transacoes_nubank')
     .select(COLUNAS_COMPRA)
     .eq('cartao', compra.cartao)
-    .eq('data_compra', compra.data)
+    .eq('data', compra.data)
     .eq('is_estorno', false)
   if (erroDia) throw new Error('Erro ao verificar duplicatas: ' + erroDia.message)
   const iguais = ((doDia ?? []) as CompraGravada[]).filter(r =>

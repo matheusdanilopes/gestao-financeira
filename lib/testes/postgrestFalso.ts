@@ -1,6 +1,9 @@
 /**
  * PostgREST mínimo em memória, no formato de `fetch`: permite testar com o cliente
  * real do supabase-js, inclusive o índice único de hash_linha. Não toca a rede.
+ *
+ * Como no banco de produção, a data em transacoes_nubank fica na coluna `data`:
+ * usar `data_compra` nessa tabela falha, igual ao PostgREST de verdade.
  */
 import { createClient } from '@supabase/supabase-js'
 
@@ -27,10 +30,14 @@ export function criarPostgrestFalso(tabelas: Record<string, Linha[]> = {}) {
     const linhas = (tabelas[tabela] ??= [])
     const metodo = init?.method ?? 'GET'
     const headers = new Headers(init?.headers)
+    const semColuna = (coluna: string) => tabela === 'transacoes_nubank' && coluna === 'data_compra'
 
     if (metodo === 'POST') {
       const corpo = JSON.parse(String(init?.body))
       const ignorar = headers.get('prefer')?.includes('ignore-duplicates')
+      if ((Array.isArray(corpo) ? corpo : [corpo]).some((l: Linha) => Object.keys(l).some(semColuna))) {
+        return responder(400, { code: 'PGRST204', message: "Could not find the 'data_compra' column of 'transacoes_nubank' in the schema cache" })
+      }
       const novas: Linha[] = []
       for (const l of (Array.isArray(corpo) ? corpo : [corpo]) as Linha[]) {
         if (l.hash_linha && linhas.some(x => x.hash_linha === l.hash_linha)) {
@@ -44,6 +51,15 @@ export function criarPostgrestFalso(tabelas: Record<string, Linha[]> = {}) {
       return responder(201, headers.get('accept')?.includes('pgrst.object') ? novas[0] : novas)
     }
 
+    // "apelido:coluna" → [apelido, coluna]
+    const colunas = (url.searchParams.get('select') ?? '*').split(',').map(c => {
+      const [a, b] = c.trim().split(':')
+      return [a, b ?? a]
+    })
+    if (colunas.some(([, c]) => semColuna(c)) || [...url.searchParams.keys()].some(semColuna)) {
+      return responder(400, { code: '42703', message: `column ${tabela}.data_compra does not exist` })
+    }
+
     let sel = linhas
     for (const [coluna, filtro] of url.searchParams) {
       if (['select', 'order', 'limit', 'offset', 'or'].includes(coluna)) continue
@@ -54,7 +70,10 @@ export function criarPostgrestFalso(tabelas: Record<string, Linha[]> = {}) {
       sel = sel.filter(l => testar(l[coluna], resto.join('.')) !== nega)
     }
     if (metodo === 'PATCH') for (const l of sel) Object.assign(l, JSON.parse(String(init?.body)))
-    return responder(200, headers.get('accept')?.includes('pgrst.object') ? sel[0] ?? null : sel)
+    const saida = colunas.some(([, c]) => c === '*')
+      ? sel
+      : sel.map(l => Object.fromEntries(colunas.map(([apelido, c]) => [apelido, l[c] ?? null])))
+    return responder(200, headers.get('accept')?.includes('pgrst.object') ? saida[0] ?? null : saida)
   }
 
   const cliente = createClient('http://banco.teste', 'chave', {
