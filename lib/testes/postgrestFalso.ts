@@ -20,6 +20,10 @@ const OPERADORES: Record<string, (a: unknown, b: string) => boolean> = {
   is: (a, b) => String(a ?? null) === b,
 }
 
+const COLUNA_INEXISTENTE = {
+  code: 'PGRST204', message: "Could not find the 'data_compra' column of 'transacoes_nubank' in the schema cache",
+}
+
 export function criarPostgrestFalso(tabelas: Record<string, Linha[]> = {}) {
   let seq = 0
   const responder = (status: number, corpo: unknown) =>
@@ -37,7 +41,7 @@ export function criarPostgrestFalso(tabelas: Record<string, Linha[]> = {}) {
       const corpo = JSON.parse(String(init?.body))
       const ignorar = headers.get('prefer')?.includes('ignore-duplicates')
       if ((Array.isArray(corpo) ? corpo : [corpo]).some((l: Linha) => Object.keys(l).some(semColuna))) {
-        return responder(400, { code: 'PGRST204', message: "Could not find the 'data_compra' column of 'transacoes_nubank' in the schema cache" })
+        return responder(400, COLUNA_INEXISTENTE)
       }
       const novas: Linha[] = []
       for (const l of (Array.isArray(corpo) ? corpo : [corpo]) as Linha[]) {
@@ -70,7 +74,11 @@ export function criarPostgrestFalso(tabelas: Record<string, Linha[]> = {}) {
       if (!testar) return responder(400, { message: `operador não suportado: ${op}` })
       sel = sel.filter(l => testar(l[coluna], resto.join('.')) !== nega)
     }
-    if (metodo === 'PATCH') for (const l of sel) Object.assign(l, JSON.parse(String(init?.body)))
+    if (metodo === 'PATCH') {
+      const patch = JSON.parse(String(init?.body)) as Linha
+      if (Object.keys(patch).some(semColuna)) return responder(400, COLUNA_INEXISTENTE)
+      for (const l of sel) Object.assign(l, patch)
+    }
     const saida = colunas.some(([, c]) => c === '*')
       ? sel
       : sel.map(l => Object.fromEntries(colunas.map(([apelido, c]) => [apelido, l[c] ?? null])))

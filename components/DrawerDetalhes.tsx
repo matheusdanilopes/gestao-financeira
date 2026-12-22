@@ -12,6 +12,8 @@ type DrawerItem = {
   item?: string | null
   cartao?: string | null
   responsavel?: string | null
+  /** Data da compra: transacoes_nubank a guarda em `data`. */
+  data?: string | null
   data_compra?: string | null
   mes_referencia?: string | null
   valor?: number | null
@@ -44,8 +46,12 @@ function labelValor(campo: CampoFiltro, valor: string, cartaoLabels: Record<stri
   return valor || '—'
 }
 
+function dataCompra(item: DrawerItem): string {
+  return (item.data_compra || item.data || '').slice(0, 10)
+}
+
 function dataOrdenacao(item: DrawerItem): string {
-  return item.data_compra || item.mes_referencia || ''
+  return dataCompra(item) || item.mes_referencia || ''
 }
 
 interface Props {
@@ -300,8 +306,8 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {item.responsavel && `${item.responsavel}`}
-                      {item.data_compra && (
-                        <> · {new Date(item.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')}</>
+                      {dataCompra(item) && (
+                        <> · {new Date(dataCompra(item) + 'T12:00:00').toLocaleDateString('pt-BR')}</>
                       )}
                     </p>
                     <p className="text-sm font-semibold text-green-600 dark:text-green-400 mt-1 num">
