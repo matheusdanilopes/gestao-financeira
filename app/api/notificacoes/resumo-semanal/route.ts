@@ -5,8 +5,9 @@ import { criarSupabaseServer } from '@/lib/supabaseServer'
 import { criarSupabaseAdmin } from '@/lib/supabaseAdmin'
 import { responsavelDoEmail } from '@/lib/ai/agent/interlocutor'
 import { agoraBrasil } from '@/lib/ai/tempo'
-import { subDays, startOfDay, format } from 'date-fns'
+import { startOfDay } from 'date-fns'
 import { formatBRL } from '@/lib/format'
+import { buscarSemanas, type TransacaoResumo as Transacao } from '@/lib/resumoSemanal'
 import { notificarTelegram } from '@/lib/telegram/notificacoes'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -18,12 +19,6 @@ const VAPID_EMAIL   = process.env.VAPID_EMAIL ?? 'mailto:admin@gestaofinanceira.
 
 if (VAPID_PUBLIC && VAPID_PRIVATE) {
   webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC, VAPID_PRIVATE)
-}
-
-interface Transacao {
-  valor: number
-  responsavel: string
-  categoria: string
 }
 
 interface PushSubscriptionRow {
@@ -74,35 +69,24 @@ async function executar(req: NextRequest) {
   // O cron não tem sessão: sem a service role, a RLS esconde as transações.
   const supabase: SupabaseClient = criarSupabaseAdmin() ?? criarSupabaseServer(req)
 
-  const hoje            = startOfDay(agoraBrasil())
-  const seteDiasAtras   = subDays(hoje, 7)
-  const quatorzeAtras   = subDays(hoje, 14)
-  const hojeStr         = format(hoje, 'yyyy-MM-dd')
-  const seteDiasStr     = format(seteDiasAtras, 'yyyy-MM-dd')
-  const quatorzeStr     = format(quatorzeAtras, 'yyyy-MM-dd')
+  let transacoes: Transacao[]
+  let transacoesAnterior: Transacao[]
+  try {
+    const semanas = await buscarSemanas(supabase, startOfDay(agoraBrasil()))
+    transacoes = semanas.atual
+    transacoesAnterior = semanas.anterior
+  } catch (e) {
+    console.error('[resumo-semanal]', e)
+    return NextResponse.json({ error: 'Erro ao buscar as compras da semana' }, { status: 500 })
+  }
 
-  const [{ data: transacoes }, { data: transacoesAnterior }] = await Promise.all([
-    supabase
-      .from('transacoes_nubank')
-      .select('valor, responsavel, categoria')
-      .gte('data_compra', seteDiasStr)
-      .lt('data_compra', hojeStr)
-      .not('status', 'in', '("ESTORNO","ESTORNADO")'),
-    supabase
-      .from('transacoes_nubank')
-      .select('valor, responsavel')
-      .gte('data_compra', quatorzeStr)
-      .lt('data_compra', seteDiasStr)
-      .not('status', 'in', '("ESTORNO","ESTORNADO")'),
-  ])
-
-  if (!transacoes?.length) {
+  if (!transacoes.length) {
     return NextResponse.json({ ok: true, enviados: 0, telegram: 0 })
   }
 
   // Group current week by responsavel
   const porResponsavel = new Map<string, Transacao[]>()
-  for (const t of transacoes as Transacao[]) {
+  for (const t of transacoes) {
     const lista = porResponsavel.get(t.responsavel) ?? []
     lista.push(t)
     porResponsavel.set(t.responsavel, lista)
@@ -110,13 +94,13 @@ async function executar(req: NextRequest) {
 
   // Group previous week totals by responsavel
   const totalAnteriorPorResponsavel = new Map<string, number>()
-  for (const t of (transacoesAnterior ?? []) as { valor: number; responsavel: string }[]) {
+  for (const t of transacoesAnterior) {
     totalAnteriorPorResponsavel.set(t.responsavel, (totalAnteriorPorResponsavel.get(t.responsavel) ?? 0) + Number(t.valor))
   }
 
   const [enviados, telegram] = await Promise.all([
     enviarPush(supabase, porResponsavel, totalAnteriorPorResponsavel),
-    enviarTelegram(transacoes as Transacao[], porResponsavel, totalAnteriorPorResponsavel),
+    enviarTelegram(transacoes, porResponsavel, totalAnteriorPorResponsavel),
   ])
 
   return NextResponse.json({ ok: true, enviados, telegram })

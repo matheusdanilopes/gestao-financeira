@@ -304,15 +304,32 @@ async function construirContextoEstornos(
 
     candidatosPorCartao.set(cartao, rows)
 
-    const { data: existentes, error: erroExistentes } = await supabase
+    const respostaExistentes = await supabase
       .from('transacoes_nubank')
       .select('id, descricao, valor, data_compra, conciliacao_ref')
       .eq('cartao', cartao)
       .eq('is_estorno', true)
       .gte('data_compra', dataInicio)
       .lte('data_compra', dataFim)
+    let existentes = respostaExistentes.data as EstornoExistente[] | null
+    let erroExistentes = respostaExistentes.error
+
+    // Em produção a coluna se chama 'data': sem isto, estornos gravados com outra
+    // descrição não são reconhecidos e a reimportação os duplica.
+    if (erroExistentes?.message?.includes('data_compra')) {
+      const legado = await supabase
+        .from('transacoes_nubank')
+        .select('id, descricao, valor, data, conciliacao_ref')
+        .eq('cartao', cartao)
+        .eq('is_estorno', true)
+        .gte('data', dataInicio)
+        .lte('data', dataFim)
+      existentes = legado.data?.map(r => ({ ...r, data_compra: r.data })) ?? null
+      erroExistentes = legado.error
+    }
+
     if (erroExistentes) console.error('[conciliacao] falha ao carregar estornos existentes:', erroExistentes.message)
-    estornosPorCartao.set(cartao, (existentes ?? []) as EstornoExistente[])
+    estornosPorCartao.set(cartao, existentes ?? [])
   }
 
   return { hashIndex, candidatosPorCartao, estornosPorCartao, estornosReivindicados }
