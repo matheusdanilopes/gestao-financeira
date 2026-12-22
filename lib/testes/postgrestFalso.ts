@@ -14,6 +14,7 @@ const OPERADORES: Record<string, (a: unknown, b: string) => boolean> = {
   neq: (a, b) => String(a) !== b,
   gt: (a, b) => a != null && Number(a) > Number(b),
   gte: (a, b) => String(a) >= b,
+  lt: (a, b) => a != null && String(a) < b,
   lte: (a, b) => String(a) <= b,
   in: (a, b) => b.slice(1, -1).split(',').map(v => v.replace(/^"|"$/g, '')).includes(String(a)),
   is: (a, b) => String(a ?? null) === b,
