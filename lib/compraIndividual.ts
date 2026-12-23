@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { extrairParcela, processarTransacoesJSON, TransacaoNubank } from '@/lib/csvparser'
 import { normalizarTexto, parseCategoriasConfig } from '@/lib/categorias'
-import { aplicarResponsavelDeParcelaAnterior, inserirRegistro } from '@/lib/conciliacao'
+import { aplicarResponsavelDeParcelaAnterior, conciliarEstornosLote, inserirRegistro } from '@/lib/conciliacao'
 import { corrigirFaturaPeloFechamentoReal } from '@/lib/faturaVirada'
 import { descricoesParecidas } from '@/lib/descricaoSimilaridade'
 
@@ -20,7 +20,7 @@ type Responsavel = typeof RESPONSAVEIS[number]
 
 const CAMPOS = [
   'descricao', 'valor', 'data', 'cartao', 'responsavel', 'categoria',
-  'parcela_atual', 'total_parcelas', 'ocorrencia',
+  'parcela_atual', 'total_parcelas', 'ocorrencia', 'estorno',
 ]
 const TOLERANCIA_VALOR = 0.05
 const VALOR_MAXIMO = 9_999_999.99
@@ -40,6 +40,8 @@ export interface CompraEntrada {
   parcela?: { atual: number; total: number }
   /** 1 = primeira compra igual do dia; 2 = segunda etc. */
   ocorrencia: number
+  /** Devolução: `valor` continua positivo; a gravação usa o fluxo de estornos da importação. */
+  estorno: boolean
 }
 
 export interface ErroCampo { campo: string; mensagem: string }
@@ -60,7 +62,13 @@ interface CompraGravada {
 }
 
 export type ResultadoRegistro =
-  | { situacao: 'registrada' | 'ja_registrada'; compra: CompraGravada; item: TransacaoNubank }
+  | {
+      situacao: 'registrada' | 'ja_registrada'
+      compra: CompraGravada
+      item: TransacaoNubank
+      /** Só em estornos: se a compra original foi encontrada e marcada como estornada. */
+      estorno?: { aplicado: boolean }
+    }
   | { situacao: 'ocorrencia_invalida'; existentes: number }
   | { situacao: 'categoria_invalida'; categorias: string[] }
 
@@ -160,6 +168,19 @@ export function validarCompra(corpo: unknown, hoje: string = hojeBrasil()): Vali
     }
   }
 
+  const estorno = informado('estorno') ? b.estorno : false
+  if (estorno !== true && estorno !== false && estorno !== 'true' && estorno !== 'false') {
+    erro('estorno', 'Deve ser true ou false.')
+  }
+  const ehEstorno = estorno === true || estorno === 'true'
+  if (ehEstorno) {
+    if (parcela) erro('estorno', 'Estorno não aceita parcela.')
+    if (categoria !== undefined) erro('categoria', 'Estorno não aceita categoria.')
+    if (ocorrencia !== 1) erro('ocorrencia', 'Estorno não aceita ocorrência.')
+    // Formato do extrato, para a importação posterior reconhecer o mesmo estorno.
+    if (descricao && !/^estorno\b/i.test(descricao)) descricao = `Estorno de "${descricao.replace(/"/g, '')}"`
+  }
+
   if (erros.length > 0) return { ok: false, erros }
   return {
     ok: true,
@@ -172,6 +193,7 @@ export function validarCompra(corpo: unknown, hoje: string = hojeBrasil()): Vali
       categoria: (categoria as string | undefined)?.trim(),
       parcela,
       ocorrencia: ocorrencia as number,
+      estorno: ehEstorno,
     },
   }
 }
@@ -194,11 +216,13 @@ export async function registrarCompra(supabase: SupabaseClient, compra: CompraEn
   const ajuste = parseInt(config(`ajuste_fechamento_${compra.cartao}`) ?? config('ajuste_fechamento') ?? '0')
 
   // N linhas iguais → a última recebe o hash da N-ésima ocorrência, como num extrato.
-  const linha = { date: compra.data, title: compra.descricao, amount: compra.valor }
+  const linha = { date: compra.data, title: compra.descricao, amount: compra.estorno ? -compra.valor : compra.valor }
   const item = processarTransacoesJSON(
     Array.from({ length: compra.ocorrencia }, () => linha),
     diaVencimento, ajuste, compra.cartao, compra.responsavel,
   )[compra.ocorrencia - 1]
+
+  if (compra.estorno) return registrarEstorno(supabase, compra, item)
 
   const buscarPorHash = async (): Promise<CompraGravada | null> => {
     const { data, error } = await supabase
@@ -243,4 +267,25 @@ export async function registrarCompra(supabase: SupabaseClient, compra: CompraEn
   if (!gravada) throw new Error('Compra não encontrada após a gravação.')
   // ok=false: outra requisição igual gravou primeiro (hash_linha é único no banco).
   return { situacao: ok ? 'registrada' : 'ja_registrada', compra: gravada, item }
+}
+
+async function registrarEstorno(
+  supabase: SupabaseClient,
+  compra: CompraEntrada,
+  item: TransacaoNubank,
+): Promise<ResultadoRegistro> {
+  await corrigirFaturaPeloFechamentoReal(supabase, [item], compra.cartao)
+  const [resultado] = await conciliarEstornosLote(supabase, [item])
+
+  const id = resultado.transacaoId ?? resultado.registroConflitante?.id
+  const busca = supabase.from('transacoes_nubank').select(COLUNAS_COMPRA)
+  const { data, error } = await (id ? busca.eq('id', id) : busca.eq('hash_linha', item.hash_linha)).maybeSingle()
+  if (error || !data) throw new Error('Estorno não encontrado após a gravação.' + (error ? ' ' + error.message : ''))
+
+  return {
+    situacao: resultado.acao === 'ignorado' ? 'ja_registrada' : 'registrada',
+    compra: data as CompraGravada,
+    item,
+    estorno: { aplicado: resultado.acao === 'aplicado' },
+  }
 }

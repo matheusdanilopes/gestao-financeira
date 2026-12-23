@@ -155,3 +155,26 @@ test('o extrato importado depois reconhece as compras registradas', async () => 
   assert.equal(tabelas.transacoes_nubank.length, 4)
   assert.equal(tabelas.transacoes_nubank[0].categoria, 'Lazer')
 })
+
+test('estorno marca a compra original e reenviar não duplica', async () => {
+  const { cliente, tabelas } = banco()
+  await registrarCompra(cliente, compra({ descricao: 'Lanchonete New Coffe', valor: 8 }))
+  const estorno = compra({ descricao: 'Lanchonete New Coffe', valor: '8,00', data: '2026-12-21', estorno: true })
+  assert.equal(estorno.descricao, 'Estorno de "Lanchonete New Coffe"')
+
+  const r = await registrarCompra(cliente, estorno)
+  assert.ok('compra' in r && r.situacao === 'registrada' && r.estorno?.aplicado)
+  assert.deepEqual(tabelas.transacoes_nubank.map(l => [l.status, !!l.is_estorno]), [['ESTORNADO', false], ['ESTORNO', true]])
+
+  const repetido = await registrarCompra(cliente, estorno)
+  assert.ok('compra' in repetido && repetido.situacao === 'ja_registrada')
+  assert.equal(tabelas.transacoes_nubank.length, 2)
+})
+
+test('estorno sem compra original é gravado sozinho; recusa parcela', async () => {
+  const { cliente, tabelas } = banco()
+  const r = await registrarCompra(cliente, compra({ valor: 30, estorno: true }))
+  assert.ok('compra' in r && r.situacao === 'registrada' && r.estorno?.aplicado === false)
+  assert.equal(tabelas.transacoes_nubank.length, 1)
+  assert.deepEqual(camposComErro({ descricao: 'X', valor: 1, estorno: true, parcela_atual: 1, total_parcelas: 2 }), ['estorno'])
+})

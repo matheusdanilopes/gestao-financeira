@@ -72,12 +72,13 @@ export async function POST(req: NextRequest) {
 
     const { situacao, compra, item } = resultado
     if (situacao === 'registrada') {
-      after(() => finalizar(supabase, resultado.compra, item.hash_linha, inicio))
+      after(() => finalizar(supabase, resultado.compra, item.hash_linha, inicio, resultado.estorno))
     }
 
     return NextResponse.json({
       success: true,
       situacao,
+      ...(resultado.estorno ? { estorno: resultado.estorno } : {}),
       compra: {
         id: compra.id,
         descricao: compra.descricao,
@@ -103,26 +104,29 @@ async function finalizar(
   compra: { descricao: string; valor: number; data_compra: string; cartao: string; categoria: string | null; projeto_fatura: string },
   hash: string,
   inicio: number,
+  estorno?: { aplicado: boolean },
 ) {
   const registrarLog = async () => {
     const { error } = await supabase.from('activity_logs').insert({
       acao: 'inserir',
       tabela: 'transacoes_nubank',
-      descricao: `Compra via API: ${compra.descricao}`,
+      descricao: `${estorno ? 'Estorno' : 'Compra'} via API: ${compra.descricao}`,
       valor: compra.valor,
     })
     if (error) throw new Error(error.message)
   }
   const categorizar = async () => {
-    if (compra.categoria) return
+    if (estorno || compra.categoria) return
     await categorizarTransacoes(supabase, process.env.GEMINI_API_KEY, {
       hashLinhas: [hash], modo: 'novas', deadlineMs: inicio + PRAZO_CATEGORIZACAO_MS,
     })
   }
   const resultados = await Promise.allSettled([
     registrarLog(),
-    notificarImportacao(supabase, 'sucesso', 1, 0, compra.cartao, undefined, {
+    notificarImportacao(supabase, 'sucesso', estorno ? 0 : 1, 0, compra.cartao, undefined, {
       purchaseDates: [compra.data_compra], projetoFaturas: [compra.projeto_fatura], importTs: inicio,
+      estornosAplicados: estorno?.aplicado ? 1 : 0,
+      estornosRegistrados: estorno && !estorno.aplicado ? 1 : 0,
     }),
     categorizar(),
   ])

@@ -47,6 +47,7 @@ Content-Type: application/json</pre>
 <tr><td><code>parcela_atual</code><br><code>total_parcelas</code></td><td>Não</td><td>Sempre juntos. Total de 2 a 99. <code>- Parcela 1/10</code> é acrescentado à descrição, como no extrato.</td></tr>
 <tr><td><code>ocorrencia</code></td><td>Não</td><td>De 1 (padrão) a 20. Diferencia compras iguais no mesmo dia (seção 6).</td></tr>
 </tbody></table>
+<p>Para registrar uma devolução, acrescente <code>"estorno": true</code> (não aceita parcela, categoria nem ocorrência). A compra original é marcada como estornada quando tem o mesmo cartão, estabelecimento e valor, em até 30 dias; sem correspondência, o estorno é gravado sozinho. A resposta traz <code>estorno.aplicado</code>.</p>
 <p>Campos fora desta lista são recusados, para que um erro de digitação não passe despercebido.</p>
 
 <h2>4. Exemplos</h2>
@@ -133,7 +134,7 @@ if (!resposta.ok) throw new Error(dados.error)</pre>
 <h2>8. Limitações</h2>
 <ul>
 <li>Só registra. Consultar, editar e excluir continuam no app.</li>
-<li>Não aceita estornos nem valores negativos.</li>
+<li>Não aceita valores negativos: para estorno, envie <code>estorno: true</code> com o valor positivo.</li>
 <li>Se a descrição for muito diferente da do extrato (ex.: “Almoço” e “Rest Sabor LTDA”), a importação não reconhece a compra e ela fica duplicada.</li>
 <li>A comparação “previsão × importado” só é feita quando a fatura ainda está vazia. Uma compra registrada antes da primeira importação daquela fatura impede essa comparação.</li>
 </ul>
