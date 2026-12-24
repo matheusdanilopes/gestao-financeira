@@ -274,11 +274,11 @@ export default function AnalyticsDesktop() {
     )
 
   return (
-    <div className="fixed inset-0 overflow-auto z-[5] bg-gray-50 dark:bg-[#0f172a]">
+    <div className="fixed inset-0 lg:top-14 overflow-auto z-[5] bg-gray-50 dark:bg-[#0f172a]">
       <div className="flex min-h-full">
 
         {/* ── Fixed Sidebar (256px) ─────────────────────────────────────────── */}
-        <aside className="fixed top-0 left-0 h-screen w-64 bg-white dark:bg-[#1e293b] border-r border-gray-100 dark:border-white/[0.06] shadow-card flex flex-col overflow-y-auto z-20">
+        <aside className="fixed top-0 lg:top-14 left-0 h-screen lg:h-[calc(100vh-3.5rem)] w-64 bg-white dark:bg-[#1e293b] border-r border-gray-100 dark:border-white/[0.06] shadow-card flex flex-col overflow-y-auto z-20">
 
           {/* Logo / Title */}
           <div className="px-5 py-4 border-b border-gray-100 dark:border-white/[0.06] flex items-center gap-2.5">

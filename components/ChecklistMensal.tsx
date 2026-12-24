@@ -246,7 +246,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
     if (!valorReal) return
     const valorNumerico = parseMoeda(valorReal)
     const item = itens.find(i => i.id === id)
-    const diff = item ? Math.abs(valorNumerico - item.valor_previsto) : 0
+    const acima = item ? valorNumerico - item.valor_previsto : 0
     const dpagamento = dataPagamento || format(new Date(), 'yyyy-MM-dd')
 
     setModalAberto(null)
@@ -265,8 +265,8 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
       log('pagar', 'planejamento', `Pago: ${item ? removerPrefixoCartao(item.item) : id} — ${formatBRL(valorNumerico)}`, valorNumerico)
       setSuccessId(id)
       setTimeout(() => setSuccessId(null), 400)
-      if (diff > 0.01) {
-        showToast(`Diferença de ${formatBRL(diff)} em relação ao previsto`, 'erro')
+      if (acima > 0.01) {
+        showToast(`Pago ${formatBRL(acima)} acima do previsto`, 'erro')
       } else {
         showToast('Pagamento registrado!')
       }
@@ -776,7 +776,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
 
   function renderLinhaItem(item: ItemPlanejamento) {
     const tipoCartao = tipoCartaoPorItem(item.item)
-    const diff = item.pago && item.valor_real !== null ? Math.abs(item.valor_real - item.valor_previsto) : 0
+    const diff = item.pago && item.valor_real !== null ? item.valor_real - item.valor_previsto : 0
     return (
       <SwipeableItem
         key={item.id}
@@ -807,7 +807,8 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
                     <CreditCard className="w-2.5 h-2.5" /> {labelsCartao[tipoCartao]}
                   </span>
                 )}
-                <StatusBadge status={calcularStatusVencimento(item.data_pagamento, item.data_vencimento)} />
+                {/* Pago sem data registrada continua pago — não pode virar "Atrasada" */}
+                <StatusBadge status={item.pago ? 'Paga' : calcularStatusVencimento(item.data_pagamento, item.data_vencimento)} />
                 {item.data_vencimento && !item.data_pagamento && (
                   <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400">
                     <Calendar className="w-2.5 h-2.5" />
@@ -857,7 +858,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
           {diff > 0.01 && (
             <div className="mt-1.5 ml-5 flex items-center gap-1 text-xs text-red-500">
               <AlertCircle className="w-3 h-3" />
-              Diferença de {formatBRL(diff)} em relação ao previsto
+              {formatBRL(diff)} acima do previsto
             </div>
           )}
         </div>

@@ -970,3 +970,7 @@ html {
   .ticker-dup { display: none; }
   .pulso-suave, .carrossel-progresso { animation: none !important; }
 }
+
+/* Campo de data vazio com rótulo próprio: esconde o "dd/mm/aaaa" nativo até o foco */
+.data-vazia::-webkit-datetime-edit       { opacity: 0; }
+.data-vazia:focus::-webkit-datetime-edit { opacity: 1; }

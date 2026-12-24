@@ -81,7 +81,7 @@ export default function SugestoesAssinaturas({ onAdicionarAssinatura: _onAdicion
         </div>
         <div className="flex-1 min-w-0 text-left">
           <p className="text-sm font-bold text-amber-800 leading-none">
-            {visiveis.length} sugestão{visiveis.length > 1 ? 'ões' : ''} detectada{visiveis.length > 1 ? 's' : ''}
+            {visiveis.length} {visiveis.length > 1 ? 'sugestões' : 'sugestão'} detectada{visiveis.length > 1 ? 's' : ''}
           </p>
           <p className="text-xs text-amber-600 mt-0.5">Gastos recorrentes que podem ser assinaturas</p>
         </div>

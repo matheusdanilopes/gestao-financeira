@@ -800,12 +800,13 @@ export default function ComprasPage() {
               <div className="relative">
                 <input
                   type="date"
-                  className="w-full bg-gray-100 dark:bg-gray-700 border border-transparent rounded-xl px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow appearance-none [color-scheme:light] dark:[color-scheme:dark]"
+                  aria-label="Filtrar por data"
+                  className={`${filtroData ? '' : 'data-vazia'} peer w-full bg-gray-100 dark:bg-gray-700 border border-transparent rounded-xl px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow appearance-none [color-scheme:light] dark:[color-scheme:dark]`}
                   value={filtroData}
                   onChange={(e) => setFiltroData(e.target.value)}
                 />
                 {!filtroData && (
-                  <div className="absolute inset-0 flex items-center gap-1.5 px-3 pointer-events-none">
+                  <div className="absolute inset-0 flex items-center gap-1.5 px-3 pointer-events-none peer-focus:hidden">
                     <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
                     <span className="text-sm text-gray-400">Data</span>
                   </div>
