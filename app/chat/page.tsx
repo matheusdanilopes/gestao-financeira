@@ -220,12 +220,12 @@ export default function ChatPage() {
       {menuAberto && <div className="fixed inset-0 z-[150]" onClick={() => setMenuAberto(false)} />}
 
       {/* ── Cabeçalho ── */}
-      <header className={`sticky top-0 z-[160] bg-primary-600 dark:bg-primary-900 text-white pt-[calc(0.25rem+var(--safe-top))] transition-[padding] duration-200 ${headerCompacto ? 'pb-1.5' : 'pb-2'}`}>
+      <header className={`sticky top-0 z-[160] bg-white text-gray-900 border-b border-gray-100 pt-[calc(0.25rem+var(--safe-top))] transition-[padding] duration-200 ${headerCompacto ? 'pb-1.5' : 'pb-2'}`}>
         <div className="flex items-center gap-1 px-1">
           <button
             onClick={() => { setMenuAberto(false); setDrawerAberto(true) }}
             aria-label="Histórico de conversas"
-            className="w-11 h-11 rounded-full flex items-center justify-center text-white shrink-0 transition-all duration-200 hover:bg-white/15 active:scale-95"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-gray-600 shrink-0 transition-all duration-200 hover:bg-gray-100 active:scale-95"
           >
             <History className="w-5 h-5" />
           </button>
@@ -237,22 +237,22 @@ export default function ChatPage() {
               type="button"
               onClick={reagir}
               aria-label="Fin, seu assistente financeiro"
-              className={`relative rounded-full bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0 text-primary-900 transition-all duration-200 active:scale-95 ${headerCompacto ? 'w-9 h-9' : 'w-11 h-11'}`}
+              className={`relative rounded-full flex items-center justify-center shrink-0 text-primary-900 transition-all duration-200 active:scale-95 ${headerCompacto ? 'w-8 h-8' : 'w-9 h-9'}`}
             >
-              <RoboAvatar humor={humor} tamanho={headerCompacto ? 30 : 36} />
+              <RoboAvatar humor={humor} tamanho={headerCompacto ? 26 : 30} />
               <span
-                className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-primary-600 dark:border-primary-900 ${
+                className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-gray-800 ${
                   voz.ouvindo ? 'bg-red-400 animate-pulse' : chat.streaming ? 'bg-amber-300 animate-pulse' : 'bg-emerald-400'
                 }`}
                 aria-hidden
               />
             </button>
             <div className="min-w-0">
-              <p className="font-semibold text-white text-sm leading-tight truncate tracking-tight">
+              <p className="font-semibold text-gray-900 text-sm leading-tight truncate tracking-tight">
                 Fin
               </p>
               <p
-                className="text-[11px] leading-tight text-white/75 whitespace-nowrap truncate mt-0.5"
+                className="text-xs leading-tight text-gray-500 whitespace-nowrap truncate mt-0.5"
                 aria-live="polite"
               >
                 {statusTexto}
@@ -261,14 +261,14 @@ export default function ChatPage() {
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
-            <NotificacoesBell tone="inverse" />
+            <NotificacoesBell />
             <div className="relative">
               <button
                 onClick={() => setMenuAberto(v => !v)}
                 aria-label="Mais opções"
                 aria-expanded={menuAberto}
                 aria-haspopup="menu"
-                className="w-11 h-11 rounded-full flex items-center justify-center text-white transition-all duration-200 hover:bg-white/15 active:scale-95"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-gray-600 transition-all duration-200 hover:bg-gray-100 active:scale-95"
               >
                 <MoreHorizontal className="w-5 h-5" />
               </button>
@@ -348,7 +348,7 @@ export default function ChatPage() {
           <>
             {chat.restaurada && (
               <div className="flex justify-center">
-                <span className="text-[11px] text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full border border-gray-200 dark:border-gray-700">
+                <span className="text-xs text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-xl border border-gray-200 dark:border-gray-700">
                   Conversa anterior restaurada
                 </span>
               </div>
@@ -411,7 +411,7 @@ export default function ChatPage() {
                       key={chip}
                       onClick={() => enviar(chip)}
                       style={{ animationDelay: `${120 + i * 70}ms` }}
-                      className={`chat-pop-in shrink-0 text-xs rounded-full px-3.5 py-2 border transition-colors duration-200 whitespace-nowrap ${
+                      className={`chat-pop-in shrink-0 text-xs rounded-xl px-3.5 py-2 border transition-colors duration-200 whitespace-nowrap ${
                         destaque
                           ? 'bg-primary-600 text-white border-primary-600 font-semibold shadow-sm hover:bg-primary-700'
                           : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-primary-50 hover:text-primary-700 hover:border-primary-200 dark:hover:bg-primary-900/40 dark:hover:text-primary-400 dark:hover:border-primary-700'

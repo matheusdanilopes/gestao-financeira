@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, CheckCircle2, Info, TrendingDown, Lightbulb } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, TrendingDown } from 'lucide-react'
 
 export type TomDestaque = 'positivo' | 'atencao' | 'negativo' | 'neutro'
 
@@ -27,9 +27,6 @@ export default function DestaquesRelatorio({ destaques }: { destaques: Destaque[
   return (
     <section className="bg-white rounded-3xl shadow-soft p-4 space-y-3">
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-full bg-primary-50 flex items-center justify-center shrink-0">
-          <Lightbulb className="w-4 h-4 text-primary-600" strokeWidth={1.8} />
-        </div>
         <h2 className="font-bold text-gray-900 tracking-tight">Destaques do período</h2>
       </div>
 
@@ -43,7 +40,7 @@ export default function DestaquesRelatorio({ destaques }: { destaques: Destaque[
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-gray-800 leading-snug">{d.titulo}</p>
-                {d.detalhe && <p className="text-[11px] text-gray-500 leading-snug mt-0.5">{d.detalhe}</p>}
+                {d.detalhe && <p className="text-xs text-gray-500 leading-snug mt-0.5">{d.detalhe}</p>}
               </div>
             </li>
           )

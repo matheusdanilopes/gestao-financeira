@@ -104,19 +104,19 @@ export default function ImportacaoRapida({
         onClick={() => disparar('nubank')}
         disabled={rodando}
         className="inline-flex items-center gap-1 shrink-0 py-1 -my-1 rounded-md
-                   text-[11px] font-medium text-white/70 hover:text-white hover:underline underline-offset-2
-                   transition-colors disabled:cursor-default disabled:no-underline disabled:hover:text-white/70
-                   focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                   text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline underline-offset-2
+                   transition-colors disabled:cursor-default disabled:no-underline disabled:hover:text-primary-600
+                   focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
         aria-label={rodando ? 'Importação em andamento' : 'Importar faturas agora via Google Sheets'}
       >
         {rodando
-          ? <span className="w-3 h-3 shrink-0 rounded-full border-[1.5px] border-white/30 border-t-white/80 animate-spin" aria-hidden="true" />
+          ? <span className="w-3 h-3 shrink-0 rounded-full border-[1.5px] border-primary-200 border-t-primary-600 animate-spin" aria-hidden="true" />
           : <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />}
         {disparando ? 'Acionando…' : rodando ? 'Importando…' : comFalha ? 'Tentar de novo' : 'Importar'}
       </button>
 
-      {!(status.tipo === 'ocioso' && loading) && <span className="text-[11px] text-white/40" aria-hidden="true">·</span>}
-      <span className="min-w-0 text-[11px] text-white/60 truncate" aria-live="polite">
+      {!(status.tipo === 'ocioso' && loading) && <span className="text-xs text-gray-400" aria-hidden="true">·</span>}
+      <span className="min-w-0 text-xs text-gray-500 truncate" aria-live="polite">
         {status.tipo === 'rodando' && (decorrido ? `há ${decorrido}` : 'Buscando faturas no e-mail…')}
 
         {status.tipo === 'falha-disparo' && (
@@ -144,7 +144,7 @@ export default function ImportacaoRapida({
               <ChevronRight className="w-3 h-3 shrink-0" aria-hidden="true" />
             </Link>
           ) : (
-            <span className="inline-flex items-center gap-1 text-white/80">{conteudo}</span>
+            <span className="inline-flex items-center gap-1 text-gray-600">{conteudo}</span>
           )
         })()}
 

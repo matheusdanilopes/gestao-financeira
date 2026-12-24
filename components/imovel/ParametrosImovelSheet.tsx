@@ -71,7 +71,7 @@ export default function ParametrosImovelSheet(props: Props) {
 
           <label className="block rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 mb-4">
             <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">Data do Habite-se</span>
-            <span className="block text-[11px] text-gray-500 dark:text-gray-400 mb-2">
+            <span className="block text-xs text-gray-500 dark:text-gray-400 mb-2">
               Depois dele a correção passa a ser IGP-M + 1% a.m. e o saldo vence em até 90 dias.
             </span>
             <div className="flex gap-2">
@@ -90,13 +90,13 @@ export default function ParametrosImovelSheet(props: Props) {
             <button
               onClick={onAtualizar}
               disabled={atualizando}
-              className="tap-scale flex items-center gap-1.5 text-[11px] font-semibold text-primary-600 dark:text-primary-400 disabled:opacity-50"
+              className="tap-scale flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${atualizando ? 'animate-spin' : ''}`} />
               {atualizando ? 'Consultando…' : 'Atualizar agora'}
             </button>
           </div>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-2">
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">
             {ultimaAtualizacao ? `Banco Central consultado em ${dataBr(ultimaAtualizacao)}` : 'Ainda não atualizado'}
             {erroAtualizacao && <span className="text-amber-600"> · {erroAtualizacao}</span>}
           </p>
@@ -105,11 +105,11 @@ export default function ParametrosImovelSheet(props: Props) {
             <div className="grid grid-cols-4 gap-1.5">
               {ultimos.map(m => (
                 <div key={m} className="rounded-xl bg-gray-50 dark:bg-gray-800/60 px-2 py-1.5 text-center">
-                  <p className="text-[10px] text-gray-500 dark:text-gray-400">{mesCurto(m)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{mesCurto(m)}</p>
                   <p className={`text-xs font-bold ${indices['INCC-M'][m] < 0 ? 'text-emerald-600' : 'text-gray-800 dark:text-gray-100'}`}>
                     {pctBruto(indices['INCC-M'][m])}
                   </p>
-                  {fontes[`INCC-M|${m}`] === 'manual' && <p className="text-[9px] text-amber-600">manual</p>}
+                  {fontes[`INCC-M|${m}`] === 'manual' && <p className="text-xs text-amber-600">manual</p>}
                 </div>
               ))}
             </div>
@@ -118,7 +118,7 @@ export default function ParametrosImovelSheet(props: Props) {
           )}
 
           {resumo.mesAjusteBoleto && (
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-3">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
               Boleto de {mesCurto(resumo.mesAjusteBoleto)} vs. índices:{' '}
               <b className={Math.abs(resumo.ajusteBoleto - 1) < 0.0005 ? 'text-emerald-600' : 'text-amber-600'}>
                 {resumo.ajusteBoleto >= 1 ? '+' : ''}{pct(resumo.ajusteBoleto - 1, 2)}
@@ -128,7 +128,7 @@ export default function ParametrosImovelSheet(props: Props) {
           )}
 
           {pendentes.length > 0 && (
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
               Aguardando publicação: {pendentes.map(mesCurto).join(', ')} (usando a taxa do cenário).
             </p>
           )}
@@ -152,7 +152,7 @@ export default function ParametrosImovelSheet(props: Props) {
             </div>
           </details>
 
-          {msg && <p className="mt-3 text-[11px] text-emerald-600">{msg}</p>}
+          {msg && <p className="mt-3 text-xs text-emerald-600">{msg}</p>}
         </div>
       )}
     </BottomSheet>

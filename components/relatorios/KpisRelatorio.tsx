@@ -27,7 +27,7 @@ function CorpoVariacao({ kpi }: { kpi: KpiRelatorio }) {
 
   if (kpi.variacao === null) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
+      <span className="inline-flex items-center gap-1 text-xs text-gray-400">
         <Minus className="w-3 h-3" strokeWidth={2.4} />
         sem base {kpi.comparacao ?? ''}
       </span>
@@ -41,7 +41,7 @@ function CorpoVariacao({ kpi }: { kpi: KpiRelatorio }) {
   const Icone = neutro ? Minus : subiu ? ArrowUpRight : ArrowDownRight
 
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${cor}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${cor}`}>
       <Icone className="w-3 h-3" strokeWidth={2.4} />
       {formatarVariacao(kpi.variacao)}
       {kpi.comparacao && <span className="font-normal text-gray-400">{kpi.comparacao}</span>}
@@ -58,12 +58,12 @@ export default function KpisRelatorio({ kpis }: { kpis: KpiRelatorio[] }) {
           key={kpi.label}
           className="bg-white rounded-2xl shadow-soft p-3.5 space-y-1"
         >
-          <p className="text-[11px] font-semibold text-gray-500 tracking-tight leading-tight">{kpi.label}</p>
+          <p className="text-xs font-semibold text-gray-500 tracking-tight leading-tight">{kpi.label}</p>
           <p className={`text-lg font-bold value-tight leading-tight ${kpi.corValor ?? 'text-gray-900'}`}>
             {kpi.valor}
           </p>
           <CorpoVariacao kpi={kpi} />
-          {kpi.detalhe && <p className="text-[11px] text-gray-400 leading-snug">{kpi.detalhe}</p>}
+          {kpi.detalhe && <p className="text-xs text-gray-400 leading-snug">{kpi.detalhe}</p>}
         </div>
       ))}
     </div>

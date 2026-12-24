@@ -160,7 +160,7 @@ function QuickAddWishlist({
       <button
         type="submit"
         disabled={salvando || !nome.trim()}
-        className="flex items-center justify-center gap-2 py-3.5 rounded-full
+        className="flex items-center justify-center gap-2 py-3.5 rounded-xl
                    bg-primary-600 text-white font-semibold text-sm
                    disabled:opacity-50 active:scale-[0.98] transition-all duration-150
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2"
@@ -296,7 +296,7 @@ function QuickAddMercado({
       <button
         type="submit"
         disabled={salvando || !nome.trim()}
-        className="flex items-center justify-center gap-2 py-3.5 rounded-full
+        className="flex items-center justify-center gap-2 py-3.5 rounded-xl
                    bg-primary-600 text-white font-semibold text-sm
                    disabled:opacity-50 active:scale-[0.98] transition-all duration-150
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2"
@@ -574,7 +574,7 @@ function WishlistAICapture({
         <button
           type="button"
           onClick={() => { onClose(); router.push('/wishlist?ordem=mais-novo') }}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full
+          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl
                      bg-primary-600 text-white font-semibold text-sm
                      active:scale-[0.98] transition-all duration-150"
         >
@@ -621,7 +621,7 @@ function WishlistAICapture({
         <button
           type="button"
           onClick={onFallback}
-          className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-full
+          className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl
                      bg-primary-600 text-white font-semibold text-sm
                      active:scale-[0.98] transition-all duration-150"
         >
@@ -809,8 +809,8 @@ export default function FabQuickLaunchSheet({
                     <Icon className="w-6 h-6" strokeWidth={2} />
                     <span
                       className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[110px]
-                                 px-2.5 py-1 rounded-full bg-white/95 dark:bg-gray-800/95
-                                 text-[11px] font-semibold text-gray-800 dark:text-gray-100
+                                 px-2.5 py-1 rounded-md bg-white/95 dark:bg-gray-800/95
+                                 text-xs font-semibold text-gray-800 dark:text-gray-100
                                  text-center leading-tight shadow-md"
                     >
                       {label}

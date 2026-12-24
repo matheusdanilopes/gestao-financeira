@@ -21,7 +21,7 @@ import {
 import {
   filtrarComprados, ORDENS_COMPRADOS, ehOrdemComprados, type OrdemComprados,
 } from '@/lib/compradosMercado'
-import PageHeader, { PAGE_HEADER_PILL } from '@/components/PageHeader'
+import PageHeader, { PAGE_HEADER_PILL, PAGE_HEADER_PILL_ATIVA } from '@/components/PageHeader'
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -293,7 +293,7 @@ function BottomSheetPreco({
                   Cancelar
                 </button>
                 <button type="submit"
-                  className={`flex-1 py-3.5 rounded-full text-white text-sm font-semibold transition-colors active:scale-[0.97]
+                  className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold transition-colors active:scale-[0.97]
                               ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}>
                   {confirmacao.pendente ? 'Confirmar mesmo assim' : 'Confirmar'}
                 </button>
@@ -449,7 +449,7 @@ function BottomSheetConfirmarCompra({
               <button
                 type="button"
                 onClick={handleComprado}
-                className={`flex-1 py-3.5 rounded-full text-white text-sm font-semibold transition-colors active:scale-[0.97]
+                className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold transition-colors active:scale-[0.97]
                             flex items-center justify-center gap-2
                             ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}
               >
@@ -587,7 +587,7 @@ function BottomSheetFinalizarCompra({
               />
             </div>
             {totalCalculado > 0 && (
-              <p className="text-[11px] text-gray-400 mt-1.5 num">
+              <p className="text-xs text-gray-400 mt-1.5 num">
                 Estimado pela lista: {formatBRL(totalCalculado)}
               </p>
             )}
@@ -607,7 +607,7 @@ function BottomSheetFinalizarCompra({
               type="button"
               disabled={!valido || salvando}
               onClick={handleSalvar}
-              className={`flex-1 py-3.5 rounded-full text-white text-sm font-semibold
+              className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold
                           disabled:opacity-50 transition-colors active:scale-[0.97]
                           flex items-center justify-center gap-2
                           ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}
@@ -680,7 +680,7 @@ function BottomSheetPendingOps({
           <div className="mb-4 rounded-2xl border border-gray-100 divide-y divide-gray-50 overflow-hidden">
             {ops.map(op => (
               <div key={op.opId} className="flex items-center gap-3 px-3.5 py-3">
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-none
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-md flex-none
                   ${op.type === 'create' ? 'bg-green-50 text-green-600' :
                     op.type === 'delete' ? 'bg-red-50 text-red-500' :
                     'bg-blue-50 text-blue-600'}`}>
@@ -688,7 +688,7 @@ function BottomSheetPendingOps({
                 </span>
                 <span className="text-sm text-gray-700 truncate flex-1">{resolveNome(op)}</span>
                 {op.retries > 0 && (
-                  <span className="text-[10px] text-gray-400 flex-none num">{op.retries} tentativa{op.retries > 1 ? 's' : ''}</span>
+                  <span className="text-xs text-gray-400 flex-none num">{op.retries} tentativa{op.retries > 1 ? 's' : ''}</span>
                 )}
               </div>
             ))}
@@ -900,12 +900,12 @@ function ItemRow({
             </button>
           )}
           {erroNome && !editandoNome && (
-            <p role="alert" className="mt-0.5 text-[11px] text-red-500 font-medium">{erroNome}</p>
+            <p role="alert" className="mt-0.5 text-xs text-red-500 font-medium">{erroNome}</p>
           )}
           {!editandoNome && !item.comprado && (
             <div className="flex flex-wrap items-center gap-1">
               {item.criado_por && (
-                <span className={`inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full
+                <span className={`inline-block text-xs font-semibold px-1.5 py-0.5 rounded-md
                                   ${corUsuario(item.criado_por)}`}>
                   {nomeCurto(item.criado_por)}
                 </span>
@@ -914,7 +914,7 @@ function ItemRow({
                 type="button"
                 onClick={() => onAbrirSetor(item)}
                 aria-label={`Setor: ${setorDoItem(item)}. Trocar setor`}
-                className="inline-flex items-center gap-0.5 text-[11px] font-semibold px-2 py-1 rounded-full
+                className="inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-1 rounded-md
                            bg-gray-100 text-gray-500 hover:bg-gray-200 active:scale-95 transition-all"
               >
                 <span aria-hidden>{SETOR_EMOJI[setorDoItem(item)]}</span>
@@ -923,7 +923,7 @@ function ItemRow({
             </div>
           )}
           {mostraHint && !item.comprado && (
-            <span className="block text-[10px] text-gray-300 italic mt-0.5">
+            <span className="block text-xs text-gray-400 mt-0.5">
               Toque no nome para marcar · ← deslize para excluir
             </span>
           )}
@@ -979,7 +979,7 @@ function ItemRow({
           >
             {item.preco_unit != null ? (
               <>
-                <p className="text-[10px] text-gray-400 leading-none num">
+                <p className="text-xs text-gray-400 leading-none num">
                   {item.quantidade} × {formatBRL(item.preco_unit)}
                 </p>
                 <p className="text-sm font-bold text-gray-700 num mt-0.5">
@@ -988,7 +988,7 @@ function ItemRow({
               </>
             ) : (
               <>
-                <p className="text-[10px] text-gray-400 leading-none num">{item.quantidade} un.</p>
+                <p className="text-xs text-gray-400 leading-none num">{item.quantidade} un.</p>
                 <span className="text-xs text-primary-500 font-semibold mt-0.5">+ preço</span>
               </>
             )}
@@ -1060,9 +1060,9 @@ function FiltrosComprados({
             type="button"
             onClick={() => onSoSemPreco(!soSemPreco)}
             aria-pressed={soSemPreco}
-            className={`flex-none h-9 px-3 rounded-full text-xs font-bold border transition-colors active:scale-95
+            className={`flex-none h-9 px-3 rounded-xl text-xs font-bold border transition-colors active:scale-95
                         ${soSemPreco
-                          ? 'bg-amber-500 border-amber-500 text-white'
+                          ? 'bg-amber-700 border-amber-500 text-white'
                           : 'bg-white border-amber-200 text-amber-700'}`}
           >
             Sem preço · {qtdSemPreco}
@@ -1076,7 +1076,7 @@ function FiltrosComprados({
               role="radio"
               aria-checked={ordem === o.valor}
               onClick={() => onOrdem(o.valor)}
-              className={`flex-none h-9 px-3 rounded-full text-xs font-semibold border transition-colors active:scale-95
+              className={`flex-none h-9 px-3 rounded-xl text-xs font-semibold border transition-colors active:scale-95
                           ${ordem === o.valor
                             ? 'bg-gray-900 border-gray-900 text-white'
                             : 'bg-white border-gray-200 text-gray-600'}`}
@@ -1141,7 +1141,7 @@ function SubtotalBar({
                 </span>
               )}
               {semPreco > 0 && (
-                <span className="text-[9px] text-gray-400 font-medium tabular-nums leading-tight">
+                <span className="text-xs text-gray-400 font-medium tabular-nums leading-tight">
                   +{semPreco} s/preço
                 </span>
               )}
@@ -1153,7 +1153,7 @@ function SubtotalBar({
             {/* Valor total */}
             <div className="flex-1 min-w-0">
               {semPreco > 0 && (
-                <p className="text-[10px] text-gray-500 leading-none mb-0.5 font-medium">
+                <p className="text-xs text-gray-500 leading-none mb-0.5 font-medium">
                   Parcial
                 </p>
               )}
@@ -1167,8 +1167,8 @@ function SubtotalBar({
               <button
                 type="button"
                 onClick={onFinalizar}
-                className="flex items-center gap-1.5 text-[11px] font-bold text-white
-                           bg-emerald-500 hover:bg-emerald-600
+                className="flex items-center gap-1.5 text-xs font-bold text-white
+                           bg-emerald-700 hover:bg-emerald-800
                            px-3 py-2 rounded-xl transition-all ease-spring active:scale-90 flex-none"
               >
                 <Check className="w-3 h-3" strokeWidth={2.5} />
@@ -1277,16 +1277,16 @@ function InputAdicionar({
           spellCheck
           autoComplete="off"
           enterKeyHint="send"
-          className="flex-1 px-4 py-2.5 rounded-full bg-white border-0 text-sm font-medium text-gray-900
-                     placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-white/60"
+          className="flex-1 px-4 py-2.5 rounded-xl bg-gray-100 border-0 text-sm font-medium text-gray-900
+                     placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
         />
         <button
           type="submit"
           disabled={!valor.trim()}
           aria-label="Adicionar item"
-          className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-primary-600
-                     disabled:opacity-60 hover:bg-primary-50 transition-all ease-smooth active:scale-90
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white
+                     disabled:opacity-40 hover:bg-primary-700 transition-all ease-smooth active:scale-90
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
         >
           <Plus className="w-5 h-5" strokeWidth={2.5} />
         </button>
@@ -1312,7 +1312,7 @@ function InputAdicionar({
       )}
 
       {mostraPrevia && (
-        <p className="text-xs text-white/90 mt-1.5 font-medium px-1">
+        <p className="text-xs text-gray-600 mt-1.5 font-medium px-1">
           Vai adicionar: <span className="font-bold">{previa.quantidade}× {previa.nome}</span>
         </p>
       )}
@@ -1536,7 +1536,6 @@ export default function ListaMercadoPage() {
     <div className="min-h-screen pb-40 page-enter">
       <PageHeader
         title="Lista de Mercado"
-        icon={ShoppingBasket}
         subtitle={
           <div className="flex items-center gap-2 flex-wrap">
             <p>
@@ -1546,24 +1545,24 @@ export default function ListaMercadoPage() {
               )}
             </p>
             {totalItens > 0 && comprados.length > 0 && (
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full num">
+              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md num">
                 {comprados.length}/{totalItens}
               </span>
             )}
             {!isOnline && (
-              <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">
+              <span className="flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-md">
                 <WifiOff className="w-2.5 h-2.5" strokeWidth={2.5} />
                 Offline{pendingCount > 0 ? ` · ${pendingCount}` : ''}
               </span>
             )}
             {isOnline && syncStatus === 'syncing' && (
-              <span className="flex items-center gap-1 text-[10px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full">
+              <span className="flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-md">
                 <RefreshCw className="w-2.5 h-2.5 animate-spin" strokeWidth={2.5} />
                 Sincronizando
               </span>
             )}
             {isOnline && syncStatus === 'error' && (
-              <span className="flex items-center gap-1 text-[10px] font-semibold text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full">
+              <span className="flex items-center gap-1 text-xs font-semibold text-red-500 bg-red-50 px-1.5 py-0.5 rounded-md">
                 <AlertCircle className="w-2.5 h-2.5" strokeWidth={2.5} />
                 Erro de sync
               </span>
@@ -1572,7 +1571,7 @@ export default function ListaMercadoPage() {
               <button
                 type="button"
                 onClick={() => setPendingOpsAberto(true)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-orange-500 bg-orange-50 px-1.5 py-0.5 rounded-full active:bg-orange-100 transition-colors"
+                className="flex items-center gap-1 text-xs font-semibold text-orange-500 bg-orange-50 px-1.5 py-0.5 rounded-md active:bg-orange-100 transition-colors"
               >
                 <RefreshCw className="w-2.5 h-2.5" strokeWidth={2.5} />
                 {pendingCount} pendente{pendingCount > 1 ? 's' : ''}
@@ -1587,7 +1586,7 @@ export default function ListaMercadoPage() {
               onClick={alternarAgrupamento}
               aria-pressed={agruparSetor}
               aria-label="Organizar por setor do mercado"
-              className={`${PAGE_HEADER_PILL} ${agruparSetor ? '!bg-white !text-primary-700' : ''}`}
+              className={agruparSetor ? PAGE_HEADER_PILL_ATIVA : PAGE_HEADER_PILL}
             >
               <LayoutGrid className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Setores</span>
@@ -1634,7 +1633,7 @@ export default function ListaMercadoPage() {
                 <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 border-b border-gray-100">
                   <span aria-hidden className="text-sm">{SETOR_EMOJI[grupo.setor]}</span>
                   <span className="text-xs font-bold text-gray-600 flex-1 tracking-tight">{grupo.setor}</span>
-                  <span className="text-[10px] font-semibold text-gray-400 tabular-nums">{grupo.itens.length}</span>
+                  <span className="text-xs font-semibold text-gray-400 tabular-nums">{grupo.itens.length}</span>
                 </div>
               )}
               {grupo.itens.map(item => {
@@ -1676,7 +1675,7 @@ export default function ListaMercadoPage() {
                     : comprados.length}
                 </span>
                 {!filtrandoComprados && compradosSemPreco > 0 && (
-                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full tabular-nums">
+                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md tabular-nums">
                     {compradosSemPreco} s/ preço
                   </span>
                 )}
@@ -1783,7 +1782,7 @@ export default function ListaMercadoPage() {
       {/* Toast de sucesso ao salvar histórico */}
       {successToast && (
         <div className="fixed bottom-24 left-4 right-4 z-[300] max-w-md mx-auto toast-enter">
-          <div className="flex items-center gap-3 bg-emerald-600 text-white rounded-2xl px-4 py-3.5 shadow-float">
+          <div className="flex items-center gap-3 bg-emerald-700 text-white rounded-2xl px-4 py-3.5 shadow-float">
             <div className="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center flex-none">
               <Check className="w-4 h-4" strokeWidth={2.5} />
             </div>

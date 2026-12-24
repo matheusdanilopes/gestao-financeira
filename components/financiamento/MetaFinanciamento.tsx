@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Flag, Pencil } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Pencil } from 'lucide-react'
 import { formatBRL, formatarMoedaInput, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import { planejarMeta, type PrestacaoRegistrada } from '@/lib/financiamento/calculo'
@@ -34,9 +34,6 @@ export default function MetaFinanciamento({ config, registradas, extras, mesHoje
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-900/30 flex items-center justify-center">
-          <Flag className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Meta de quitação · {mesCurto(alvo)}
           <InfoPopover texto={`O plano usa o FGTS de cada um assim que estiver liberado (24 meses depois do último uso), rendendo ${pct(f.fgtsJurosAA, 0)} a.a. + TR até lá, e abate do saldo com “reduzir prazo”. A reserva rende ${pct(f.reservaPctCdi, 0)} do CDI (${pct(f.cdiAA, 2)} a.a., bruto) com os aportes mensais e é usada para quitar no mês-alvo. Falta = saldo devedor no mês-alvo − reserva acumulada. Valores do saque-aniversário ficam fora: informe só o saldo disponível para amortizar.`} />
@@ -68,16 +65,16 @@ export default function MetaFinanciamento({ config, registradas, extras, mesHoje
           </p>
         ) : (
           <>
-            <p className="text-[11px] text-orange-700 dark:text-orange-300">Falta para quitar em {mesCurto(alvo)}</p>
+            <p className="text-xs text-orange-700 dark:text-orange-300">Falta para quitar em {mesCurto(alvo)}</p>
             <p className="text-xl font-bold text-gray-900 dark:text-white">{formatBRL(plano.falta)}</p>
-            <p className="text-[11px] text-gray-600 dark:text-gray-300">
+            <p className="text-xs text-gray-600 dark:text-gray-300">
               ≈ {formatBRL(plano.guardarPorMes)} a mais por mês na reserva nos próximos {plano.mesesAteAlvo} meses
             </p>
           </>
         )}
       </div>
 
-      <ul className="mt-3 space-y-1.5 text-[11px]">
+      <ul className="mt-3 space-y-1.5 text-xs">
         <LinhaFgts nome="FGTS (Matheus)" saldo={f.fgtsSaldo} liberacao={plano.liberacaoFgts} uso={plano.usoFgts} mesHoje={mesHoje} alvo={alvo} />
         <LinhaFgts nome="FGTS (esposa)" saldo={f.fgtsEsposaSaldo} liberacao={plano.liberacaoFgtsEsposa} uso={plano.usoFgtsEsposa} mesHoje={mesHoje} alvo={alvo} />
       </ul>
@@ -106,9 +103,9 @@ function LinhaFgts({ nome, saldo, liberacao, uso, mesHoje, alvo }: {
 function Tile({ titulo, valor, sub }: { titulo: string; valor: string; sub?: string }) {
   return (
     <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 min-w-0">
-      <p className="text-[11px] text-gray-500 dark:text-gray-400">{titulo}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{titulo}</p>
       <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 truncate">{valor}</p>
-      {sub && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 leading-tight">{sub}</p>}
+      {sub && <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 leading-tight">{sub}</p>}
     </div>
   )
 }
@@ -163,7 +160,7 @@ function FormFontes({ config, alvo, onFechar, onSalvo }: { config: ConfigFinanci
 
   const campo = (rotulo: string, k: keyof typeof v, tipo: 'moeda' | 'mes' | 'pct') => (
     <label className="block min-w-0">
-      <span className="text-[10px] text-gray-500 dark:text-gray-400">{rotulo}</span>
+      <span className="text-xs text-gray-500 dark:text-gray-400">{rotulo}</span>
       <input
         type={tipo === 'mes' ? 'month' : 'text'}
         inputMode={tipo === 'moeda' ? 'numeric' : tipo === 'pct' ? 'decimal' : undefined}
@@ -177,7 +174,7 @@ function FormFontes({ config, alvo, onFechar, onSalvo }: { config: ConfigFinanci
   return (
     <div className="mt-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 space-y-2">
       <label className="block">
-        <span className="text-[10px] text-gray-500 dark:text-gray-400">Quitar até</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">Quitar até</span>
         <input type="month" value={meta} onChange={e => setMeta(e.target.value)} className={`${INPUT_CLASS} mt-0.5`} />
       </label>
       <div className="grid grid-cols-2 gap-2">
@@ -190,7 +187,7 @@ function FormFontes({ config, alvo, onFechar, onSalvo }: { config: ConfigFinanci
         {campo('Rende (% do CDI)', 'reservaPctCdi', 'pct')}
         {campo('CDI (% a.a.)', 'cdiAA', 'pct')}
       </div>
-      <p className="text-[10px] text-gray-400 dark:text-gray-500">Saldos do FGTS sem o que foi sacado no saque-aniversário.</p>
+      <p className="text-xs text-gray-400 dark:text-gray-500">Saldos do FGTS sem o que foi sacado no saque-aniversário.</p>
       {erro && <p className="text-xs text-red-600">{erro}</p>}
       <div className="flex gap-2">
         <button onClick={onFechar} className="tap-scale px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-500 bg-white dark:bg-gray-900">Cancelar</button>

@@ -76,12 +76,10 @@ export default function SugestoesAssinaturas({ onAdicionarAssinatura: _onAdicion
         onClick={() => setExpandido((v: boolean) => !v)}
         className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-amber-100/60 dark:hover:bg-amber-900/30 transition-colors"
       >
-        <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-none">
-          <Lightbulb className="w-4 h-4 text-amber-600" strokeWidth={2} />
-        </div>
+        <Lightbulb className="w-5 h-5 flex-none text-amber-600" strokeWidth={2} />
         <div className="flex-1 min-w-0 text-left">
           <p className="text-sm font-bold text-amber-800 leading-none">
-            {visiveis.length} sugestão{visiveis.length > 1 ? 'ões' : ''} detectada{visiveis.length > 1 ? 's' : ''}
+            {visiveis.length} {visiveis.length > 1 ? 'sugestões' : 'sugestão'} detectada{visiveis.length > 1 ? 's' : ''}
           </p>
           <p className="text-xs text-amber-600 mt-0.5">Gastos recorrentes que podem ser assinaturas</p>
         </div>

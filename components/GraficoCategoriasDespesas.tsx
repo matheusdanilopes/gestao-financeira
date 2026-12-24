@@ -368,7 +368,7 @@ export default function GraficoCategoriasDespesas({ mesAtual, ativo = true, onCa
       </div>
 
       <div className="flex items-center justify-between mt-3.5 flex-wrap gap-2">
-        <p className="flex items-center gap-3 text-[11px] text-gray-400">
+        <p className="flex items-center gap-3 text-xs text-gray-400">
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-2.5 h-2.5 rounded bg-slate-300 dark:bg-slate-500 opacity-70" />
             Previsto
@@ -385,7 +385,7 @@ export default function GraficoCategoriasDespesas({ mesAtual, ativo = true, onCa
           )}
         </p>
         {overCount > 0 && (
-          <span className="text-[11px] font-semibold text-red-500 bg-red-50 dark:bg-red-900/20 px-2.5 py-0.5 rounded-full">
+          <span className="text-xs font-semibold text-red-500 bg-red-50 dark:bg-red-900/20 px-2.5 py-0.5 rounded-md">
             {overCount} {overCount === 1 ? 'categoria acima' : 'categorias acima'} do previsto
           </span>
         )}

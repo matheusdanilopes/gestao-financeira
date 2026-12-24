@@ -93,7 +93,7 @@ function Rosca({ grafico, isDark }: { grafico: EspecGrafico; isDark: boolean }) 
       <div className="relative mx-auto" style={{ height: 160, width: 160 }} role="img" aria-label={titulo || 'Gráfico'}>
         <Doughnut data={data} options={options} />
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-[10px] text-gray-500 dark:text-gray-400">Total</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">Total</span>
           <span className="text-sm font-bold text-gray-800 dark:text-gray-100 num">{eixoCurto(Math.round(total), unidade)}</span>
         </div>
       </div>
@@ -199,7 +199,7 @@ export default function GraficoChat({ grafico }: { grafico: EspecGrafico }) {
           type="button"
           onClick={() => setVerTabela(v => !v)}
           aria-label={verTabela ? 'Ver como gráfico' : 'Ver como tabela'}
-          className="shrink-0 inline-flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400 rounded-lg px-1.5 py-1 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          className="shrink-0 inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 rounded-lg px-1.5 py-1 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
         >
           {verTabela ? <BarChart3 className="w-3 h-3" /> : <Table2 className="w-3 h-3" />}
           {verTabela ? 'Gráfico' : 'Tabela'}

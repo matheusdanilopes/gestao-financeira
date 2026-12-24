@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, CalendarClock, CheckCircle2, Landmark, Settings2 } from 'lucide-react'
+import { AlertTriangle, CalendarClock, CheckCircle2, Settings2 } from 'lucide-react'
 import { formatBRL } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { EstadoFinanciamento } from '@/lib/financiamento/useFinanciamento'
@@ -28,9 +28,6 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center">
-          <Landmark className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-        </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
             {config.nome}
@@ -50,7 +47,7 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
       </p>
 
       <div className="mt-4">
-        <div className="flex justify-between text-[11px] text-gray-500 dark:text-gray-400 mb-1">
+        <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
           <span>{pct(quitado, 1)} quitado</span>
           <span>de {formatBRL(config.valorFinanciado)} financiados</span>
         </div>
@@ -105,10 +102,10 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
         >
           <CalendarClock className="w-5 h-5 text-sky-500 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">Próxima prestação · nº {proxima.numero}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Próxima prestação · nº {proxima.numero}</p>
             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
               {dataBr(proxima.vencimento)} · {proxima.fgts ? `${formatBRL(proxima.aPagar)} a pagar (parcela ${formatBRL(proxima.parcela)} − FGTS ${formatBRL(proxima.fgts.valor)})` : formatBRL(proxima.parcela)}
-              {!proxima.oficial && <span className="ml-1 text-[10px] font-normal text-gray-400">(estimado)</span>}
+              {!proxima.oficial && <span className="ml-1 text-xs font-normal text-gray-400">(estimado)</span>}
             </p>
           </div>
         </button>
@@ -120,9 +117,9 @@ export default function ResumoFinanciamento({ estado, onAbrirPrestacao, onParame
 function Tile({ titulo, valor, sub }: { titulo: string; valor: string; sub?: string }) {
   return (
     <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 min-w-0">
-      <p className="text-[11px] text-gray-500 dark:text-gray-400">{titulo}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{titulo}</p>
       <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 truncate">{valor}</p>
-      {sub && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 leading-tight">{sub}</p>}
+      {sub && <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 leading-tight">{sub}</p>}
     </div>
   )
 }

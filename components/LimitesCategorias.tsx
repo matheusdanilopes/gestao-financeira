@@ -146,7 +146,7 @@ export default function LimitesCategorias({ mesAtual, cartao1Nome = 'Cartão 1',
             <div key={categoria}>
               <div className="flex justify-between items-baseline mb-1">
                 <span className="text-xs font-medium text-gray-700">{categoria}</span>
-                <span className={`text-[11px] font-semibold num ${pct >= 100 ? 'text-red-500' : pct >= 80 ? 'text-amber-500' : 'text-gray-400'}`}>
+                <span className={`text-xs font-semibold num ${pct >= 100 ? 'text-red-500' : pct >= 80 ? 'text-amber-500' : 'text-gray-400'}`}>
                   {formatBRL(gasto)} / {formatBRL(limite)}
                 </span>
               </div>
@@ -157,7 +157,7 @@ export default function LimitesCategorias({ mesAtual, cartao1Nome = 'Cartão 1',
                 />
               </div>
               {pct >= 80 && (
-                <p className="text-[10px] text-right mt-0.5 font-semibold" style={{ color: pct >= 100 ? '#ef4444' : '#f59e0b' }}>
+                <p className="text-xs text-right mt-0.5 font-semibold" style={{ color: pct >= 100 ? '#ef4444' : '#f59e0b' }}>
                   {pct >= 100 ? `Limite ultrapassado em ${formatBRL(gasto - limite)}` : `${pct.toFixed(0)}% do limite`}
                 </p>
               )}
@@ -173,9 +173,6 @@ export default function LimitesCategorias({ mesAtual, cartao1Nome = 'Cartão 1',
   return (
     <div className="bg-white rounded-3xl shadow-soft p-4">
       <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center">
-          <Target className="w-4 h-4 text-amber-600" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800">Limites de Orçamento</h2>
       </div>
       {conteudo}

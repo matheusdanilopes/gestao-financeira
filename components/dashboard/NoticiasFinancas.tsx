@@ -23,7 +23,7 @@ export default function NoticiasFinancas() {
         rel="noopener noreferrer"
         className="block min-h-[64px] rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
       >
-        <p className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+        <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
           <span className="font-bold text-primary-600 dark:text-primary-300">{n.fonte}</span>
           {n.data && <span>· {tempoRelativo(n.data)}</span>}
           <ExternalLink className="w-3 h-3 ml-auto shrink-0" aria-hidden="true" />

@@ -197,7 +197,7 @@ export default function TelegramVinculo() {
               href={estado.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-full transition-all active:scale-[0.97]"
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-xl transition-all active:scale-[0.97]"
             >
               <Send className="w-4 h-4" />
               Abrir no Telegram
@@ -212,7 +212,7 @@ export default function TelegramVinculo() {
               Novo link
             </button>
           </div>
-          <p className="text-[11px] text-gray-400 flex items-center gap-1.5">
+          <p className="text-xs text-gray-400 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
             Aguardando você tocar em Iniciar no Telegram…
           </p>
@@ -226,7 +226,7 @@ export default function TelegramVinculo() {
           <button
             onClick={gerarLink}
             disabled={ocupado}
-            className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-full transition-all active:scale-[0.97] disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-xl transition-all active:scale-[0.97] disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
             {ocupado ? 'Gerando…' : 'Conectar Telegram'}

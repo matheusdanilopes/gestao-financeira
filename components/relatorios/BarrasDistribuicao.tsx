@@ -60,7 +60,7 @@ export default function BarrasDistribuicao({
             />
           </div>
           {'detalhe' in item && item.detalhe && (
-            <p className="text-[11px] text-gray-400">{item.detalhe}</p>
+            <p className="text-xs text-gray-400">{item.detalhe}</p>
           )}
         </li>
       ))}

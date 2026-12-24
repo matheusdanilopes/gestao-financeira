@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { History, X, Plus, Sparkles, Trash2, MessageSquare, Send } from 'lucide-react'
+import { X, Plus, Sparkles, Trash2, MessageSquare, Send } from 'lucide-react'
 import ModalPortal from '@/components/ModalPortal'
 import type { ConversaResumo } from '@/lib/useChatFinanceiro'
 
@@ -69,9 +69,6 @@ export function ConversationDrawer({
         >
           <header className="flex items-center justify-between px-4 py-4 border-b border-gray-100 dark:border-gray-700/60">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-violet-500 flex items-center justify-center shrink-0">
-                <History className="w-3.5 h-3.5 text-white" />
-              </div>
               <h2 className="font-semibold text-gray-800 dark:text-gray-100 text-sm tracking-tight truncate">Conversas</h2>
             </div>
             <button
@@ -118,7 +115,7 @@ export function ConversationDrawer({
                           <button onClick={() => setConfirmando(null)} className="text-xs text-gray-500 dark:text-gray-400 px-2.5 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                             Não
                           </button>
-                          <button onClick={() => excluir(conv.id)} className="text-xs text-white bg-red-500 hover:bg-red-600 px-2.5 py-1.5 rounded-xl font-semibold transition-colors">
+                          <button onClick={() => excluir(conv.id)} className="text-xs text-white bg-red-600 hover:bg-red-800 px-2.5 py-1.5 rounded-xl font-semibold transition-colors">
                             Excluir
                           </button>
                         </div>
@@ -145,7 +142,7 @@ export function ConversationDrawer({
                           <span className={`block text-xs font-semibold truncate leading-snug ${ativa ? 'text-primary-700 dark:text-primary-400' : 'text-gray-700 dark:text-gray-300'}`}>
                             {conv.preview}
                           </span>
-                          <span className="block text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">
+                          <span className="block text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                             {rotularData(conv.created_at)} · {conv.message_count} mensagens
                             {conv.telegram && (
                               <span className="inline-flex items-center gap-0.5 ml-1.5 align-middle text-sky-500 dark:text-sky-400">

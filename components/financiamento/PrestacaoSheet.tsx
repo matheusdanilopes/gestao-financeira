@@ -117,7 +117,7 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
           </div>
 
           <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-4 mb-4">
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">{pag ? 'Valor pago' : 'Valor da prestação'}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{pag ? 'Valor pago' : 'Valor da prestação'}</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatBRL(pag ? pag.valor : (p.fgts ? p.aPagar : p.parcela))}</p>
             {p.fgts && !pag && (
               <p className="text-xs text-violet-600 dark:text-violet-400 mt-0.5">
@@ -135,7 +135,7 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
                 </div>
               ))}
             </dl>
-            {pag && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-2">{origemValores}</p>}
+            {pag && <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">{origemValores}</p>}
           </div>
 
 
@@ -144,14 +144,14 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
               <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">FGTS nesta parcela</p>
               <div className="flex gap-2 items-end">
                 <label className="block flex-1">
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400">FGTS usado (R$)</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">FGTS usado (R$)</span>
                   <input inputMode="numeric" value={fgts} onChange={e => setFgts(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
                 </label>
                 <button onClick={salvarFgts} disabled={salvando} className="tap-scale px-4 py-3 rounded-2xl text-sm font-semibold text-violet-700 bg-violet-50 dark:text-violet-300 dark:bg-violet-900/30 disabled:opacity-50">
                   Salvar FGTS
                 </button>
               </div>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
                 Não é amortização extra: saldo, juros e amortização não mudam. {p.fgts.observacao ?? ''}
               </p>
             </div>
@@ -160,15 +160,15 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
           <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Pagamento</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Valor pago (R$)</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Valor pago (R$)</span>
               <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
             </label>
             <label className="block">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Data</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Data</span>
               <input type="date" value={data} onChange={e => setData(e.target.value)} className={`${INPUT_CLASS} mt-1`} />
             </label>
           </div>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
             {p.despesa
               ? <>{pagoNaDespesa ? 'Baixa feita' : 'Ao confirmar, a baixa é feita'} na despesa <b>{p.despesa.item}</b> de {mesDespesa} em Finanças → Despesas.</>
               : <>Ao confirmar, será criada a despesa <b>{despesaNome}</b> em {mesDespesa}, já com a baixa.</>}

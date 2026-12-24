@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AlertTriangle, PiggyBank, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import { alertasFgts, type Ancora } from '@/lib/financiamento/calculo'
@@ -68,9 +68,6 @@ export default function ExtrasRealizados({ config, ancora, extras, bloqueado, on
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-full bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center">
-          <PiggyBank className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Amortizações extras realizadas
           <InfoPopover texto="Registre cada aporte feito na Caixa (FGTS, reserva ou outro) com a opção “reduzir prazo”. O app abate o valor do saldo depois da prestação do mês e recalcula os meses restantes. Aportes anteriores à última prestação com saldo do extrato já estão nesse saldo e não são abatidos de novo. Usar FGTS atualiza a data do último uso (carência de 24 meses)." />
@@ -86,23 +83,23 @@ export default function ExtrasRealizados({ config, ancora, extras, bloqueado, on
         <div className="mt-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Valor (R$)</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Valor (R$)</span>
               <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
             </label>
             <label className="block">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Data</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Data</span>
               <input type="date" value={data} onChange={e => setData(e.target.value)} className={`${INPUT_CLASS} mt-1`} />
             </label>
           </div>
           <label className="block">
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">Origem</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">Origem</span>
             <select value={fonte} onChange={e => setFonte(e.target.value as FonteAporte)} className={`${INPUT_CLASS} mt-1`}>
               {(Object.keys(FONTE_LABEL) as FonteAporte[]).map(f => <option key={f} value={f}>{FONTE_LABEL[f]}</option>)}
             </select>
           </label>
           <input value={obs} onChange={e => setObs(e.target.value)} className={INPUT_CLASS} placeholder="Observação (opcional)" maxLength={200} />
           {alerta && (
-            <p className="flex gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+            <p className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {alerta.mensagem}
             </p>
           )}
@@ -115,14 +112,14 @@ export default function ExtrasRealizados({ config, ancora, extras, bloqueado, on
       {erro && <p className="mt-2 text-xs text-red-600">{erro}</p>}
 
       {extras.length === 0 ? (
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-2 ml-10">Nenhuma amortização extra registrada desde a prestação {ancora.numero}.</p>
+        <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">Nenhuma amortização extra registrada desde a prestação {ancora.numero}.</p>
       ) : (
         <ul className="mt-3 space-y-1.5">
           {[...extras].reverse().map(a => (
             <li key={a.id} className="flex items-center gap-2 rounded-xl bg-gray-50 dark:bg-gray-800/60 px-2.5 py-2">
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{formatBRL(a.valor)} · {FONTE_LABEL[a.fonte]}</p>
-                <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate">
+                <p className="text-xs text-gray-400 dark:text-gray-500 truncate">
                   {dataBr(a.data)}{a.observacao ? ` · ${a.observacao}` : ''}
                   {a.data <= ancora.vencimento ? ' · já incluída no saldo do extrato' : ''}
                 </p>

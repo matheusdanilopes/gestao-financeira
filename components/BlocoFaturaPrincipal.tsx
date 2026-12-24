@@ -85,7 +85,7 @@ function LinhaACair({ item }: { item: ItemACair }) {
       <ChevronRight className="w-3 h-3 text-gray-300 -mr-0.5 shrink-0" />
     </>
   )
-  const classe = 'flex w-full items-center gap-1.5 py-0.5 text-[11px] text-gray-500 active:opacity-70'
+  const classe = 'flex w-full items-center gap-1.5 py-0.5 text-xs text-gray-500 active:opacity-70'
   if (item.href) return <Link href={item.href} className={classe}>{conteudo}</Link>
   return <button type="button" onClick={item.onClick} className={classe}>{conteudo}</button>
 }
@@ -181,7 +181,7 @@ export default function BlocoFaturaPrincipal({ bloco, onComposicao, onProjecao }
       {bloco.assinaturasDivergentes.length > 0 && (
         <div className="mt-1">
           {bloco.assinaturasDivergentes.map((d) => (
-            <div key={d.nome} className="flex justify-between text-[11px] gap-1 text-amber-600">
+            <div key={d.nome} className="flex justify-between text-xs gap-1 text-amber-600">
               <span className="truncate shrink" title={d.nome}>⚠ {d.nome}</span>
               <span className="font-medium num shrink-0 whitespace-nowrap">{d.diff > 0 ? '+' : ''}{fmt(d.diff)}</span>
             </div>

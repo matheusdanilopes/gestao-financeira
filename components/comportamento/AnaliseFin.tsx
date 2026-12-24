@@ -46,13 +46,13 @@ function ComoCalculei({ children }: { children: React.ReactNode }) {
   return (
     <details className="group rounded-2xl bg-gray-50 border border-gray-100">
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 px-3 py-2
-                          text-[11px] font-semibold text-primary-700 rounded-2xl
+                          text-xs font-semibold text-primary-700 rounded-2xl
                           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300">
         <Calculator className="w-3.5 h-3.5" strokeWidth={2} />
         Como calculei
         <ChevronDown className="w-3.5 h-3.5 ml-auto transition-transform group-open:rotate-180" />
       </summary>
-      <div className="px-3 pb-3 space-y-1.5 text-[11px] text-gray-600 leading-snug">{children}</div>
+      <div className="px-3 pb-3 space-y-1.5 text-xs text-gray-600 leading-snug">{children}</div>
     </details>
   )
 }
@@ -64,7 +64,7 @@ export function RecadoFin({ analise: a, metricas: m }: { analise: AnaliseIA; met
   return (
     <Caixa>
       {fatura && (
-        <p className="text-[11px] font-semibold text-gray-500 flex items-center gap-1.5">
+        <p className="text-xs font-semibold text-gray-500 flex items-center gap-1.5">
           <CalendarDays className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
           {fatura.titulo} · {fatura.compras}
         </p>
@@ -80,7 +80,7 @@ export function RecadoFin({ analise: a, metricas: m }: { analise: AnaliseIA; met
         <p className="text-xs text-gray-500 flex items-center gap-1.5 flex-wrap">
           <Sparkles className="w-3.5 h-3.5 text-violet-500" strokeWidth={2} />
           Seu jeito de gastar:
-          <span className="font-semibold text-violet-700 bg-violet-50 rounded-full px-2 py-0.5">{a.perfil.nome}</span>
+          <span className="font-semibold text-violet-700 bg-violet-50 rounded-md px-2 py-0.5">{a.perfil.nome}</span>
         </p>
       )}
     </Caixa>
@@ -113,7 +113,7 @@ export function SaudeSimples({ metricas: m, notaAnterior }: { metricas: Metricas
           <p className="text-lg font-bold text-gray-900 leading-tight">{rotuloNota(nota)}</p>
           <p className="text-xs text-gray-600 leading-snug">{significadoNota(nota)}</p>
           {delta !== null && delta !== 0 && (
-            <p className={`text-[11px] font-semibold ${delta > 0 ? 'text-green-600' : 'text-red-500'}`}>
+            <p className={`text-xs font-semibold ${delta > 0 ? 'text-green-600' : 'text-red-500'}`}>
               {delta > 0 ? '+' : ''}{delta} pontos desde a análise anterior
             </p>
           )}
@@ -142,7 +142,7 @@ export function ProximoMesSimples({ p }: { p: ProximoMes }) {
           <p className="text-2xl font-bold text-gray-900 num leading-tight">
             {brl(p.tetoSemanal)} <span className="text-sm font-semibold text-gray-500">por semana</span>
           </p>
-          <p className="text-[11px] text-gray-400">em compras novas e extras, depois de pagar contas, parcelas e assinaturas.</p>
+          <p className="text-xs text-gray-400">em compras novas e extras, depois de pagar contas, parcelas e assinaturas.</p>
         </div>
       ) : (
         <p className="text-sm font-semibold text-red-600 leading-snug">
@@ -214,7 +214,7 @@ export function Dicas({ analise: a }: { analise: AnaliseIA }) {
           <p className="text-xl font-bold text-green-700 num leading-tight">
             {brl(total)} <span className="text-sm font-semibold">por mês</span>
           </p>
-          <p className="text-[11px] text-green-700 num">≈ {brl(total * 12)} em um ano</p>
+          <p className="text-xs text-green-700 num">≈ {brl(total * 12)} em um ano</p>
         </div>
       )}
       <ol className="space-y-3">
@@ -228,12 +228,12 @@ export function Dicas({ analise: a }: { analise: AnaliseIA }) {
               <p className="text-xs text-gray-600 leading-snug">{p.porque}</p>
               <p className="flex flex-wrap gap-1.5 pt-0.5">
                 {p.economiaMensal > 0 && (
-                  <span className="text-[11px] font-semibold text-green-700 bg-green-50 rounded-full px-2 py-0.5 num">
+                  <span className="text-xs font-semibold text-green-700 bg-green-50 rounded-md px-2 py-0.5 num">
                     economiza {brl(p.economiaMensal)}/mês
                   </span>
                 )}
-                <span className="text-[11px] text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">{DIFICULDADE[p.dificuldade] ?? 'Médio'}</span>
-                {p.prazo && <span className="text-[11px] text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">{p.prazo}</span>}
+                <span className="text-xs text-gray-500 bg-gray-100 rounded-md px-2 py-0.5">{DIFICULDADE[p.dificuldade] ?? 'Médio'}</span>
+                {p.prazo && <span className="text-xs text-gray-500 bg-gray-100 rounded-md px-2 py-0.5">{p.prazo}</span>}
               </p>
             </div>
           </li>
@@ -261,7 +261,7 @@ export function ConversarComFin() {
   return (
     <Link
       href="/chat?analise=1"
-      className="w-full py-3.5 rounded-full font-semibold text-sm text-white bg-primary-600 flex items-center justify-center gap-2
+      className="w-full py-3.5 rounded-xl font-semibold text-sm text-white bg-primary-600 flex items-center justify-center gap-2
                  transition-all duration-150 ease-spring active:scale-[0.98]
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-400"
     >
@@ -276,7 +276,7 @@ export function SeloConferencia({ analise: a }: { analise: AnaliseIA }) {
   if (!a.conferencia || a.conferencia.citados === 0) return null
   const { citados, removidos } = a.conferencia
   return (
-    <p className="text-[11px] text-gray-500 text-center leading-snug px-2 flex items-center justify-center gap-1">
+    <p className="text-xs text-gray-500 text-center leading-snug px-2 flex items-center justify-center gap-1">
       <ShieldCheck className="w-3.5 h-3.5 text-green-600 shrink-0" strokeWidth={2} />
       {removidos.length === 0
         ? `Os ${citados} valores em reais desta análise foram conferidos com os seus dados.`

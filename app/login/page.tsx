@@ -128,7 +128,7 @@ export default function LoginPage() {
           {erro && (
             <div className="bg-red-50 border border-red-100 rounded-2xl px-4 py-3 flex items-start gap-2.5">
               <span className="w-4 h-4 rounded-full bg-red-400 flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-white text-[9px] font-bold leading-none">!</span>
+                <span className="text-white text-xs font-bold leading-none">!</span>
               </span>
               <p className="text-sm text-red-600">{erro}</p>
             </div>
@@ -152,8 +152,8 @@ export default function LoginPage() {
         </form>
 
         {/* Rodapé discreto */}
-        <p className="text-center text-[11px] text-gray-300 mt-6 tracking-wide">
-          ACESSO RESTRITO
+        <p className="text-center text-xs text-gray-400 mt-6">
+          Acesso restrito
         </p>
       </div>
     </div>

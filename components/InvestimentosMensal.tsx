@@ -453,7 +453,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
       {/* Toast */}
       {toast && (
         <div className={`toast-enter fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium shadow-float ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-500 text-white'
+          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
         }`}>
           {toast.msg}
         </div>
@@ -462,31 +462,28 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
       {/* Resumo */}
       <div className="bg-white rounded-3xl shadow-soft p-4">
         <div className="flex items-center gap-2 mb-3.5">
-          <div className="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center">
-            <PiggyBank className="w-4 h-4 text-violet-600" />
-          </div>
           <span className="font-semibold text-gray-800 text-sm">Resumo de Investimentos</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 mb-3.5">
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
-            <p className="text-[11px] font-semibold text-gray-500 mb-0.5">Saldo atual</p>
+            <p className="text-xs font-semibold text-gray-500 mb-0.5">Saldo atual</p>
             <p className={`text-base font-bold num ${saldo >= 0 ? 'text-gray-800' : 'text-red-600'}`}>
               {formatBRL(saldo)}
             </p>
           </div>
           <div className="bg-violet-50 rounded-2xl p-3 text-center">
-            <p className="text-[11px] font-semibold text-violet-400 mb-0.5">Meta prevista</p>
+            <p className="text-xs font-semibold text-violet-600 mb-0.5">Meta prevista</p>
             <p className={`text-base font-bold num ${totalMetaPrevisto >= 0 ? 'text-violet-700' : 'text-red-600'}`}>
               {formatBRL(totalMetaPrevisto)}
             </p>
-            <p className="text-[10px] text-violet-400 tabular-nums mt-0.5">{totalPercentual.toFixed(0)}% do previsto</p>
+            <p className="text-xs text-violet-600 tabular-nums mt-0.5">{totalPercentual.toFixed(0)}% do previsto</p>
           </div>
           <div className="bg-emerald-50 rounded-2xl p-3 text-center">
-            <p className="text-[11px] font-semibold text-emerald-500 mb-0.5">Total aportado</p>
+            <p className="text-xs font-semibold text-emerald-500 mb-0.5">Total aportado</p>
             <p className="text-base font-bold text-emerald-700 num">{formatBRL(totalAportadoGeral)}</p>
           </div>
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
-            <p className="text-[11px] font-semibold text-gray-500 mb-0.5">Restante</p>
+            <p className="text-xs font-semibold text-gray-500 mb-0.5">Restante</p>
             <p className={`text-base font-bold num ${totalMeta - totalAportadoGeral > 0 ? 'text-gray-700' : 'text-emerald-600'}`}>
               {formatBRL(Math.max(0, totalMeta - totalAportadoGeral))}
             </p>
@@ -504,7 +501,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               style={{ '--bar-w': `${progressoGeralPct}%` } as React.CSSProperties}
             />
           </div>
-          <div className="flex justify-between text-[10px] text-gray-400 mt-1.5 tabular-nums">
+          <div className="flex justify-between text-xs text-gray-400 mt-1.5 tabular-nums">
             <span>Alocação: {formatDecimal(totalPercentual)}%</span>
             <span>{formatDecimal(Math.max(0, 100 - totalPercentual))}% disponível para alocar</span>
           </div>
@@ -518,7 +515,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               <button
                 key={f}
                 onClick={() => setFiltroStatus(f)}
-                className={`text-xs px-3 py-1 rounded-full font-medium transition-all duration-150 active:scale-95 ${
+                className={`text-xs px-3 py-1 rounded-xl font-medium transition-all duration-150 active:scale-95 ${
                   filtroStatus === f
                     ? 'bg-primary-600 text-white'
                     : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
@@ -607,7 +604,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
                         Calculado {formatBRL(meta)}
                       </p>
                       {metaPrevista !== meta && metaPrevista > 0 && (
-                        <p className="text-xs text-violet-400">
+                        <p className="text-xs text-violet-600">
                           Previsto {formatBRL(metaPrevista)}
                         </p>
                       )}
@@ -743,7 +740,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               <button onClick={() => setModalAporte(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
                 Cancelar
               </button>
-              <button onClick={salvarAporte} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold">
+              <button onClick={salvarAporte} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
                 Confirmar
               </button>
             </div>
@@ -790,7 +787,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
                         </button>
                         <button
                           onClick={() => { excluirAporte(a); setAportePendingDelete(null) }}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-500 text-white hover:bg-red-600 transition"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
                         >
                           Excluir
                         </button>
@@ -824,7 +821,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
                   observacao: '',
                 })
               }}
-              className="w-full mt-4 py-3 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
+              className="w-full mt-4 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
             >
               <CirclePlus className="w-4 h-4" />
               Novo aporte
@@ -918,7 +915,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               <button onClick={fecharModal} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
                 Cancelar
               </button>
-              <button onClick={salvar} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold">
+              <button onClick={salvar} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
                 Salvar
               </button>
             </div>
@@ -953,7 +950,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               <button onClick={fecharModal} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
                 Cancelar
               </button>
-              <button onClick={() => excluir(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-full bg-red-500 text-white font-semibold">
+              <button onClick={() => excluir(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold">
                 Excluir
               </button>
             </div>
@@ -995,7 +992,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
               <button
                 onClick={confirmarImportar}
                 disabled={importando || previewImport.itens.length === 0}
-                className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold disabled:opacity-50"
+                className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold disabled:opacity-50"
               >
                 {importando ? 'Importando…' : 'Confirmar'}
               </button>

@@ -637,21 +637,21 @@ export default function GraficoGastosDiarios({
           {/* Summary row */}
           <div className="flex items-end justify-between mb-3">
             <div>
-              <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+              <p className="text-xs font-semibold text-gray-500 mb-0.5">
                 Total da fatura
               </p>
               <p className="text-2xl font-bold text-violet-500 num leading-none">{formatBRL(totalFat)}</p>
             </div>
             {peakDay.total > 0 && (
               <div className="text-right">
-                <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+                <p className="text-xs font-semibold text-gray-500 mb-0.5">
                   Maior gasto
                 </p>
                 <div className="flex items-center justify-end gap-1.5">
                   <span className="text-sm font-bold text-gray-600 num">
                     {formatBRL(peakDay.total)}
                   </span>
-                  <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">
+                  <span className="text-xs font-semibold text-gray-500 bg-gray-100 rounded-md px-2 py-0.5">
                     {peakDay.label}
                   </span>
                 </div>
@@ -666,32 +666,32 @@ export default function GraficoGastosDiarios({
                 <div className="flex flex-col gap-0.5">
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-sm font-bold text-violet-400 num">{formatBRL(burndownHover.real)}</span>
-                    <span className="text-[11px] text-gray-500">restante</span>
-                    <span className="text-[11px] text-gray-400">·</span>
+                    <span className="text-xs text-gray-500">restante</span>
+                    <span className="text-xs text-gray-400">·</span>
                     <span className="text-xs text-gray-400">{burndownHover.fullLabel}</span>
                   </div>
                   {burndownHover.projecao !== null && (
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-sm font-semibold text-slate-400 num">{formatBRL(burndownHover.projecao)}</span>
-                      <span className="text-[11px] text-gray-500">tendência de fechamento</span>
+                      <span className="text-xs text-gray-500">tendência de fechamento</span>
                     </div>
                   )}
                 </div>
               ) : (
-                <span className="text-[11px] text-gray-600 select-none">Arraste para ver o saldo restante</span>
+                <span className="text-xs text-gray-600 select-none">Arraste para ver o saldo restante</span>
               )
             ) : hoveredPoint ? (
               <div className="flex items-baseline gap-2">
                 <span className="text-sm font-bold text-violet-400 num">{formatBRL(hoveredPoint.total)}</span>
                 <span className="text-xs text-gray-400">{hoveredPoint.fullLabel}</span>
                 {hoveredPoint.count > 0 && (
-                  <span className="text-[11px] text-gray-500">
+                  <span className="text-xs text-gray-500">
                     · {hoveredPoint.count} lançamento{hoveredPoint.count !== 1 ? 's' : ''}
                   </span>
                 )}
               </div>
             ) : (
-              <span className="text-[11px] text-gray-600 select-none">Arraste para ver o dia</span>
+              <span className="text-xs text-gray-600 select-none">Arraste para ver o dia</span>
             )}
           </div>
 

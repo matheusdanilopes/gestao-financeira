@@ -56,7 +56,7 @@ function BotaoCopiar({ texto }: { texto: string }) {
     <button
       onClick={copiar}
       aria-label={copiado ? 'Resposta copiada' : 'Copiar resposta'}
-      className={`inline-flex items-center gap-1.5 text-[11px] rounded-full transition-colors ${
+      className={`inline-flex items-center gap-1.5 text-xs rounded-full transition-colors ${
         copiado ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400'
       }`}
     >
@@ -81,7 +81,7 @@ function Avaliacao({
   const [comentario, setComentario] = useState('')
   const [enviado, setEnviado] = useState(false)
 
-  const base = 'inline-flex items-center rounded-full p-1 transition-colors'
+  const base = 'inline-flex items-center rounded-2xl p-1 transition-colors'
   const inativo = 'text-gray-400 dark:text-gray-500 hover:text-primary-600 dark:hover:text-primary-400'
 
   return (
@@ -126,15 +126,15 @@ function Avaliacao({
             onChange={e => setComentario(e.target.value)}
             maxLength={1000}
             placeholder="O que estava errado? (opcional)"
-            className="flex-1 min-w-0 text-[12px] rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 px-3 py-1.5 text-gray-700 dark:text-gray-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-400"
+            className="flex-1 min-w-0 text-[12px] rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 px-3 py-1.5 text-gray-700 dark:text-gray-200 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-400"
           />
-          <button type="submit" className="text-[11px] font-medium text-primary-600 dark:text-primary-400 px-2 py-1.5">
+          <button type="submit" className="text-xs font-medium text-primary-600 dark:text-primary-400 px-2 py-1.5">
             Enviar
           </button>
         </form>
       )}
       {enviado && valor === -1 && (
-        <span className="basis-full text-[10px] text-gray-400 dark:text-gray-500">Obrigado — isso ajuda o Fin a melhorar.</span>
+        <span className="basis-full text-xs text-gray-400 dark:text-gray-500">Obrigado — isso ajuda o Fin a melhorar.</span>
       )}
     </>
   )
@@ -155,7 +155,7 @@ const TrilhaFerramentas = memo(function TrilhaFerramentas({ itens }: { itens: st
       {unicos.map(item => (
         <span
           key={item}
-          className="text-[10px] leading-none text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-700 rounded-full px-2 py-1"
+          className="text-xs leading-none text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-700 rounded-md px-2 py-1"
         >
           {item}
         </span>
@@ -188,20 +188,20 @@ export const MessageBubble = memo(function MessageBubble({
       >
         {ehUsuario ? mensagem.content : <MarkdownMessage texto={mensagem.content} />}
         {ehUsuario && mensagem.anexo && (
-          <span className="mt-1.5 flex items-center gap-1 justify-end text-[10px] leading-none text-white/75">
+          <span className="mt-1.5 flex items-center gap-1 justify-end text-xs leading-none text-white/75">
             <Paperclip className="w-2.5 h-2.5" />
             {mensagem.anexo}
           </span>
         )}
         {mensagem.aviso && (
-          <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-amber-600 dark:text-amber-400">
+          <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-amber-600 dark:text-amber-400">
             <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
             {mensagem.aviso}
           </p>
         )}
         {mensagem.telegram && (
           <span
-            className={`mt-1.5 flex items-center gap-1 text-[10px] leading-none ${
+            className={`mt-1.5 flex items-center gap-1 text-xs leading-none ${
               ehUsuario ? 'text-white/70 justify-end' : 'text-gray-400 dark:text-gray-500'
             }`}
           >
@@ -215,7 +215,7 @@ export const MessageBubble = memo(function MessageBubble({
               <button
                 onClick={() => onOuvir(mensagem.content)}
                 aria-label="Ouvir resposta"
-                className="inline-flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-500 rounded-full transition-colors hover:text-primary-600 dark:hover:text-primary-400"
+                className="inline-flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 rounded-full transition-colors hover:text-primary-600 dark:hover:text-primary-400"
               >
                 <Volume2 className="w-3.5 h-3.5" />
                 Ouvir
@@ -225,11 +225,11 @@ export const MessageBubble = memo(function MessageBubble({
             {onAvaliar && mensagem.dbId && (
               <Avaliacao valor={mensagem.avaliacao} onAvaliar={(v, c) => onAvaliar(mensagem.id, v, c)} />
             )}
-            <time className="ml-auto text-[10px] text-gray-300 dark:text-gray-600 tabular-nums">{horaDe(mensagem.ts)}</time>
+            <time className="ml-auto text-xs text-gray-300 dark:text-gray-600 tabular-nums">{horaDe(mensagem.ts)}</time>
           </div>
         )}
         {ehUsuario && (
-          <time className="block mt-1 text-right text-[10px] text-white/60 tabular-nums">{horaDe(mensagem.ts)}</time>
+          <time className="block mt-1 text-right text-xs text-white/60 tabular-nums">{horaDe(mensagem.ts)}</time>
         )}
         {!ehUsuario && mensagem.ferramentas && <TrilhaFerramentas itens={mensagem.ferramentas} />}
       </div>
@@ -286,7 +286,7 @@ function AtividadeAgente({ status, ferramentas }: { status: string | null; ferra
       {ferramentas.length > 1 && (
         <ul className="space-y-0.5 pl-[26px]">
           {ferramentas.slice(0, -1).slice(-3).map((f, i) => (
-            <li key={`${f}-${i}`} className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center gap-1.5">
+            <li key={`${f}-${i}`} className="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1.5">
               <span className="w-1 h-1 rounded-full bg-emerald-400 shrink-0" />
               {f}
             </li>

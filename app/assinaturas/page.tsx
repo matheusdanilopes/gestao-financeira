@@ -11,9 +11,7 @@ export default function AssinaturasPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
-      <PageHeader title="Assinaturas">
-        <MonthSelector tone="inverse" value={mesAtual} onChange={setMesAtual} />
-      </PageHeader>
+      <PageHeader title="Assinaturas" periodo={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />} />
 
       <div className="page-content">
         <SugestoesAssinaturas />

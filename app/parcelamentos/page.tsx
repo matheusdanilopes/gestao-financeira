@@ -30,9 +30,8 @@ export default function ParcelamentosPage() {
       <PageHeader
         title="Parcelamentos"
         info="Apoio estratégico para gerir suas compras parceladas: seu limite mensal em destaque, projeção dos próximos meses, um simulador para testar uma compra antes de parcelar, e o controle de limite mensal por pessoa. Se um mês não tiver limite próprio, ele herda o valor do mês anterior configurado, e você pode alterá-lo livremente sem afetar o histórico."
-      >
-        <MonthSelector tone="inverse" value={mesAtual} onChange={setMesAtual} />
-      </PageHeader>
+        periodo={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />}
+      />
 
       <div className="page-content space-y-4">
         <MeuLimiteParcelamentoCard resumo={resumoLimites} />

@@ -343,7 +343,7 @@ export default function GraficoVariacaoCategorias({
       {/* Resumo do período */}
       <div className="flex items-end justify-between mb-4 gap-3">
         <div>
-          <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+          <p className="text-xs font-semibold text-gray-500 mb-0.5">
             Total da fatura
           </p>
           <p className="text-xl font-bold text-gray-700 num leading-none">
@@ -351,7 +351,7 @@ export default function GraficoVariacaoCategorias({
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+          <p className="text-xs font-semibold text-gray-500 mb-0.5">
             vs. referência
           </p>
           <p
@@ -361,7 +361,7 @@ export default function GraficoVariacaoCategorias({
           >
             {deltaTotal >= 0 ? '+' : '−'}{formatBRL(Math.abs(deltaTotal))}
             {pctTotal !== null && (
-              <span className="font-semibold text-[11px] ml-1">
+              <span className="font-semibold text-xs ml-1">
                 ({pctTotal >= 0 ? '+' : ''}{pctTotal.toFixed(0)}%)
               </span>
             )}
@@ -373,7 +373,7 @@ export default function GraficoVariacaoCategorias({
         <Bar data={chartData} options={options} />
       </div>
 
-      <p className="text-[11px] text-gray-400 mt-3 leading-snug">
+      <p className="text-xs text-gray-400 mt-3 leading-snug">
         Referência: média das últimas {dados.mesesBase.length}{' '}
         {dados.mesesBase.length === 1 ? 'fatura' : 'faturas'} ({dados.mesesBase.join(' · ')})
         {dados.fracaoCiclo < 1 && (

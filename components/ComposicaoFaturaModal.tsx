@@ -106,7 +106,7 @@ export default function ComposicaoFaturaModal({ aberto, onClose, dados, onVerCom
           </div>
 
           {onVerCompras && (
-            <p className="text-center text-[11px] text-gray-400 dark:text-gray-500 mt-3">
+            <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-3">
               Toque duas vezes em um card para ver as compras
             </p>
           )}

@@ -169,11 +169,11 @@ interface SortConfig { key: SortKey; dir: 'asc' | 'desc' }
 function KpiCard({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: string }) {
   return (
     <div className="bg-white dark:bg-[#1e293b] rounded-2xl shadow-soft dark:border-white/[0.06] px-4 py-3 flex flex-col gap-0.5 min-w-0 transition-shadow hover:shadow-md">
-      <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-500">{label}</span>
+      <span className="text-xs font-semibold text-gray-500 dark:text-gray-500">{label}</span>
       <span className={`text-xl font-bold leading-tight truncate num ${accent ?? 'text-gray-800 dark:text-gray-100'}`}>
         {value}
       </span>
-      {sub && <span className="text-[11px] text-gray-400 dark:text-gray-500">{sub}</span>}
+      {sub && <span className="text-xs text-gray-400 dark:text-gray-500">{sub}</span>}
     </div>
   )
 }
@@ -274,11 +274,11 @@ export default function AnalyticsDesktop() {
     )
 
   return (
-    <div className="fixed inset-0 overflow-auto z-[5] bg-gray-50 dark:bg-[#0f172a]">
+    <div className="fixed inset-0 lg:top-14 overflow-auto z-[5] bg-gray-50 dark:bg-[#0f172a]">
       <div className="flex min-h-full">
 
         {/* ── Fixed Sidebar (256px) ─────────────────────────────────────────── */}
-        <aside className="fixed top-0 left-0 h-screen w-64 bg-white dark:bg-[#1e293b] border-r border-gray-100 dark:border-white/[0.06] shadow-card flex flex-col overflow-y-auto z-20">
+        <aside className="fixed top-0 lg:top-14 left-0 h-screen lg:h-[calc(100vh-3.5rem)] w-64 bg-white dark:bg-[#1e293b] border-r border-gray-100 dark:border-white/[0.06] shadow-card flex flex-col overflow-y-auto z-20">
 
           {/* Logo / Title */}
           <div className="px-5 py-4 border-b border-gray-100 dark:border-white/[0.06] flex items-center gap-2.5">
@@ -292,7 +292,7 @@ export default function AnalyticsDesktop() {
 
             {/* Date Range */}
             <section>
-              <span className="block text-[11px] font-semibold text-gray-500 dark:text-gray-500 mb-2.5">
+              <span className="block text-xs font-semibold text-gray-500 dark:text-gray-500 mb-2.5">
                 Período
               </span>
               <div className="flex flex-col gap-1.5">
@@ -316,7 +316,7 @@ export default function AnalyticsDesktop() {
 
             {/* Responsável */}
             <section>
-              <span className="block text-[11px] font-semibold text-gray-500 dark:text-gray-500 mb-2.5">
+              <span className="block text-xs font-semibold text-gray-500 dark:text-gray-500 mb-2.5">
                 Responsável
               </span>
               <div className="flex gap-1.5 flex-wrap">
@@ -324,7 +324,7 @@ export default function AnalyticsDesktop() {
                   <button
                     key={r}
                     onClick={() => setResponsavel(r)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all duration-150 ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all duration-150 ${
                       responsavel === r
                         ? r === 'Matheus'
                           ? 'bg-matheus text-white shadow-sm'
@@ -345,7 +345,7 @@ export default function AnalyticsDesktop() {
 
             {/* Categories */}
             <section className="flex-1">
-              <span className="block text-[11px] font-semibold text-gray-500 dark:text-gray-500 mb-2.5">
+              <span className="block text-xs font-semibold text-gray-500 dark:text-gray-500 mb-2.5">
                 Categorias
               </span>
               <div className="flex flex-col gap-1.5">
@@ -382,7 +382,7 @@ export default function AnalyticsDesktop() {
                 <X className="w-3.5 h-3.5" />
                 Limpar filtros
                 {selectedCats.length > 0 && (
-                  <span className="ml-auto bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                  <span className="ml-auto bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-xs font-semibold px-1.5 py-0.5 rounded-md">
                     {selectedCats.length}
                   </span>
                 )}
@@ -411,7 +411,7 @@ export default function AnalyticsDesktop() {
               />
               <KpiCard
                 label="Período"
-                value={`${kpis.totalMeses} meses`}
+                value={`${kpis.totalMeses} ${kpis.totalMeses === 1 ? 'mês' : 'meses'}`}
                 sub={`${dateFrom.slice(0, 7)} → ${dateTo.slice(0, 7)}`}
               />
               <KpiCard
@@ -468,8 +468,8 @@ export default function AnalyticsDesktop() {
                               className="w-2 h-2 rounded-full flex-shrink-0 opacity-90"
                               style={{ backgroundColor: CAT_COLORS[i % CAT_COLORS.length] }}
                             />
-                            <span className="text-[11px] text-gray-600 dark:text-gray-300 truncate flex-1 group-hover:text-gray-800 dark:group-hover:text-gray-100 transition-colors">{label}</span>
-                            <span className="text-[11px] text-gray-400 dark:text-gray-500 font-semibold tabular-nums flex-shrink-0">{pct}%</span>
+                            <span className="text-xs text-gray-600 dark:text-gray-300 truncate flex-1 group-hover:text-gray-800 dark:group-hover:text-gray-100 transition-colors">{label}</span>
+                            <span className="text-xs text-gray-400 dark:text-gray-500 font-semibold tabular-nums flex-shrink-0">{pct}%</span>
                           </li>
                         )
                       })}
@@ -523,8 +523,8 @@ export default function AnalyticsDesktop() {
                           style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(0,0,0,0.06) 100%)' }}
                         />
                         <div className="relative">
-                          <div className="text-[11px] font-bold truncate drop-shadow-sm">{c.categoria}</div>
-                          <div className="text-[10px] opacity-80 font-semibold tabular-nums">{formatDecimal(c.pct)}%</div>
+                          <div className="text-xs font-bold truncate drop-shadow-sm">{c.categoria}</div>
+                          <div className="text-xs opacity-80 font-semibold tabular-nums">{formatDecimal(c.pct)}%</div>
                         </div>
                       </div>
                     ))}
@@ -540,7 +540,7 @@ export default function AnalyticsDesktop() {
                       <div key={b.categoria} className="space-y-1.5">
                         <div className="flex justify-between items-baseline">
                           <span className="text-xs font-medium text-gray-700 dark:text-gray-300">{b.categoria}</span>
-                          <span className={`text-[11px] font-semibold tabular-nums ${b.pct >= 100 ? 'text-red-500' : b.pct >= 90 ? 'text-amber-500' : 'text-gray-400 dark:text-gray-500'}`}>
+                          <span className={`text-xs font-semibold tabular-nums ${b.pct >= 100 ? 'text-red-500' : b.pct >= 90 ? 'text-amber-500' : 'text-gray-400 dark:text-gray-500'}`}>
                             {b.pct.toFixed(0)}%
                           </span>
                         </div>
@@ -550,7 +550,7 @@ export default function AnalyticsDesktop() {
                             style={{ width: `${Math.min(b.pct, 100)}%` }}
                           />
                         </div>
-                        <div className="flex justify-between text-[10px] text-gray-400 dark:text-gray-500 tabular-nums">
+                        <div className="flex justify-between text-xs text-gray-400 dark:text-gray-500 tabular-nums">
                           <span>Gasto: {formatBRL(b.gasto)}</span>
                           <span>Previsto: {formatBRL(b.previsto)}</span>
                         </div>
@@ -580,7 +580,7 @@ export default function AnalyticsDesktop() {
                         </button>
                       )}
                     </div>
-                    <span className="text-[11px] text-gray-400 dark:text-gray-500 flex-shrink-0 tabular-nums font-medium">
+                    <span className="text-xs text-gray-400 dark:text-gray-500 flex-shrink-0 tabular-nums font-medium">
                       {sortedRows.length} {sortedRows.length === 1 ? 'registro' : 'registros'}
                     </span>
                   </div>
@@ -602,13 +602,13 @@ export default function AnalyticsDesktop() {
                             <th
                               key={col.key}
                               onClick={() => handleSort(col.key)}
-                              className="px-4 py-2.5 text-left text-[11px] font-semibold text-gray-500 dark:text-gray-500 cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 transition-colors whitespace-nowrap"
+                              className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-500 cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 transition-colors whitespace-nowrap"
                             >
                               {col.label}
                               <SortIcon k={col.key} />
                             </th>
                           ))}
-                          <th className="px-4 py-2.5 text-right text-[11px] font-semibold text-gray-500 dark:text-gray-500 whitespace-nowrap">
+                          <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500 dark:text-gray-500 whitespace-nowrap">
                             Desvio (R$)
                           </th>
                         </tr>
@@ -633,7 +633,7 @@ export default function AnalyticsDesktop() {
                                 </td>
                                 <td className="px-4 py-2.5">
                                   <span
-                                    className="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full text-white"
+                                    className="inline-block text-xs font-bold px-2.5 py-0.5 rounded-md text-white"
                                     style={{ backgroundColor: catColor }}
                                   >
                                     {row.categoria}

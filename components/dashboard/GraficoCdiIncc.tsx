@@ -80,7 +80,7 @@ function Seta({ v }: { v: number }) {
 function Cotacao({ nome, valor, cor }: { nome: string; valor: number; cor: string }) {
   return (
     <div className="flex-1 min-w-0 rounded-2xl bg-gray-50 dark:bg-white/5 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500">
         <span className={`w-2 h-2 rounded-full ${cor}`} />
         {nome}
       </div>
@@ -222,10 +222,10 @@ export default function GraficoCdiIncc() {
             <InfoPopover texto={`CDI (Banco Central, série 4391) e INCC-M/FGV (série 7456). 'Acumulado' mostra quanto cada um subiu desde o início do período, como comparar duas ações; 'Mensal' mostra a variação de cada mês. Arraste o dedo no gráfico para ver um mês específico. Quando o INCC-M do último mês divulgado passa o CDI, você recebe um aviso no sino, por push e pelo Telegram — uma vez por mês.`} />
           </h2>
         </div>
-        <div className="relative grid grid-cols-2 bg-gray-100 dark:bg-white/10 rounded-full p-0.5 shrink-0">
+        <div className="relative grid grid-cols-2 bg-gray-100 dark:bg-white/10 rounded-lg p-0.5 shrink-0">
           <span
             aria-hidden="true"
-            className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-white dark:bg-white/20 shadow-sm
+            className={`absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-white dark:bg-white/20 shadow-sm
                         transition-transform duration-300 ease-smooth ${modo === 'acumulado' ? 'translate-x-full' : ''}`}
           />
           {(['mensal', 'acumulado'] as const).map(m => (
@@ -233,7 +233,7 @@ export default function GraficoCdiIncc() {
               key={m}
               onClick={() => trocarModo(m)}
               aria-pressed={modo === m}
-              className={`relative px-2 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+              className={`relative px-2 py-1 rounded-md text-xs font-semibold transition-colors ${
                 modo === m ? 'text-gray-900 dark:text-white' : 'text-gray-500'
               }`}
             >
@@ -247,7 +247,7 @@ export default function GraficoCdiIncc() {
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="text-xs text-gray-500 num">{legenda}</span>
         <span
-          className={`text-[11px] font-bold num rounded-full px-2 py-0.5 ${
+          className={`text-xs font-bold num rounded-md px-2 py-0.5 ${
             inccNaFrente
               ? 'text-orange-700 bg-orange-100 dark:text-orange-300 dark:bg-orange-500/15'
               : 'text-emerald-700 bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-500/15'
@@ -275,7 +275,7 @@ export default function GraficoCdiIncc() {
                 key={p.meses}
                 onClick={() => trocarPeriodo(p.meses)}
                 aria-pressed={ativo}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
                   ativo
                     ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
                     : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10'
@@ -287,7 +287,7 @@ export default function GraficoCdiIncc() {
           })}
         </div>
         {ultimo && (
-          <span className={`text-[10px] font-semibold truncate ${inccAcima ? 'text-orange-600 dark:text-orange-400' : 'text-gray-400'}`}>
+          <span className={`text-xs font-semibold truncate ${inccAcima ? 'text-orange-600 dark:text-orange-400' : 'text-gray-400'}`}>
             {inccAcima ? '🔔 INCC-M > CDI' : 'Sem alerta'} em {rotuloMes(ultimo.mes)}
           </span>
         )}

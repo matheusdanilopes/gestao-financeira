@@ -57,7 +57,7 @@ function ItemMudancaResponsavel({ m, ocupado, erro, onResolver }: {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-gray-800 font-medium">{m.descricao}</p>
-          <p className="text-[10px] text-gray-400">Parcela {m.parcela} · {formatBRL(m.valor)}</p>
+          <p className="text-xs text-gray-400">Parcela {m.parcela} · {formatBRL(m.valor)}</p>
         </div>
         <span className="shrink-0 inline-flex items-center gap-1 font-semibold">
           <span className={`px-1.5 py-0.5 rounded ${estiloResponsavel(m.de).badge}`}>{m.de}</span>
@@ -67,14 +67,14 @@ function ItemMudancaResponsavel({ m, ocupado, erro, onResolver }: {
       </div>
 
       {m.motivo && (
-        <p className="flex items-start gap-1.5 text-[11px] text-gray-600 leading-snug">
+        <p className="flex items-start gap-1.5 text-xs text-gray-600 leading-snug">
           <Info className="w-3.5 h-3.5 mt-px shrink-0 text-amber-500" />
           <span><strong className="text-gray-700">Por quê:</strong> {m.motivo.texto}</span>
         </p>
       )}
 
       {m.resolucao ? (
-        <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700">
+        <p className="inline-flex items-center gap-1 text-xs font-semibold text-green-700">
           <Check className="w-3.5 h-3.5" />
           {m.resolucao.acao === 'corrigida'
             ? `Corrigido para ${m.resolucao.responsavel} — as próximas parcelas seguem este responsável.`
@@ -99,7 +99,7 @@ function ItemMudancaResponsavel({ m, ocupado, erro, onResolver }: {
           </button>
         </div>
       )}
-      {erro && <p className="text-[11px] text-red-600">{erro}</p>}
+      {erro && <p className="text-xs text-red-600">{erro}</p>}
     </div>
   )
 }
@@ -149,7 +149,7 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
             Previsão × importado · fatura {mesFatura(c.fatura)}
             <span className="font-normal text-gray-400"> · {NOME_CARTAO[c.cartao] ?? c.cartao}</span>
           </p>
-          <p className="text-[11px] text-gray-500 leading-snug">
+          <p className="text-xs text-gray-500 leading-snug">
             Primeira importação desta fatura. Previsto = parcelas projetadas a partir da fatura de {mesFatura(c.faturaBase)}.
           </p>
         </div>
@@ -171,7 +171,7 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
       <div className="overflow-x-auto -mx-1">
         <table className="w-full text-xs min-w-[300px]">
           <thead>
-            <tr className="text-gray-400 text-[10px] uppercase tracking-wide">
+            <tr className="text-gray-400 text-xs uppercase tracking-wide">
               <th className="text-left font-semibold px-1 py-1">Responsável</th>
               <th className="text-right font-semibold px-1 py-1">Previsto</th>
               <th className="text-right font-semibold px-1 py-1">Importado</th>
@@ -195,7 +195,7 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
                   <td className="px-1 py-1.5 text-right text-gray-600 tabular-nums">{formatBRL(previsto)}</td>
                   <td className="px-1 py-1.5 text-right tabular-nums">
                     <div className="font-semibold text-gray-800">{formatBRL(realizado)}</div>
-                    <div className="text-[10px] text-gray-400 whitespace-nowrap">
+                    <div className="text-xs text-gray-400 whitespace-nowrap">
                       parcelas {formatBRL(parcelas)} · novas {formatBRL(novas)}
                     </div>
                   </td>
@@ -208,7 +208,7 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
               <td className="px-1 py-1.5 text-right text-gray-700 font-semibold tabular-nums">{formatBRL(c.previsto.total)}</td>
               <td className="px-1 py-1.5 text-right tabular-nums">
                 <div className="font-bold text-gray-900">{formatBRL(c.realizado.total)}</div>
-                <div className="text-[10px] text-gray-400 whitespace-nowrap">
+                <div className="text-xs text-gray-400 whitespace-nowrap">
                   parcelas {formatBRL(c.parcelasRealizadas.total)} · novas {formatBRL(c.foraDaPrevisao.total)}
                 </div>
               </td>
@@ -218,9 +218,9 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
         </table>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
-        <span className="px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100">{c.parcelasConfirmadas} parcela(s) iguais à previsão</span>
-        <span className="px-2 py-0.5 rounded-full bg-gray-50 text-gray-600 border border-gray-100">{c.foraDaPrevisao.quantidade} compra(s) fora da previsão</span>
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        <span className="px-2 py-0.5 rounded-md bg-green-50 text-green-700 border border-green-100">{c.parcelasConfirmadas} parcela(s) iguais à previsão</span>
+        <span className="px-2 py-0.5 rounded-md bg-gray-50 text-gray-600 border border-gray-100">{c.foraDaPrevisao.quantidade} compra(s) fora da previsão</span>
       </div>
 
       <div className="space-y-2">
@@ -241,7 +241,7 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
             <div key={i} className="flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0">
                 <p className="truncate text-gray-800">{m.descricao}</p>
-                <p className="text-[10px] text-gray-400">Parcela {m.parcela} · {m.responsavel}</p>
+                <p className="text-xs text-gray-400">Parcela {m.parcela} · {m.responsavel}</p>
               </div>
               <span className="shrink-0 tabular-nums text-gray-600">
                 {formatBRL(m.previsto)} <ArrowRight className="inline w-3 h-3 text-gray-400" /> <strong className="text-gray-800">{formatBRL(m.realizado)}</strong>
@@ -255,7 +255,7 @@ export default function ComparacaoPrevisaoCard({ comparacao: inicial, logId }: {
             <div key={i} className="flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0">
                 <p className="truncate text-gray-800">{m.descricao}</p>
-                <p className="text-[10px] text-gray-400">Parcela {m.parcela} · {m.responsavel}</p>
+                <p className="text-xs text-gray-400">Parcela {m.parcela} · {m.responsavel}</p>
               </div>
               <span className="shrink-0 tabular-nums text-gray-600">{formatBRL(m.valor)}</span>
             </div>

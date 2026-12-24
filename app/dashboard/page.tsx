@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
@@ -13,8 +13,7 @@ import {
   resumirAtividadeRecente, inicioHistoricoRecente,
   type AtividadeRecente, type TransacaoRecenteRow,
 } from '@/lib/atividadeRecente'
-import { BarChart2, BarChart3, CalendarRange, ChevronDown, PiggyBank, Layers, Scale, TrendingUp, TrendingDown, LineChart, Activity, Eye, EyeOff, ShoppingCart, ShoppingBasket, Users, CalendarClock, Gauge, Receipt, Hourglass, Home } from 'lucide-react'
-import { criarIconeFin } from '@/components/chat/IconeFin'
+import { BarChart2, ChevronDown, TrendingUp, TrendingDown, Activity, Eye, EyeOff, ShoppingCart, ShoppingBasket, Users, CalendarClock, Gauge, Receipt, Hourglass, Home, MessageCircle } from 'lucide-react'
 import { ptBR } from 'date-fns/locale'
 import { useMes } from '@/components/MesProvider'
 import MonthSelector from '@/components/MonthSelector'
@@ -512,8 +511,13 @@ async function carregarDados(mes: Date): Promise<DashboardData> {
 
 const CHAVE_OCULTAR_SALDO = 'dashboard:ocultar-saldo'
 
-/** O Fin no atalho: o mesmo robô do chat, um pouco maior que os ícones vizinhos para o rosto ser legível. */
-const IconeFin = criarIconeFin(22)
+// O servidor roda em outro fuso: ele renderiza "Olá" e o aparelho troca pela
+// saudação da hora local, sem divergir na hidratação.
+const semAssinatura = () => () => {}
+function saudacaoAgora() {
+  const hora = new Date().getHours()
+  return hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'
+}
 
 // Atalhos do Resumo. `offline`: rota que
 // funciona sem conexão (mesmo critério do ROTAS_OFFLINE do BottomNav) — é a
@@ -521,7 +525,7 @@ const IconeFin = criarIconeFin(22)
 // worker servir a página do cache.
 const ATALHOS: { label: string; Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; href: string; offline?: boolean }[] = [
   { label: 'Mercado', Icon: ShoppingBasket, href: '/lista-mercado', offline: true },
-  { label: 'Fin', Icon: IconeFin, href: '/chat' },
+  { label: 'Fin', Icon: MessageCircle, href: '/chat' },
   { label: 'Compras', Icon: ShoppingCart, href: '/compras' },
 ]
 
@@ -579,7 +583,7 @@ function LinhaConsumo({ rotulo, responsavel, atual, previsto }: {
           />
         </div>
       )}
-      <div className="mt-1 flex items-baseline justify-between gap-3 text-[11px] text-gray-500 num">
+      <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-gray-500 num">
         <span>{temPrevisto ? <>de {fmtValor(previsto)}</> : 'sem previsto'}</span>
         {pct !== null && !ocultos && (
           <span className={`font-semibold ${excedeu ? 'text-red-500' : ''}`}>{pct}%</span>
@@ -726,17 +730,16 @@ export default function Dashboard() {
     [resumoCaixa.sobraLiquida, resumoCaixa.receitaTotal]
   )
 
-  // Barra e saldo ficam sobre o topo índigo: branco = saudável, âmbar/vermelho
-  // claros mantêm o alerta legível sobre o fundo colorido.
+  // Azul = saudável; âmbar e vermelho avisam quando a renda está quase toda comprometida.
   const comprometimentoBarColor = useMemo(() =>
-    resumoCaixa.percentualComprometimento > 90 ? 'bg-red-300' :
-    resumoCaixa.percentualComprometimento > 70 ? 'bg-amber-300' :
-    'bg-white',
+    resumoCaixa.percentualComprometimento > 90 ? 'bg-red-500' :
+    resumoCaixa.percentualComprometimento > 70 ? 'bg-amber-500' :
+    'bg-primary-600',
     [resumoCaixa.percentualComprometimento]
   )
 
   const heroSaldo = resumoCaixa.sobraLiquida
-  const heroColor = heroSaldo < 0 ? 'text-red-200' : saldoAtualWarning ? 'text-amber-200' : 'text-white'
+  const heroColor = heroSaldo < 0 ? 'text-red-600' : saldoAtualWarning ? 'text-amber-600' : 'text-gray-900'
   const saldoAnimado = useCountUp(heroSaldo)
   const saldoTexto = fmt(saldoAnimado)
   const idxVirgula = saldoTexto.lastIndexOf(',')
@@ -814,7 +817,7 @@ export default function Dashboard() {
   // não "pular" a cada troca; o detalhe ganha linha própria em vez de ser cortado.
   const destaquesTopo = useMemo<ItemCarrossel[]>(() => {
     // Mesmo esqueleto em todos: ícone pequeno + título, valor grande, detalhe.
-    const rotulo = 'flex items-center gap-1.5 text-xs font-medium text-white/60 leading-none'
+    const rotulo = 'flex items-center gap-1.5 text-xs font-medium text-gray-500 leading-none'
     type Icone = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
     const destaque = (
       chave: string, Icon: Icone, titulo: string, valor: React.ReactNode, sub?: React.ReactNode,
@@ -823,18 +826,18 @@ export default function Dashboard() {
       conteudo: (
         <div className="min-w-0">
           <p className={`${rotulo} pr-16`}>
-            <Icon className="w-3.5 h-3.5 shrink-0 text-white/50" aria-hidden />
+            <Icon className="w-3.5 h-3.5 shrink-0 text-gray-400" aria-hidden />
             <span className="truncate">{titulo}</span>
           </p>
           <div className="mt-1 text-base font-semibold leading-tight break-words">{valor}</div>
-          {sub && <div className="mt-0.5 text-[11px] text-white/55 leading-snug break-words">{sub}</div>}
+          {sub && <div className="mt-0.5 text-xs text-gray-500 leading-snug break-words">{sub}</div>}
         </div>
       ),
     })
     const pct = (atual: number, base: number) => Math.round(((atual - base) / base) * 100)
     // Variação como etiqueta: o sinal e a cor dizem se gastou mais ou menos
     const variacao = (p: number) => (
-      <span className={`inline-flex items-center gap-0.5 font-medium ${p > 0 ? 'text-red-200/90' : 'text-emerald-200/90'}`}>
+      <span className={`inline-flex items-center gap-0.5 font-medium ${p > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
         {p > 0 ? '▲' : '▼'}<span className="num">{Math.abs(p)}%</span>
       </span>
     )
@@ -852,8 +855,8 @@ export default function Dashboard() {
       chave: 'receita-gastos',
       conteudo: (
         <div className="grid grid-cols-2 gap-4 pr-16">
-          {colunaValor(TrendingUp, 'text-emerald-200', 'Receita', resumoCaixa.receitaTotal)}
-          {colunaValor(TrendingDown, 'text-red-200', 'Gastos', resumoCaixa.totalGastosDespesas)}
+          {colunaValor(TrendingUp, 'text-emerald-600', 'Receita', resumoCaixa.receitaTotal)}
+          {colunaValor(TrendingDown, 'text-red-500', 'Gastos', resumoCaixa.totalGastosDespesas)}
         </div>
       ),
     }]
@@ -874,11 +877,11 @@ export default function Dashboard() {
             const total = totais.get(r) ?? 0
             return (
               <span key={r} className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[11px] font-normal text-white/55 leading-none">
+                <span className="flex items-center gap-1.5 text-xs font-normal text-gray-500 leading-none">
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${estiloResponsavel(r).ponto}`} aria-hidden="true" />
                   <span className="truncate">{r}</span>
                 </span>
-                <span className={`block mt-1 text-sm font-semibold num whitespace-nowrap ${total === 0 ? 'text-white/45' : ''}`}>{mascarar(total)}</span>
+                <span className={`block mt-1 text-sm font-semibold num whitespace-nowrap ${total === 0 ? 'text-gray-400' : ''}`}>{mascarar(total)}</span>
               </span>
             )
           })}
@@ -895,7 +898,7 @@ export default function Dashboard() {
     const dias = diasAteFechamento
     if (ehMesCorrente && dias !== null && dias > 0 && resumoCaixa.sobraLiquida > 0 && resumoCaixa.receitaTotal > 0) {
       itens.push(destaque('por-dia', Gauge, 'Dá para gastar por dia',
-        <><span className="num">{mascarar(resumoCaixa.sobraLiquida / dias)}</span><span className="text-xs font-normal text-white/55">/dia</span></>,
+        <><span className="num">{mascarar(resumoCaixa.sobraLiquida / dias)}</span><span className="text-xs font-normal text-gray-500">/dia</span></>,
         `por ${dias} ${dias === 1 ? 'dia' : 'dias'}, até o fechamento, sem ficar no vermelho`))
     }
 
@@ -936,8 +939,7 @@ export default function Dashboard() {
     return itens
   }, [resumoCaixa, diasAteFechamento, atividadeRecente, isMatheus, mesAtual, fatura.principalBlocks, mascarar])
 
-  const hora = new Date().getHours()
-  const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'
+  const saudacao = useSyncExternalStore(semAssinatura, saudacaoAgora, () => 'Olá')
 
   return (
     <ValoresOcultosProvider ocultar={ocultarSaldo}>
@@ -950,14 +952,14 @@ export default function Dashboard() {
         onClose={() => setSeletorAberto(false)}
       />
 
-      {/* ── Topo colorido: saldo do mês ── */}
-      <header data-page-header className="bg-primary-600 dark:bg-primary-900 text-white px-5 md:px-6 lg:px-8
-                         pt-[calc(1rem+var(--safe-top))] pb-9 lg:pt-6 lg:pb-8 lg:mt-4 lg:mx-8 lg:rounded-3xl">
+      {/* ── Topo: saldo do mês ── */}
+      <header data-page-header className="px-4 md:px-6 lg:px-8
+                         pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-6">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-base leading-tight">
               {/* Nome de quem está logado; até o e-mail carregar, só a saudação */}
-              <span className="text-white/80">{saudacao}{nomeLogado ? ',' : ''}</span>
+              <span className="text-gray-500">{saudacao}{nomeLogado ? ',' : ''}</span>
               {nomeLogado && <>{' '}<span className="font-bold">{nomeLogado}</span></>}
             </h1>
             {/* Acionamento rápido da importação + momento da última importação */}
@@ -967,20 +969,21 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={alternarOcultarSaldo}
-              className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center
-                         tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="w-10 h-10 rounded-xl text-gray-700 hover:bg-gray-100 flex items-center justify-center
+                         tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
               aria-label={ocultarSaldo ? 'Mostrar valores' : 'Ocultar valores'}
               aria-pressed={ocultarSaldo}
             >
               {ocultarSaldo ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
-            <NotificacoesBell tone="inverse" />
+            <NotificacoesBell />
           </div>
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <MonthSelector
-            tone="inverse"
+            compact
+            className="-ml-2"
             value={mesAtual}
             onChange={setMesAtual}
             onOpenSelector={() => setSeletorAberto(true)}
@@ -999,27 +1002,27 @@ export default function Dashboard() {
         <div className="mt-4">
           {carregando ? (
             <div className="space-y-3" aria-hidden="true">
-              <div className="skeleton-inverse h-4 w-36 rounded-full" />
-              <div className="skeleton-inverse h-10 w-56" />
-              <div className="skeleton-inverse h-1.5 w-full rounded-full" />
+              <div className="skeleton h-4 w-36 rounded-full" />
+              <div className="skeleton h-10 w-56" />
+              <div className="skeleton h-1.5 w-full rounded-full" />
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <div className="skeleton-inverse h-12 rounded-xl" />
-                <div className="skeleton-inverse h-12 rounded-xl" />
+                <div className="skeleton h-12 rounded-xl" />
+                <div className="skeleton h-12 rounded-xl" />
               </div>
             </div>
           ) : (
             <div className="content-enter">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm text-white/85 flex items-center gap-1">
+                <p className="text-sm text-gray-600 flex items-center gap-1">
                   {resumoCaixa.faturaEhPrevisto ? 'Saldo estimado do mês' : 'Saldo atual do mês'}
-                  <InfoPopover tone="inverse" texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('Previsto') é o saldo pelo planejamento do mês. Branco = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
+                  <InfoPopover texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('Previsto') é o saldo pelo planejamento do mês. Preto = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
                 </p>
                 {resumoCaixa.todasDespesasPagas ? (
-                  <span key="historico" className="text-xs rounded-full px-2.5 py-1 font-semibold bg-white/15 badge-fade-in">
+                  <span key="historico" className="text-xs rounded-md px-2.5 py-1 font-semibold bg-gray-100 text-gray-600 badge-fade-in">
                     Histórico
                   </span>
                 ) : resumoCaixa.faturaEhPrevisto ? (
-                  <span key="previsao" className="text-xs rounded-full px-2.5 py-1 font-semibold bg-white/15 badge-fade-in">
+                  <span key="previsao" className="text-xs rounded-md px-2.5 py-1 font-semibold bg-gray-100 text-gray-600 badge-fade-in">
                     Previsão
                   </span>
                 ) : null}
@@ -1027,13 +1030,13 @@ export default function Dashboard() {
 
               {/* Previsto ao lado do real, discreto: só referência, o destaque é o saldo real */}
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                <p className={`text-[38px] lg:text-5xl font-extrabold leading-[1.05] num value-tight ${heroColor}`}>
+                <p className={`text-[38px] lg:text-5xl font-bold leading-[1.05] num value-tight ${heroColor}`}>
                   {ocultarSaldo ? 'R$ ••••••' : (
                     <>{saldoInt}<span className="text-[22px] lg:text-3xl font-bold opacity-75">{saldoDec}</span></>
                   )}
                 </p>
                 {resumoCaixa.receitaTotal > 0 && (
-                  <p className="text-xs lg:text-sm text-white/55 num whitespace-nowrap">
+                  <p className="text-xs lg:text-sm text-gray-500 num whitespace-nowrap">
                     Previsto {mascarar(resumoCaixa.saldoPrevisto)}
                   </p>
                 )}
@@ -1042,14 +1045,14 @@ export default function Dashboard() {
               {/* Barra e % na mesma linha: o topo fica mais baixo e a fatura
                   de quem está logado aparece sem rolar */}
               <div className="mt-2.5 flex items-center gap-3">
-                <div className="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden">
+                <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
                   <div
                     key={resumoCaixa.percentualComprometimento}
                     className={`h-full rounded-full bar-enter ${comprometimentoBarColor}`}
                     style={{ '--bar-w': `${Math.min(resumoCaixa.percentualComprometimento, 100)}%` } as React.CSSProperties}
                   />
                 </div>
-                <p className="shrink-0 text-xs text-white/85 leading-none">
+                <p className="shrink-0 text-xs text-gray-600 leading-none">
                   <span className="font-semibold num">{formatDecimal(resumoCaixa.percentualComprometimento)}%</span> da renda
                 </p>
               </div>
@@ -1058,28 +1061,27 @@ export default function Dashboard() {
                   investimentos, o que ainda vai cair…). Toque pausa até tocar
                   de novo — por isso os destaques não abrem outras telas. */}
               <CarrosselRotativo
-                tone="inverse"
                 itens={destaquesTopo}
                 intervaloMs={6000}
                 rotulo="Destaques do mês"
                 pontosNoTopo
                 alturaDoMaior
-                className="mt-3 bg-white/[0.07] rounded-xl px-3 py-2"
+                className="mt-3 border-t border-gray-200 pt-3"
               />
             </div>
           )}
         </div>
       </header>
 
-      {/* ── Folha de conteúdo sobreposta ao topo ── */}
-      <div className="-mt-6 lg:mt-0 rounded-t-3xl lg:rounded-none bg-gray-50 pt-5 lg:pt-6">
+      {/* ── Conteúdo ── */}
+      <div className="pt-1">
       <div className="page-content">
 
         {/* Abas com pílula deslizante */}
-        <div className="relative grid grid-cols-2 bg-gray-100 rounded-full p-1 mb-3 lg:max-w-xs">
+        <div className="relative grid grid-cols-2 bg-gray-100 rounded-2xl p-1 mb-3 lg:max-w-xs">
           <span
             aria-hidden="true"
-            className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm
+            className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl bg-white shadow-sm
                         transition-transform duration-300 ease-smooth ${aba === 'graficos' ? 'translate-x-full' : ''}`}
           />
           {(['resumo', 'graficos'] as const).map((t) => (
@@ -1087,7 +1089,7 @@ export default function Dashboard() {
               key={t}
               onClick={() => handleSetAba(t)}
               aria-pressed={aba === t}
-              className={`relative py-2 rounded-full text-sm font-semibold transition-colors duration-200 ${
+              className={`relative py-2 rounded-xl text-sm font-semibold transition-colors duration-200 ${
                 aba === t ? 'text-gray-900' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -1109,7 +1111,7 @@ export default function Dashboard() {
                   {label}
                 </>
               )
-              const classe = 'inline-flex items-center justify-center gap-1.5 h-9 px-2 lg:px-4 rounded-full bg-white dark:bg-white/10 shadow-soft text-[13px] font-semibold text-gray-700 dark:text-gray-200 whitespace-nowrap min-w-0 tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
+              const classe = 'inline-flex items-center justify-center gap-1.5 h-9 px-2 lg:px-4 rounded-xl bg-white dark:bg-white/10 shadow-soft text-[13px] font-semibold text-gray-700 dark:text-gray-200 whitespace-nowrap min-w-0 tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400'
               return online ? (
                 <Link key={label} href={href} className={classe}>{conteudo}</Link>
               ) : (
@@ -1217,7 +1219,7 @@ export default function Dashboard() {
                       <div id="fatura-detalhe-cartoes" className="content-enter mt-3 space-y-4">
                         {fatura.cartoesExtras.length > 0 && (
                           <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Outros cartões</p>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Outros cartões</p>
                             <ul className="divide-y divide-gray-100">
                               {fatura.cartoesExtras.map(card => (
                                 <LinhaConsumo key={card.tipo} rotulo={card.label} responsavel={card.responsavelDono}
@@ -1228,7 +1230,7 @@ export default function Dashboard() {
                         )}
                         {fatura.totaisPorResponsavel.length > 0 && (
                           <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Total por pessoa · todos os cartões</p>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Total por pessoa · todos os cartões</p>
                             <ul className="divide-y divide-gray-100">
                               {fatura.totaisPorResponsavel.map(t => (
                                 <LinhaConsumo key={t.responsavel} rotulo={t.responsavel} responsavel={t.responsavel}
@@ -1349,17 +1351,14 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center shrink-0">
-                  <Activity className="w-4 h-4 text-violet-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5 whitespace-nowrap shrink-0">
                   Gastos Diários
                   <InfoPopover texto="Evolução dos gastos ao longo dos dias do mês selecionado. Considera todas as compras com data de compra registrada no período. Use os filtros para visualizar por pessoa ou por cartão." />
                 </h2>
-                <div className="inline-flex items-center bg-gray-100 rounded-full p-[2px] gap-[1px] ml-auto shrink-0">
+                <div className="inline-flex items-center bg-gray-100 rounded-md p-[2px] gap-[1px] ml-auto shrink-0">
                   <button
                     onClick={() => setVisaoGastosDiarios('valor')}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all duration-200 ${
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold transition-all duration-200 ${
                       visaoGastosDiarios === 'valor'
                         ? 'bg-violet-600 text-white shadow-sm'
                         : 'text-gray-400 hover:text-gray-600'
@@ -1370,7 +1369,7 @@ export default function Dashboard() {
                   </button>
                   <button
                     onClick={() => setVisaoGastosDiarios('burndown')}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all duration-200 ${
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold transition-all duration-200 ${
                       visaoGastosDiarios === 'burndown'
                         ? 'bg-violet-600 text-white shadow-sm'
                         : 'text-gray-400 hover:text-gray-600'
@@ -1381,7 +1380,7 @@ export default function Dashboard() {
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">
+              <p className="text-xs text-gray-400 mb-4">
                 {visaoGastosDiarios === 'burndown' ? 'Consumo do previsto · Toque para detalhes' : 'Dia a dia · Toque para detalhes'}
               </p>
               <GraficoOcultavel>
@@ -1408,15 +1407,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-orange-50 flex items-center justify-center">
-                  <Scale className="w-4 h-4 text-orange-500" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   O que mudou no mês
                   <InfoPopover texto="Compara o gasto de cada categoria nesta fatura com a média das 3 faturas anteriores. Enquanto a fatura está em aberto, a média é ajustada à fração do ciclo já decorrida, para não parecer que tudo caiu. Barras vermelhas indicam gasto acima do normal; verdes, abaixo." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">
+              <p className="text-xs text-gray-400 mb-4">
                 Maiores variações vs. média das faturas anteriores
               </p>
               <GraficoOcultavel>
@@ -1432,15 +1428,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-teal-50 flex items-center justify-center">
-                  <Layers className="w-4 h-4 text-teal-700" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Composição da Fatura
                   <InfoPopover texto="Quanto de cada fatura do NuBank veio de parcelas contratadas em meses anteriores, de assinaturas recorrentes e de compras novas do mês — ou seja, o quanto já estava comprometido antes do mês começar. A identificação de assinaturas usa o valor vigente hoje, então meses antigos com preço diferente podem cair em 'compras novas'." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">
+              <p className="text-xs text-gray-400 mb-4">
                 Últimas 6 faturas do NuBank · Parcelas, assinaturas e compras novas
               </p>
               <GraficoOcultavel>
@@ -1452,15 +1445,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
-                  <BarChart3 className="w-4 h-4 text-indigo-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Projeção de Parcelamentos
                   <InfoPopover texto="Total de parcelas já contratadas que vencem nos próximos meses, separado por pessoa e despesas extras. O gráfico vai até o último mês com parcela em aberto. Toque duas vezes em um ponto do gráfico para ver os detalhes do mês." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">Parcelas em aberto · Toque duas vezes no mês para ver detalhes</p>
+              <p className="text-xs text-gray-400 mb-4">Parcelas em aberto · Toque duas vezes no mês para ver detalhes</p>
               <GraficoOcultavel>
               <LazyRender alturaPlaceholder={280}>
                 <GraficoProjecao
@@ -1477,15 +1467,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center">
-                  <PiggyBank className="w-4 h-4 text-violet-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Alocação dos Aportes
                   <InfoPopover texto="Como os aportes do mês se dividem entre os investimentos configurados. Sem nenhum aporte registrado, o gráfico mostra a alocação-alvo — o percentual do saldo reservado para cada investimento." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">Divisão dos aportes do mês</p>
+              <p className="text-xs text-gray-400 mb-4">Divisão dos aportes do mês</p>
               <GraficoOcultavel>
               <LazyRender alturaPlaceholder={224}>
                 <GraficoAlocacaoInvestimentos mesAtual={mesAtual} ativo={aba === 'graficos'} />
@@ -1495,15 +1482,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center">
-                  <LineChart className="w-4 h-4 text-emerald-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Evolução Financeira
                   <InfoPopover texto="Receitas e despesas mês a mês nos últimos 6 meses, com base no planejamento: meses passados usam o valor real dos itens pagos, o mês corrente e os seguintes usam o previsto (trecho tracejado). O tooltip mostra o saldo do mês e a variação da despesa contra o mês anterior." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">Últimos 6 meses · Passe o cursor para detalhes</p>
+              <p className="text-xs text-gray-400 mb-4">Últimos 6 meses · Passe o cursor para detalhes</p>
               <GraficoOcultavel>
               <LazyRender alturaPlaceholder={280}>
                 <GraficoEvolucaoMensal mesAtual={mesAtual} ativo={aba === 'graficos'} />
@@ -1513,15 +1497,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center">
-                  <PiggyBank className="w-4 h-4 text-violet-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Evolução de Investimentos
                   <InfoPopover texto="Evolução dos aportes mês a mês nos últimos 6 meses. A linha sólida mostra o valor efetivamente investido; a linha tracejada indica a meta calculada (percentual do saldo). Meses futuros exibem apenas a projeção da meta." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">Últimos 6 meses · Realizado vs. Meta</p>
+              <p className="text-xs text-gray-400 mb-4">Últimos 6 meses · Realizado vs. Meta</p>
               <GraficoOcultavel>
               <LazyRender alturaPlaceholder={280}>
                 <GraficoEvolucaoInvestimentos mesAtual={mesAtual} ativo={aba === 'graficos'} />
@@ -1531,15 +1512,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center">
-                  <BarChart3 className="w-4 h-4 text-emerald-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Visão Anual {mesAtual.getFullYear()}
                   <InfoPopover texto="Receitas, despesas e saldo de cada mês do ano selecionado, a partir do planejamento. Meses já pagos usam o valor real; os demais usam o previsto. Meses futuros ainda sem lançamento ficam em branco." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">Receitas, despesas e saldo mês a mês</p>
+              <p className="text-xs text-gray-400 mb-4">Receitas, despesas e saldo mês a mês</p>
               <GraficoOcultavel>
               <LazyRender alturaPlaceholder={280}>
                 <GraficoAnual ano={mesAtual.getFullYear()} />
@@ -1549,15 +1527,12 @@ export default function Dashboard() {
 
             <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
-                  <CalendarRange className="w-4 h-4 text-indigo-600" />
-                </div>
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   {mesAtual.getFullYear()} vs. {mesAtual.getFullYear() - 1}
                   <InfoPopover texto="Despesas mês a mês do ano selecionado contra o ano anterior, a partir do planejamento. O total comparado considera só os meses já decorridos nos dois anos — comparar um ano em andamento com um ano fechado exageraria a diferença." />
                 </h2>
               </div>
-              <p className="text-xs text-gray-400 mb-4 ml-10">Despesas do ano contra o ano anterior</p>
+              <p className="text-xs text-gray-400 mb-4">Despesas do ano contra o ano anterior</p>
               <GraficoOcultavel>
               <LazyRender alturaPlaceholder={280}>
                 <GraficoComparativoAnual ano={mesAtual.getFullYear()} ativo={aba === 'graficos'} />
@@ -1569,7 +1544,7 @@ export default function Dashboard() {
         )}{/* /graficos */}
 
       </div>
-      </div>{/* /folha */}
+      </div>{/* /conteúdo */}
 
       <DrawerDetalhes
         aberto={drawerAberto}

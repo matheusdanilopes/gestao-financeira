@@ -112,10 +112,10 @@ function SecaoCartao({
           </span>
           {!expandido && (
             <div className="flex flex-wrap gap-1.5 mt-1.5">
-              <span className="text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full leading-tight">
+              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md leading-tight">
                 Vence dia {diaVenc}
               </span>
-              <span className="text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full leading-tight">
+              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md leading-tight">
                 {resumoFechamento}
               </span>
             </div>
@@ -187,16 +187,14 @@ function SettingsCard({
   return (
     <div className={`bg-white rounded-3xl shadow-soft p-4 mb-4 ${className}`}>
       <h2 className={`text-base font-semibold flex items-center gap-2.5 text-gray-800 tracking-tight ${description ? 'mb-1' : 'mb-4'}`}>
-        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-          <Icon className="w-4 h-4 text-gray-500" />
-        </div>
+        <Icon className="w-4 h-4 text-gray-500 shrink-0" />
         <span className="flex-1">{title}</span>
         {badge && (
-          <span className="text-xs text-gray-400 font-normal bg-gray-100 px-2 py-0.5 rounded-full">{badge}</span>
+          <span className="text-xs text-gray-400 font-normal bg-gray-100 px-2 py-0.5 rounded-md">{badge}</span>
         )}
       </h2>
       {description && (
-        <p className="text-xs text-gray-400 mb-4 ml-10">{description}</p>
+        <p className="text-xs text-gray-400 mb-4">{description}</p>
       )}
       {children}
     </div>
@@ -870,7 +868,7 @@ function ConfiguracoesContent() {
           <button
             key={key}
             onClick={() => setAbaAtual(key)}
-            className={`shrink-0 px-4 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 transition active:scale-[0.97] ${
+            className={`shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition active:scale-[0.97] ${
               abaAtual === key
                 ? 'bg-primary-600 text-white'
                 : 'bg-white text-gray-600 shadow-soft hover:bg-gray-50'
@@ -938,7 +936,7 @@ function ConfiguracoesContent() {
               <button
                 onClick={salvar}
                 disabled={salvando}
-                className="w-full bg-primary-600 text-white py-3 rounded-full font-semibold hover:bg-primary-700 transition-all active:scale-[0.97] disabled:opacity-50 mt-1"
+                className="w-full bg-primary-600 text-white py-3 rounded-xl font-semibold hover:bg-primary-700 transition-all active:scale-[0.97] disabled:opacity-50 mt-1"
               >
                 {salvando ? (
                   <span className="flex items-center justify-center gap-2">
@@ -1008,7 +1006,7 @@ function ConfiguracoesContent() {
                             ) : (
                               <span className={`text-sm num ${isRegistrada ? 'text-gray-700 dark:text-gray-300 font-medium' : 'text-gray-400 dark:text-gray-500'}`}>
                                 {formatarData(dataExibida)}
-                                {!isRegistrada && <span className="ml-1 text-[10px] text-gray-400 dark:text-gray-500">(calculado)</span>}
+                                {!isRegistrada && <span className="ml-1 text-xs text-gray-400 dark:text-gray-500">(calculado)</span>}
                               </span>
                             )}
                           </div>
@@ -1156,7 +1154,7 @@ function ConfiguracoesContent() {
                         {emUso > 0 ? `${emUso} uso${emUso > 1 ? 's' : ''} em compras e assinaturas` : 'Sem usos registrados'}
                       </p>
                       <div className="flex items-center gap-1.5 mt-1.5">
-                        <span className="text-[10px] text-gray-400">Limite/mês:</span>
+                        <span className="text-xs text-gray-400">Limite/mês:</span>
                         <input
                           type="text"
                           inputMode="numeric"
@@ -1225,7 +1223,7 @@ function ConfiguracoesContent() {
           <SettingsCard icon={Upload} title="Dados">
             <Link
               href="/importar"
-              className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-full font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]"
+              className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-xl font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]"
             >
               <Upload className="w-4 h-4" />
               Importar Dados
@@ -1320,7 +1318,7 @@ function ConfiguracoesContent() {
                   <button
                     onClick={ativarNotificacoes}
                     disabled={registrandoPush}
-                    className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-full transition-all active:scale-[0.97] disabled:opacity-50"
+                    className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-xl transition-all active:scale-[0.97] disabled:opacity-50"
                   >
                     {registrandoPush ? (
                       <span className="flex items-center justify-center gap-2">
@@ -1398,7 +1396,7 @@ function ConfiguracoesContent() {
               <button
                 type="submit"
                 disabled={salvandoEmail}
-                className="w-full bg-primary-600 text-white py-3 rounded-full font-semibold text-sm hover:bg-primary-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-primary-600 text-white py-3 rounded-xl font-semibold text-sm hover:bg-primary-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {salvandoEmail ? (
                   <span className="flex items-center justify-center gap-2">
@@ -1465,7 +1463,7 @@ function ConfiguracoesContent() {
               <button
                 type="submit"
                 disabled={salvandoSenha}
-                className="w-full bg-primary-600 text-white py-3 rounded-full font-semibold text-sm hover:bg-primary-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-primary-600 text-white py-3 rounded-xl font-semibold text-sm hover:bg-primary-700 active:scale-[0.98] transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {salvandoSenha ? (
                   <span className="flex items-center justify-center gap-2">
@@ -1554,7 +1552,7 @@ function ConfiguracoesContent() {
 
                 return (
                   <div key={entry.id} className="flex items-start gap-3 py-2.5 border-b border-gray-50 last:border-0">
-                    <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 whitespace-nowrap ${cfg.color}`}>
+                    <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-md mt-0.5 whitespace-nowrap ${cfg.color}`}>
                       {cfg.label}
                     </span>
                     <div className="flex-1 min-w-0">

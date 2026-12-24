@@ -86,9 +86,9 @@ export function ChatEmptyState({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 [@media(max-height:600px)]:hidden">
+      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-900/20 [@media(max-height:600px)]:hidden">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
-        <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">Online e conectado aos seus dados</span>
+        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Online e conectado aos seus dados</span>
       </div>
 
       <div className="w-full grid grid-cols-2 gap-2">
@@ -102,7 +102,7 @@ export function ChatEmptyState({
             <span className="w-6 h-6 rounded-full bg-primary-50 dark:bg-primary-900/40 flex items-center justify-center mb-1.5 transition-colors duration-200 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/60 text-[13px] leading-none">
               <Icone className="w-3.5 h-3.5 text-primary-500 dark:text-primary-400" />
             </span>
-            <span className="block text-[11px] text-gray-600 dark:text-gray-400 leading-snug font-medium line-clamp-2">
+            <span className="block text-xs text-gray-600 dark:text-gray-400 leading-snug font-medium line-clamp-2">
               {rotulo}
             </span>
           </button>
@@ -116,7 +116,7 @@ export function ChatEmptyState({
           <button
             key={s}
             onClick={() => onEscolher(s)}
-            className="shrink-0 text-[11px] bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full px-3 py-1.5 border border-transparent transition-colors duration-200 hover:bg-primary-100 hover:text-primary-700 hover:border-primary-200 dark:hover:bg-primary-900/40 dark:hover:text-primary-400 dark:hover:border-primary-700 whitespace-nowrap"
+            className="shrink-0 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-xl px-3 py-1.5 border border-transparent transition-colors duration-200 hover:bg-primary-100 hover:text-primary-700 hover:border-primary-200 dark:hover:bg-primary-900/40 dark:hover:text-primary-400 dark:hover:border-primary-700 whitespace-nowrap"
           >
             {s}
           </button>

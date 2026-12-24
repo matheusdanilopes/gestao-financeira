@@ -431,18 +431,15 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       {/* Resumo */}
       <div className="bg-white rounded-3xl shadow-soft p-4">
         <div className="flex items-center gap-2 mb-3.5">
-          <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center">
-            <TrendingUp className="w-4 h-4 text-emerald-600" />
-          </div>
           <span className="font-semibold text-gray-800 text-sm">Resumo de Receitas</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 mb-3.5">
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
-            <p className="text-[11px] font-semibold text-gray-500 mb-0.5">Previsto</p>
+            <p className="text-xs font-semibold text-gray-500 mb-0.5">Previsto</p>
             <p className="text-base font-bold text-gray-800 num">{formatBRL(totalPrevisto)}</p>
           </div>
           <div className="bg-emerald-50 rounded-2xl p-3 text-center">
-            <p className="text-[11px] font-semibold text-emerald-500 mb-0.5">Recebido</p>
+            <p className="text-xs font-semibold text-emerald-500 mb-0.5">Recebido</p>
             <p className="text-base font-bold text-emerald-700 num">{formatBRL(totalRecebido)}</p>
           </div>
         </div>
@@ -468,7 +465,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
               <button
                 key={f}
                 onClick={() => setFiltroStatus(f)}
-                className={`text-xs px-3 py-1 rounded-full font-medium transition-all duration-150 active:scale-95 ${
+                className={`text-xs px-3 py-1 rounded-xl font-medium transition-all duration-150 active:scale-95 ${
                   filtroStatus === f
                     ? 'bg-primary-600 text-white'
                     : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
@@ -683,7 +680,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
               <button onClick={() => setModalRecebimento(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
                 Cancelar
               </button>
-              <button onClick={salvarRecebimento} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold">
+              <button onClick={salvarRecebimento} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
                 Confirmar
               </button>
             </div>
@@ -728,7 +725,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
                         </button>
                         <button
                           onClick={() => excluirRecebimento(r)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-500 text-white hover:bg-red-600 transition"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
                         >
                           Excluir
                         </button>
@@ -767,7 +764,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
                         </button>
                         <button
                           onClick={() => excluirLegado(modalHistorico)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-500 text-white hover:bg-red-600 transition"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
                         >
                           Desfazer
                         </button>
@@ -798,7 +795,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
                 setModalRecebimento(modalHistorico)
                 setFormRecebimento({ valor: '', data_recebimento: format(new Date(), 'yyyy-MM-dd'), observacao: '' })
               }}
-              className="w-full mt-4 py-3 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
+              className="w-full mt-4 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
             >
               <CirclePlus className="w-5 h-5" />
               Novo recebimento
@@ -883,7 +880,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
               <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
                 Cancelar
               </button>
-              <button onClick={salvar} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold">
+              <button onClick={salvar} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
                 Salvar
               </button>
             </div>
@@ -914,7 +911,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
               <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
                 Cancelar
               </button>
-              <button onClick={() => excluir(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-full bg-red-500 text-white font-semibold">
+              <button onClick={() => excluir(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold">
                 Excluir
               </button>
             </div>

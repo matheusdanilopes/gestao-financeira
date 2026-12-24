@@ -11,7 +11,7 @@ import { useHistoricoCompras, type RegistroCompra } from '@/lib/useHistoricoComp
 import { formatBRL } from '@/lib/format'
 import { format, subDays, startOfMonth, startOfYear, isAfter, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import PageHeader, { PAGE_HEADER_ACTION, PAGE_HEADER_PILL } from '@/components/PageHeader'
+import PageHeader, { PAGE_HEADER_ACTION, PAGE_HEADER_PILL, PAGE_HEADER_PILL_ATIVA } from '@/components/PageHeader'
 
 // ── Filtros de período ────────────────────────────────────────────────────────
 
@@ -63,7 +63,7 @@ function CardRegistro({ registro, onExcluir }: { registro: RegistroCompra; onExc
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-sm font-bold text-gray-900">{dataFormatada}</p>
-            <span className="text-[11px] text-gray-400 font-medium">{horaFormatada}</span>
+            <span className="text-xs text-gray-400 font-medium">{horaFormatada}</span>
           </div>
           <div className="flex items-center gap-2.5 mt-0.5">
             <span className="flex items-center gap-1 text-xs text-gray-500">
@@ -71,7 +71,7 @@ function CardRegistro({ registro, onExcluir }: { registro: RegistroCompra; onExc
               {registro.itens_count} {registro.itens_count === 1 ? 'item' : 'itens'}
             </span>
             {registro.usuario && (
-              <span className="text-[10px] text-gray-400 truncate">{registro.usuario.split('@')[0]}</span>
+              <span className="text-xs text-gray-400 truncate">{registro.usuario.split('@')[0]}</span>
             )}
           </div>
         </div>
@@ -95,7 +95,7 @@ function CardRegistro({ registro, onExcluir }: { registro: RegistroCompra; onExc
             <div key={idx} className="flex items-center justify-between px-4 py-3">
               <div className="flex-1 min-w-0 mr-3">
                 <p className="text-sm text-gray-800 font-semibold truncate">{item.nome}</p>
-                <p className="text-[11px] text-gray-400 num">
+                <p className="text-xs text-gray-400 num">
                   {item.quantidade}× {item.preco_unit != null ? formatBRL(item.preco_unit) : 'sem preço'}
                 </p>
               </div>
@@ -178,7 +178,7 @@ export default function HistoricoComprasPage() {
               type="button"
               onClick={() => setFiltroAberto(v => !v)}
               aria-expanded={filtroAberto}
-              className={`${PAGE_HEADER_PILL} ${filtroAberto ? '!bg-white !text-primary-700' : ''}`}
+              className={filtroAberto ? PAGE_HEADER_PILL_ATIVA : PAGE_HEADER_PILL}
             >
               <Filter className="w-3.5 h-3.5" strokeWidth={2} />
               {periodoLabel}
@@ -194,10 +194,10 @@ export default function HistoricoComprasPage() {
                 key={p.id}
                 type="button"
                 onClick={() => { setPeriodo(p.id); setFiltroAberto(false) }}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors
                             ${periodo === p.id
-                              ? 'bg-white text-primary-700'
-                              : 'bg-white/15 text-white hover:bg-white/25'
+                              ? 'bg-primary-600 text-white'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                             }`}
               >
                 {p.label}

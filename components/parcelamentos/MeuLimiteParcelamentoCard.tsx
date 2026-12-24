@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Gauge } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { AUTH_DISABLED } from '@/lib/authConfig'
 import { nomeDoUsuario } from '@/lib/notificacoes'
 import { formatBRL } from '@/lib/format'
-import { RESPONSAVEL_STYLE, type Responsavel } from '@/lib/responsavelStyle'
+import { type Responsavel } from '@/lib/responsavelStyle'
 
 export type ResumoLimitePorPessoa = Record<Responsavel, { limite: number; gasto: number }>
 
@@ -47,7 +46,6 @@ export default function MeuLimiteParcelamentoCard({ resumo }: Props) {
   }
 
   const { limite, gasto } = resumo[responsavel]
-  const { texto, iconBg } = RESPONSAVEL_STYLE[responsavel]
   const pct = limite > 0 ? (gasto / limite) * 100 : 0
   const corTexto = pct >= 100 ? 'text-red-600 dark:text-red-400' : pct >= 80 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
   const corBarra = pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-400' : 'bg-emerald-500'
@@ -55,9 +53,6 @@ export default function MeuLimiteParcelamentoCard({ resumo }: Props) {
   return (
     <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-soft dark:border-gray-800 p-5 content-enter">
       <div className="flex items-center gap-2 mb-3">
-        <div className={`w-9 h-9 rounded-2xl ${iconBg} flex items-center justify-center shrink-0`}>
-          <Gauge className={`w-4.5 h-4.5 ${texto}`} />
-        </div>
         <p className="text-xs font-semibold text-gray-500 dark:text-gray-500">
           Seu limite de parcelamentos · {responsavel}
         </p>

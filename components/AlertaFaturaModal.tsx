@@ -1,6 +1,6 @@
 'use client'
 
-import { CreditCard, Layers, Calendar } from 'lucide-react'
+import { Layers, Calendar } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import ModalPortal from '@/components/ModalPortal'
@@ -69,11 +69,11 @@ function LinhaResponsavel({
 }) {
   return (
     <div className="flex items-center justify-between py-0.5">
-      <span className={`text-[11px] font-semibold ${RESPONSAVEL_TEXTO[responsavel] ?? 'text-gray-500'}`}>
+      <span className={`text-xs font-semibold ${RESPONSAVEL_TEXTO[responsavel] ?? 'text-gray-500'}`}>
         {responsavel}{destaque && <span className="text-gray-400 dark:text-gray-500 font-normal"> (você)</span>}
       </span>
       <span
-        className="text-[11px] num"
+        className="text-xs num"
         style={{ color: percentual !== null ? corTexto(percentual) : undefined }}
       >
         {percentual !== null ? `${Math.round(percentual)}% · ` : ''}
@@ -101,9 +101,6 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
         >
           <div className="p-5">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-full bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
-                <CreditCard className="w-4.5 h-4.5 text-primary-600 dark:text-primary-400" />
-              </div>
               <div>
                 <h2 id="alerta-fatura-titulo" className="text-base font-bold text-gray-900 dark:text-gray-100 leading-tight">
                   Resumo do cartão
@@ -111,7 +108,7 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   Fatura NuBank
                   {proximoMes && (
-                    <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-[10px] font-semibold align-middle">
+                    <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded-md bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-xs font-semibold align-middle">
                       Próximo mês
                     </span>
                   )}
@@ -134,7 +131,7 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
                     {Math.round(parcelamento.percentual)}% do limite usado
                   </p>
                   <BarraProgresso pct={parcelamento.percentual} />
-                  <p className="text-[11px] text-right mt-1 font-semibold" style={{ color: corTexto(parcelamento.percentual) }}>
+                  <p className="text-xs text-right mt-1 font-semibold" style={{ color: corTexto(parcelamento.percentual) }}>
                     {parcelamento.falta < 0
                       ? `Limite ultrapassado em ${formatBRL(Math.abs(parcelamento.falta))}`
                       : `Ainda pode comprometer ${formatBRL(parcelamento.falta)}`}
@@ -178,7 +175,7 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
                     {Math.round(fatura.percentual)}% gasto
                   </p>
                   <BarraProgresso pct={fatura.percentual} />
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 num">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 num">
                     {formatBRL(fatura.gasto)} de {formatBRL(fatura.previsto)} previsto
                   </p>
                 </>
@@ -208,20 +205,20 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   Fecha em <span className="font-semibold text-gray-700 dark:text-gray-300">{Math.max(fatura.diasAteFechar, 0)} dias</span>
                 </span>
-                <span className="text-[11px] text-gray-400 dark:text-gray-500">{formatarDia(fatura.dataFechamento)}</span>
+                <span className="text-xs text-gray-400 dark:text-gray-500">{formatarDia(fatura.dataFechamento)}</span>
               </div>
               <div className="flex items-center justify-between mt-1">
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   Vence em <span className="font-semibold text-gray-700 dark:text-gray-300">{Math.max(fatura.diasAteVencimento, 0)} dias</span>
                 </span>
-                <span className="text-[11px] text-gray-400 dark:text-gray-500">{formatarDia(fatura.dataVencimento)}</span>
+                <span className="text-xs text-gray-400 dark:text-gray-500">{formatarDia(fatura.dataVencimento)}</span>
               </div>
             </div>
 
             <button
               onClick={onFechar}
               autoFocus
-              className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-full active:scale-[0.98] transition-all"
+              className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-xl active:scale-[0.98] transition-all"
             >
               OK
             </button>

@@ -364,7 +364,7 @@ export default function GraficoProjecao({ mesInicio, onPontoClicado, ativo = tru
       <div className="h-56 md:h-64 lg:h-72">
         <Line data={chartData} options={options} plugins={plugins} />
       </div>
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400 mt-3">
+      <p className="flex items-center justify-center gap-1.5 text-xs text-gray-400 mt-3">
         <MousePointerClick className="w-3.5 h-3.5" />
         Toque duas vezes no mês para ver as parcelas
       </p>

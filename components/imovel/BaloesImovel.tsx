@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, ChevronDown, Database, PiggyBank, Plus, Target, Trash2 } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Database, PiggyBank, Plus, Trash2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ParcelaCalculada, ResultadoImovel } from '@/lib/imovel/correcao'
@@ -66,15 +66,12 @@ export default function BaloesImovel({ resultado, hoje }: Props) {
     <div className="space-y-4">
       <div className={CARD_CLASS}>
         <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-900/30 flex items-center justify-center">
-            <Target className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-          </div>
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
             Planejar os balões
             <InfoPopover texto="Lance de onde vai sair o dinheiro de cada balão (13º, bônus, reserva…). Os aportes de investimentos com “Giardini” no nome entram sozinhos, no próximo balão a vencer que ainda não esteja 100% planejado. A tela soma o que foi previsto e mostra quanto ainda falta para o valor estimado do balão, já com a correção do cenário escolhido, e quanto guardar por mês até o vencimento. É só um planejamento: não cria nem altera despesas." />
           </h2>
         </div>
-        <p className="text-xs text-gray-400 dark:text-gray-500 ml-10">
+        <p className="text-xs text-gray-400 dark:text-gray-500">
           Valores estimados no cenário {resultado.cenario.nome.toLowerCase()} · só informativo
         </p>
 
@@ -91,7 +88,7 @@ export default function BaloesImovel({ resultado, hoje }: Props) {
                 style={{ width: `${totais.valor > 0 ? Math.min(100, (totais.planejado / totais.valor) * 100) : 0}%` }}
               />
             </div>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
               {totais.valor > 0 ? Math.round((totais.planejado / totais.valor) * 100) : 0}% do valor dos balões já está planejado
             </p>
           </>
@@ -211,7 +208,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
                 style={{ width: `${r.cobertura * 100}%` }}
               />
             </div>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
               {r.restante === 0
                 ? 'Balão coberto pelo planejamento.'
                 : r.porMes !== null
@@ -221,7 +218,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
           </>
         )}
         {!aberto && (!pago || itens.length > 0) && (
-          <p className="text-[11px] font-semibold text-primary-600 dark:text-primary-400 mt-2">
+          <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mt-2">
             {itens.length > 0 ? `Ver ${itens.length} ${itens.length === 1 ? 'valor planejado' : 'valores planejados'}` : 'Planejar valores'}
           </p>
         )}
@@ -239,7 +236,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
               <li key={i.id} className="flex items-center gap-2 py-2">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-gray-700 dark:text-gray-200 truncate">{i.descricao}</p>
-                  <p className={`text-[11px] ${atrasado ? 'text-amber-600' : 'text-gray-400 dark:text-gray-500'}`}>
+                  <p className={`text-xs ${atrasado ? 'text-amber-600' : 'text-gray-400 dark:text-gray-500'}`}>
                     {i.mes ? mesCurto(i.mes) : 'sem mês definido'}
                     {i.origem === 'investimento' && ' · aporte do investimento'}
                     {atrasado && ' · depois do vencimento, não entra na conta'}
@@ -288,7 +285,7 @@ function Numero({ titulo, valor, destaque }: { titulo: string; valor: string; de
   const cor = destaque === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : destaque === 'falta' ? 'text-orange-600 dark:text-orange-400' : 'text-gray-800 dark:text-gray-100'
   return (
     <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-2.5 min-w-0">
-      <p className="text-[10px] text-gray-500 dark:text-gray-400">{titulo}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{titulo}</p>
       <p className={`text-[13px] font-bold ${cor} whitespace-nowrap`}>{valor}</p>
     </div>
   )

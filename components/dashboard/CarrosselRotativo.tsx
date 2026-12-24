@@ -12,8 +12,6 @@ interface Props {
   itens: ItemCarrossel[]
   /** Tempo de cada item na tela. */
   intervaloMs?: number
-  /** 'inverse': sobre o topo colorido do Dashboard. */
-  tone?: 'default' | 'inverse'
   /**
    * Com true, tocar no carrossel abre todos os itens empilhados (e para de
    * girar); "Recolher" fecha e volta a girar. Sem ele, o toque só pausa.
@@ -50,7 +48,7 @@ function usePrefereMenosMovimento(): boolean {
  * Com "reduzir movimento" no sistema ele não gira — só troca na mão.
  */
 export default function CarrosselRotativo({
-  itens, intervaloMs = 6000, tone = 'default', expansivel = false, rotulo, pontosNoTopo = false, alturaDoMaior = false, className = '',
+  itens, intervaloMs = 6000, expansivel = false, rotulo, pontosNoTopo = false, alturaDoMaior = false, className = '',
 }: Props) {
   const [indice, setIndice] = useState(0)
   const [pausado, setPausado] = useState(false)
@@ -116,10 +114,9 @@ export default function CarrosselRotativo({
 
   if (total === 0) return null
 
-  const inverse = tone === 'inverse'
-  const corDot = inverse ? 'bg-white/25' : 'bg-gray-300 dark:bg-white/25'
-  const corDotAtivo = inverse ? 'bg-white/80' : 'bg-primary-600 dark:bg-primary-300'
-  const corAcao = inverse ? 'text-white/85' : 'text-primary-600 dark:text-primary-300'
+  const corDot = 'bg-gray-300 dark:bg-white/25'
+  const corDotAtivo = 'bg-primary-600 dark:bg-primary-300'
+  const corAcao = 'text-primary-600 dark:text-primary-300'
 
   if (expandido) {
     return (
@@ -129,7 +126,7 @@ export default function CarrosselRotativo({
             type="button"
             onClick={() => setExpandido(false)}
             aria-expanded="true"
-            className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${corAcao} px-2 py-1 rounded-full
+            className={`inline-flex items-center gap-0.5 text-xs font-semibold ${corAcao} px-2 py-1 rounded-md
                         focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400`}
           >
             Recolher <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -148,7 +145,7 @@ export default function CarrosselRotativo({
 
   return (
     <div
-      className={`relative overflow-hidden select-none touch-pan-y cursor-pointer transition-shadow ${pausado && inverse ? 'ring-1 ring-inset ring-white/50' : ''} ${className}`}
+      className={`relative overflow-hidden select-none touch-pan-y cursor-pointer transition-shadow ${pausado && ''} ${className}`}
       role="region"
       aria-roledescription="carrossel"
       aria-label={pausado ? `${rotulo} (pausado — toque para continuar)` : rotulo}
@@ -159,7 +156,7 @@ export default function CarrosselRotativo({
     >
       {expansivel && (
         // Dentro do padding do card (p-3), na mesma linha do título do slide
-        <span className={`absolute right-3 top-3 z-10 inline-flex items-center gap-0.5 text-[11px] leading-4 font-semibold ${corAcao}`} aria-hidden="true">
+        <span className={`absolute right-3 top-3 z-10 inline-flex items-center gap-0.5 text-xs leading-4 font-semibold ${corAcao}`} aria-hidden="true">
           Ver tudo <ChevronDown className="w-3.5 h-3.5" />
         </span>
       )}
@@ -183,11 +180,11 @@ export default function CarrosselRotativo({
         </div>
       )}
       {total > 1 && (
-        <div className={pontosNoTopo ? 'absolute right-3 top-2.5 flex gap-1' : 'flex justify-center gap-1.5 mt-2.5'}>
+        <div className={pontosNoTopo ? 'absolute right-0 top-4 flex gap-1' : 'flex justify-center gap-1.5 mt-2.5'}>
           {itens.map((it, i) => (
             // Pausado, a bolinha do item atual vira o ícone de pausa
             pausado && i === atual ? (
-              <span key={it.chave} className={`-my-1 flex items-center ${inverse ? 'text-white' : 'text-primary-600 dark:text-primary-300'}`} aria-hidden="true">
+              <span key={it.chave} className={`-my-1 flex items-center text-primary-600 dark:text-primary-300`} aria-hidden="true">
                 <Pause className="w-3.5 h-3.5" fill="currentColor" strokeWidth={0} />
               </span>
             ) : (
@@ -201,10 +198,10 @@ export default function CarrosselRotativo({
                 className={`relative overflow-hidden rounded-full transition-all duration-300 ${pontosNoTopo ? 'h-1' : 'h-1.5'} ${
                   i !== atual ? `${pontosNoTopo ? 'w-1' : 'w-1.5'} ${corDot}`
                     // Girando no topo: a bolinha atual enche com o tempo até a troca
-                    : girando && inverse ? `w-4 ${corDot}` : `${pontosNoTopo ? 'w-3' : 'w-4'} ${corDotAtivo}`}
+                    : girando ? `w-4 ${corDot}` : `${pontosNoTopo ? 'w-3' : 'w-4'} ${corDotAtivo}`}
                             focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400`}
               >
-                {i === atual && girando && inverse && (
+                {i === atual && girando && (
                   <span
                     key={`p-${atual}`}
                     aria-hidden="true"

@@ -247,7 +247,7 @@ export default function GraficoComparativoAnual({ ano, ativo = true }: Props) {
     <div>
       <div className="flex items-end justify-between mb-4 gap-3">
         <div>
-          <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+          <p className="text-xs font-semibold text-gray-500 mb-0.5">
             {ano} até {MESES[dados.mesLimite - 1]}
           </p>
           <p className="text-xl font-bold text-gray-700 num leading-none">
@@ -255,13 +255,13 @@ export default function GraficoComparativoAnual({ ano, ativo = true }: Props) {
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+          <p className="text-xs font-semibold text-gray-500 mb-0.5">
             vs. {ano - 1}
           </p>
           <p className={`text-sm font-bold num leading-none ${delta > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
             {delta >= 0 ? '+' : '−'}{formatBRL(Math.abs(delta))}
             {pct !== null && (
-              <span className="font-semibold text-[11px] ml-1">
+              <span className="font-semibold text-xs ml-1">
                 ({pct >= 0 ? '+' : ''}{pct.toFixed(0)}%)
               </span>
             )}
@@ -273,7 +273,7 @@ export default function GraficoComparativoAnual({ ano, ativo = true }: Props) {
         <Bar data={chartData} options={options} />
       </div>
 
-      <p className="text-[11px] text-gray-400 mt-3">
+      <p className="text-xs text-gray-400 mt-3">
         Comparação do total considera apenas janeiro a {MESES[dados.mesLimite - 1].toLowerCase()} nos dois anos.
       </p>
     </div>

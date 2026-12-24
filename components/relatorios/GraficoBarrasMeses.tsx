@@ -41,7 +41,7 @@ export default function GraficoBarrasMeses({
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-2 min-h-[20px]">
-        <span className="text-[11px] text-gray-400">
+        <span className="text-xs text-gray-400">
           {ativo ? ativo.label : 'Toque em uma barra'}
         </span>
         <span className="text-sm font-bold text-gray-900 num">
@@ -86,7 +86,7 @@ export default function GraficoBarrasMeses({
         {pontos.map((p, idx) => (
           <span
             key={`${p.label}-lbl-${idx}`}
-            className={`flex-1 text-center text-[9px] leading-tight truncate
+            className={`flex-1 text-center text-xs leading-tight truncate
                         ${idx === idxAtivo ? 'text-gray-700 font-semibold' : 'text-gray-400'}`}
           >
             {p.label.replace(/\/\d{4}$/, '')}
@@ -95,7 +95,7 @@ export default function GraficoBarrasMeses({
       </div>
 
       {media !== undefined && media > 0 && (
-        <p className="text-[11px] text-gray-400">
+        <p className="text-xs text-gray-400">
           Linha tracejada: média do período ({formatBRL(media)}).
         </p>
       )}
