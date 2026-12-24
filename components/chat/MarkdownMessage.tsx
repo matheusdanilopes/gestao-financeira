@@ -109,7 +109,7 @@ export const MarkdownMessage = memo(function MarkdownMessage({ texto }: { texto:
         continue
       }
       blocos.push(
-        <pre key={`code-${i}`} className="my-2 overflow-x-auto rounded-xl bg-gray-900 dark:bg-black/40 p-3 text-[11px] leading-relaxed text-gray-100">
+        <pre key={`code-${i}`} className="my-2 overflow-x-auto rounded-xl bg-gray-900 dark:bg-black/40 p-3 text-xs leading-relaxed text-gray-100">
           <code>{conteudo.join('\n')}</code>
         </pre>
       )

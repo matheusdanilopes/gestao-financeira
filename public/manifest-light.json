@@ -6,7 +6,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#edf2ff",
-  "theme_color": "#1e40af",
+  "theme_color": "#f8fafc",
   "icons": [
     { "src": "/icon-192-v4.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-192-maskable-v4.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },

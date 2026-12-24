@@ -87,7 +87,7 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
           </div>
 
           <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-4 mb-4">
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {pag ? 'Valor pago' : parcela.projetado ? 'Valor previsto do boleto (estimativa)' : 'Valor previsto do boleto'}
             </p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -108,7 +108,7 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
               <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">{pag ? 'Valor pago (R$)' : 'Valor do boleto (R$)'}</span>
               <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} placeholder="0,00" />
               {parcela.corrigida && correcaoDigitada !== null && Math.abs(correcaoDigitada - correcaoPrevista) >= 0.01 && (
-                <span className="block text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                <span className="block text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Correção neste valor: {formatBRL(correcaoDigitada)} ({pct(correcaoDigitada / parcela.valor)})
                 </span>
               )}
@@ -119,7 +119,7 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
             </label>
           </div>
 
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-3">
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-3">
             {despesa
               ? <>{pag ? 'Baixa feita' : 'Ao confirmar, a baixa é feita'} na despesa <b>{despesa.item}</b> de {mesDespesa} em Finanças → Despesas.</>
               : <>Ao confirmar, será criada a despesa <b>{nomeDespesa}</b> em {mesDespesa}, já com a baixa.</>}

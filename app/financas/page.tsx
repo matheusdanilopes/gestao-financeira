@@ -191,11 +191,9 @@ function FinancasContent() {
 
   return (
     <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
-      <PageHeader title={TAB_CONFIG[abaAtual].label} bell sync>
-        <MonthSelector tone="inverse" value={mesAtual} onChange={setMesAtual} />
-
+      <PageHeader title="Finanças" bell sync periodo={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />}>
         {/* Tab bar */}
-        <div className="bg-white/15 rounded-full p-1 flex gap-1" role="tablist">
+        <div className="bg-gray-100 rounded-2xl p-1 flex gap-1" role="tablist">
           {(Object.keys(TAB_CONFIG) as Tab[]).map((tab) => {
             const cfg = TAB_CONFIG[tab]
             const isActive = abaAtual === tab
@@ -207,12 +205,12 @@ function FinancasContent() {
                 aria-label={cfg.label}
                 onClick={() => setAbaAtual(tab)}
                 className={`
-                  flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-full
+                  flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl
                   text-xs font-semibold transition-all duration-200 ease-smooth
-                  tap-scale min-h-[40px]
+                  tap-scale min-h-[36px]
                   ${isActive
                     ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-white/80 hover:text-white hover:bg-white/10'}
+                    : 'text-gray-600 hover:text-gray-900'}
                 `}
               >
                 {isActive && (

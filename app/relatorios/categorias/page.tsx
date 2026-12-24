@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { BarChart3, Repeat, LineChart, Tags } from 'lucide-react'
+import { Tags } from 'lucide-react'
 import RelatorioShell from '@/components/relatorios/RelatorioShell'
 import SecaoRelatorio from '@/components/relatorios/SecaoRelatorio'
 import KpisRelatorio, { type KpiRelatorio } from '@/components/relatorios/KpisRelatorio'
@@ -110,9 +110,6 @@ export default function RelatorioCategoriasPage() {
           <SecaoRelatorio
             titulo="Evolução mensal"
             explicacao={RELATORIO_CATEGORIAS_EXPLICACOES.evolucao}
-            Icon={LineChart}
-            corIcone="text-sky-600"
-            corFundo="bg-sky-50"
             colunas={['Mês', 'Total']}
             linhas={relatorio.meses.map((mes, idx) => [formatarMes(mes), relatorio.seriePeriodo[idx]])}
             limiteInicial={0}
@@ -132,9 +129,6 @@ export default function RelatorioCategoriasPage() {
           <SecaoRelatorio
             titulo="Ranking de categorias"
             explicacao={RELATORIO_CATEGORIAS_EXPLICACOES.ranking}
-            Icon={BarChart3}
-            corIcone="text-violet-600"
-            corFundo="bg-violet-50"
             busca
             colunas={['Categoria', 'Lanç.', 'Total', 'Part.', 'Média/mês', 'Último mês', 'Últ. vs média']}
             linhas={relatorio.categorias.map(c => [
@@ -162,9 +156,6 @@ export default function RelatorioCategoriasPage() {
           <SecaoRelatorio
             titulo="Gastos que se repetem"
             explicacao={RELATORIO_CATEGORIAS_EXPLICACOES.recorrentes}
-            Icon={Repeat}
-            corIcone="text-amber-600"
-            corFundo="bg-amber-50"
             busca
             colunas={['Descrição', 'Categoria', 'Vezes', 'Total', 'Média']}
             linhas={relatorio.recorrentes.map(r => [

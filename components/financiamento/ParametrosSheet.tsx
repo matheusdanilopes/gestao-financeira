@@ -118,35 +118,35 @@ export default function ParametrosSheet({ config, tr: infoTr, onAtualizarTr, onC
             {automatica ? (
               <div className="mt-2.5">
                 {infoTr.semTabela ? (
-                  <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
                     Falta criar a tabela da TR: rode <code>supabase/migration_financiamento.sql</code> no Supabase. Até lá vale o valor manual ({pct(infoTr.manual)} a.m.).
                   </p>
                 ) : infoTr.media12 !== null ? (
                   <p className="text-xs text-gray-700 dark:text-gray-200">
                     Média dos últimos {infoTr.mesesMedia} meses: <b>{pct(infoTr.media12, 3)} a.m.</b>
-                    <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">
                       Última TR publicada: {mesCurto(infoTr.ultimoMes!)}
                       {infoTr.ultimaAtualizacao ? ` · consultado em ${dataBr(infoTr.ultimaAtualizacao)}` : ''}
                     </span>
                   </p>
                 ) : (
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Sem TR do Banco Central ainda; até lá vale {pct(infoTr.manual)} a.m.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Sem TR do Banco Central ainda; até lá vale {pct(infoTr.manual)} a.m.</p>
                 )}
                 {!infoTr.semTabela && (
                   <button
                     onClick={onAtualizarTr}
                     disabled={infoTr.atualizando}
-                    className="tap-scale mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-primary-600 dark:text-primary-400 disabled:opacity-50"
+                    className="tap-scale mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${infoTr.atualizando ? 'animate-spin' : ''}`} />
                     {infoTr.atualizando ? 'Consultando…' : 'Atualizar agora'}
                   </button>
                 )}
-                {infoTr.erro && <p className="text-[11px] text-red-600 mt-1">{infoTr.erro}</p>}
+                {infoTr.erro && <p className="text-xs text-red-600 mt-1">{infoTr.erro}</p>}
               </div>
             ) : (
               <label className="block mt-2.5">
-                <span className="text-[11px] text-gray-500 dark:text-gray-400">TR padrão (% a.m.)</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">TR padrão (% a.m.)</span>
                 <input inputMode="decimal" value={tr} onChange={e => setTr(e.target.value)} className={`${INPUT_CLASS} mt-1`} placeholder="0,12" />
               </label>
             )}
@@ -155,15 +155,15 @@ export default function ParametrosSheet({ config, tr: infoTr, onAtualizarTr, onC
           <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Encargos</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Seguro (R$)</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Seguro (R$)</span>
               <input inputMode="numeric" value={seguro} onChange={e => setSeguro(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} />
             </label>
             <label className="block">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Taxa adm. (R$)</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Taxa adm. (R$)</span>
               <input inputMode="numeric" value={taxa} onChange={e => setTaxa(mascaraMoeda(e.target.value))} className={`${INPUT_CLASS} mt-1`} />
             </label>
           </div>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-2">
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
             Os meses com TR já publicada usam a TR real; os demais usam a média (Banco Central) ou o valor manual.
             O seguro é o da próxima prestação; na projeção ele acompanha o saldo devedor.
           </p>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { format, startOfMonth, addMonths, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { Layers, Search, CreditCard, ClipboardList, Sparkles, SlidersHorizontal } from 'lucide-react'
+import { Search, CreditCard, ClipboardList, Sparkles, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { formatBRL, mascaraMoeda, formatarMoedaInput, parseMoeda } from '@/lib/format'
@@ -435,14 +435,14 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
       <div className="space-y-3">
         {totalLimite > 0 && (
           <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-soft dark:border-gray-800 p-4">
-            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-500 mb-0.5">Total comprometido no mês</p>
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-500 mb-0.5">Total comprometido no mês</p>
             <p className="text-lg font-bold text-gray-800 dark:text-gray-100 num">
               {formatBRL(totalComprometido)} <span className="text-sm font-medium text-gray-400">/ {formatBRL(totalLimite)}</span>
             </p>
           </div>
         )}
 
-        <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-500 px-1">Limites por pessoa</p>
+        <p className="text-xs font-semibold text-gray-500 dark:text-gray-500 px-1">Limites por pessoa</p>
 
         {RESPONSAVEIS.map(responsavel => {
           const limite = limites[responsavel] ?? 0
@@ -461,7 +461,7 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
           const tituloSugestao = sugestaoPresaAoComprometido
             ? `Preenche o limite com o valor já comprometido este mês (${formatBRL(sugestao)})`
             : `Preenche o limite com a média dos últimos 6 meses (${formatBRL(sugestao)})`
-          const { texto, iconBg } = RESPONSAVEL_STYLE[responsavel]
+          const { texto } = RESPONSAVEL_STYLE[responsavel]
 
           const corPct = pct >= 100 ? 'text-red-600 dark:text-red-400' : pct >= 80 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
           const bgPct = pct >= 100 ? 'bg-red-100 dark:bg-red-900/30' : pct >= 80 ? 'bg-amber-100 dark:bg-amber-900/30' : 'bg-emerald-100 dark:bg-emerald-900/30'
@@ -469,12 +469,9 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
           return (
             <div key={responsavel} className="bg-white dark:bg-gray-900 rounded-3xl shadow-soft dark:border-gray-800 p-4">
               <div className="flex items-center gap-2 mb-3">
-                <div className={`w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center`}>
-                  <Layers className={`w-4 h-4 ${texto}`} />
-                </div>
                 <h2 className={`text-base font-semibold flex-1 ${texto}`}>{responsavel}</h2>
                 {limite > 0 && (
-                  <span className={`text-[10px] font-bold num px-2 py-0.5 rounded-full ${bgPct} ${corPct}`}>
+                  <span className={`text-xs font-bold num px-2 py-0.5 rounded-md ${bgPct} ${corPct}`}>
                     {Math.round(Math.min(pct, 999))}%
                   </span>
                 )}
@@ -487,13 +484,13 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
                 >
                   {formatBRL(gasto)}
                 </p>
-                <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-500 mt-0.5">
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-500 mt-0.5">
                   comprometido este mês
                 </p>
                 {origensComValor.length > 1 && (
                   <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap mt-1.5">
                     {origensComValor.map(o => (
-                      <span key={o} className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                      <span key={o} className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                         {origemLabel(o, cartaoLabels)}
                         <span className="font-semibold text-gray-700 dark:text-gray-300 num">{formatBRL(porOrigem[o] ?? 0)}</span>
                       </span>
@@ -518,7 +515,7 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
                       style={{ '--bar-w': `${Math.min(pct, 100)}%` } as React.CSSProperties}
                     />
                   </div>
-                  <p className="text-[10px] text-right mt-0.5 font-semibold" style={{ color: pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : '#6b7280' }}>
+                  <p className={`text-xs text-right mt-0.5 font-semibold ${pct >= 100 ? 'text-red-600' : pct >= 80 ? 'text-amber-600' : 'text-gray-500'}`}>
                     {pct >= 100
                       ? `Limite ultrapassado em ${formatBRL(gasto - limite)}`
                       : `Ainda pode comprometer ${formatBRL(limite - gasto)}`}
@@ -528,9 +525,9 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
 
               <div className="pt-3 border-t border-gray-50 dark:border-gray-800/60">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-500">Limite mensal</span>
+                  <span className="text-xs font-semibold text-gray-500 dark:text-gray-500">Limite mensal</span>
                   {previstoPessoa > 0 && (
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                    <span className="text-xs text-gray-400 dark:text-gray-500">
                       Previsto da fatura <span className="font-semibold text-gray-500 dark:text-gray-400 num">{formatBRL(previstoPessoa)}</span>
                     </span>
                   )}
@@ -571,7 +568,7 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
                 </div>
 
                 {limite === 0 && !mostrarSugestao && (
-                  <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-1.5">
                     Defina um limite para acompanhar o progresso deste mês.
                   </p>
                 )}
@@ -580,7 +577,7 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
                   <div className="flex items-center justify-between gap-2 mt-1.5 min-h-[19px]">
                     {limiteHerdado ? (
                       <span
-                        className="badge-fade-in inline-flex items-center text-[10px] font-medium text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/60 px-2 py-0.5 rounded-full"
+                        className="badge-fade-in inline-flex items-center text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/60 px-2 py-0.5 rounded-md"
                         title="Edite o valor para fixar o limite deste mês"
                       >
                         Herdado de {format(new Date(mesOrigemLimite + 'T12:00:00'), 'MMM/yyyy', { locale: ptBR })}
@@ -590,7 +587,7 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
                       <button
                         type="button"
                         onClick={() => aplicarSugestao(responsavel)}
-                        className="tap-scale inline-flex items-center gap-1 text-[10px] font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
+                        className="tap-scale inline-flex items-center gap-1 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
                         title={tituloSugestao}
                         aria-label={tituloSugestao}
                       >
@@ -608,9 +605,6 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
 
       <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-soft dark:border-gray-800 p-4">
         <div className="flex items-center gap-2 mb-3">
-          <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-            <ClipboardList className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-          </div>
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">Parcelamentos do mês</h2>
         </div>
 
@@ -640,11 +634,11 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
             <SlidersHorizontal className="w-3.5 h-3.5" />
             Filtrar
             {filtrosAtivos > 0 && (
-              <span className="bg-white text-primary-600 rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center">{filtrosAtivos}</span>
+              <span className="bg-white text-primary-600 rounded-full w-4 h-4 text-xs font-bold flex items-center justify-center">{filtrosAtivos}</span>
             )}
           </button>
           {itensFiltrados.length !== itens.length && (
-            <span className="text-[11px] text-gray-400">{itensFiltrados.length} de {itens.length}</span>
+            <span className="text-xs text-gray-400">{itensFiltrados.length} de {itens.length}</span>
           )}
         </div>
 
@@ -734,23 +728,23 @@ export default function ParcelamentosMensal({ mesAtual, onResumo }: Props) {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">{item.descricao}</p>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                      <span className={`text-[11px] font-medium ${RESPONSAVEL_STYLE[item.responsavel as Responsavel]?.texto ?? 'text-gray-500'}`}>
+                      <span className={`text-xs font-medium ${RESPONSAVEL_STYLE[item.responsavel as Responsavel]?.texto ?? 'text-gray-500'}`}>
                         {item.responsavel}
                       </span>
-                      <span className="text-[11px] text-gray-400">·</span>
-                      <span className="text-[11px] text-gray-500 dark:text-gray-400">{item.categoria}</span>
-                      <span className="text-[11px] text-gray-400">·</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                      <span className="text-xs text-gray-400">·</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{item.categoria}</span>
+                      <span className="text-xs text-gray-400">·</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                         <IconeOrigem className="w-3 h-3" />
                         {origemLabel(item.origem, cartaoLabels)}
                       </span>
                       {item.parcelaAtual && item.totalParcelas && (
                         <>
-                          <span className="inline-flex items-center text-[10px] font-semibold bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 num px-1.5 py-0.5 rounded-full">
+                          <span className="inline-flex items-center text-xs font-semibold bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400 num px-1.5 py-0.5 rounded-md">
                             {item.parcelaAtual}/{item.totalParcelas}
                           </span>
                           {item.parcelaAtual === 1 && (
-                            <span className="badge-fade-in inline-flex items-center text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-1.5 py-0.5 rounded-full">
+                            <span className="badge-fade-in inline-flex items-center text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 px-1.5 py-0.5 rounded-md">
                               Nova
                             </span>
                           )}

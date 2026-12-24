@@ -33,9 +33,9 @@ const BTN_CANCELAR = 'flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gra
 // Cartões de filtro por pessoa — classes literais completas (o Tailwind não enxerga
 // nomes montados com template string).
 const FILTRO_ESTILO: Record<Responsavel, { ativo: string; label: string; valor: string; sub: string }> = {
-  Matheus:  { ativo: 'bg-blue-50 border-blue-200 dark:border-blue-800', label: 'text-blue-500', valor: 'text-blue-700', sub: 'text-blue-400' },
-  Jeniffer: { ativo: 'bg-pink-50 border-pink-200 dark:border-pink-800', label: 'text-pink-500 dark:text-pink-400', valor: 'text-pink-600', sub: 'text-pink-400' },
-  Conjunto: { ativo: 'bg-purple-50 border-purple-200 dark:border-purple-800', label: 'text-purple-500 dark:text-purple-400', valor: 'text-purple-700', sub: 'text-purple-400' },
+  Matheus:  { ativo: 'bg-blue-50 border-blue-200 dark:border-blue-800', label: 'text-blue-500', valor: 'text-blue-700', sub: 'text-blue-700' },
+  Jeniffer: { ativo: 'bg-pink-50 border-pink-200 dark:border-pink-800', label: 'text-pink-500 dark:text-pink-400', valor: 'text-pink-600', sub: 'text-pink-700' },
+  Conjunto: { ativo: 'bg-purple-50 border-purple-200 dark:border-purple-800', label: 'text-purple-500 dark:text-purple-400', valor: 'text-purple-700', sub: 'text-purple-700' },
 }
 
 interface Dados {
@@ -205,15 +205,14 @@ export default function ComprasPrevistasPage() {
       <PageHeader
         title="Compras previstas"
         info="Cadastre compras que você sabe que vão cair na fatura do NuBank — pontuais (só neste mês), parceladas (o total dividido pelos meses das parcelas) ou recorrentes (todo mês até você encerrar). O 'Restante' de cada pessoa no Dashboard já desconta o que ainda não caiu. Com palavras-chave, as compras importadas que casarem abatem a previsão sozinhas; você também pode marcar 'Já caiu' manualmente — numa parcelada, isso tira também as parcelas seguintes, que passam a vir das compras importadas."
-      >
-        <MonthSelector tone="inverse" value={mesAtual} onChange={setMesAtual} />
-      </PageHeader>
+        periodo={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />}
+      />
 
       <div className="page-content">
         <div className="space-y-3">
           {toast && (
             <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium shadow-float ${
-              toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-500 text-white'
+              toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
             }`}>
               {toast.msg}
             </div>
@@ -265,9 +264,9 @@ export default function ComprasPrevistasPage() {
                     filtro === '' ? 'bg-primary-50 border-primary-200 dark:border-primary-800' : 'bg-white shadow-soft'
                   }`}
                 >
-                  <p className={`text-[11px] font-medium mb-0.5 ${filtro === '' ? 'text-primary-500 dark:text-primary-400' : 'text-gray-400'}`}>Total</p>
+                  <p className={`text-xs font-medium mb-0.5 ${filtro === '' ? 'text-primary-500 dark:text-primary-400' : 'text-gray-400'}`}>Total</p>
                   <p className={`text-xs font-bold num leading-tight ${filtro === '' ? 'text-primary-700' : 'text-gray-700'}`}>{formatBRL(totais.pendente)}</p>
-                  <p className={`text-[9px] mt-0.5 ${filtro === '' ? 'text-primary-400' : 'text-gray-400'}`}>{calculadas.length} prevista(s)</p>
+                  <p className={`text-xs mt-0.5 ${filtro === '' ? 'text-primary-700' : 'text-gray-400'}`}>{calculadas.length} prevista(s)</p>
                 </button>
                 {RESPONSAVEIS.map(r => {
                   const ativo = filtro === r
@@ -278,9 +277,9 @@ export default function ComprasPrevistasPage() {
                       onClick={() => setFiltro(ativo ? '' : r)}
                       className={`rounded-2xl px-2 py-2.5 text-center transition-all duration-200 active:scale-[0.97] ${ativo ? est.ativo : 'bg-white shadow-soft'}`}
                     >
-                      <p className={`text-[11px] font-medium mb-0.5 ${ativo ? est.label : 'text-gray-400'}`}>{r}</p>
+                      <p className={`text-xs font-medium mb-0.5 ${ativo ? est.label : 'text-gray-400'}`}>{r}</p>
                       <p className={`text-xs font-bold num leading-tight ${ativo ? est.valor : 'text-gray-700'}`}>{formatBRL(totais.porResp[r].pendente)}</p>
-                      <p className={`text-[9px] mt-0.5 ${ativo ? est.sub : 'text-gray-400'}`}>{totais.porResp[r].qtd} prevista(s)</p>
+                      <p className={`text-xs mt-0.5 ${ativo ? est.sub : 'text-gray-400'}`}>{totais.porResp[r].qtd} prevista(s)</p>
                     </button>
                   )
                 })}
@@ -331,7 +330,7 @@ export default function ComprasPrevistasPage() {
 
               <button
                 onClick={() => setModal({ tipo: 'form', reserva: null })}
-                className="w-full bg-primary-600 text-white py-3.5 rounded-full font-semibold flex items-center justify-center gap-2 hover:bg-primary-700 transition-all active:scale-[0.97]"
+                className="w-full bg-primary-600 text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-primary-700 transition-all active:scale-[0.97]"
               >
                 <Plus className="w-5 h-5" />
                 Adicionar compra prevista
@@ -436,7 +435,7 @@ function ItemPrevisto({ calc, mesRef, ocupado, onEditar, onExcluir, onBaixa }: {
             <p className={`text-[15px] font-semibold truncate leading-snug ${concluida ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
               {reserva.descricao}
             </p>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-400 shrink-0 font-medium">{tipo}</span>
+            <span className="text-xs px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-400 shrink-0 font-medium">{tipo}</span>
           </div>
           {detalhes.length > 0 && (
             <p
@@ -449,9 +448,9 @@ function ItemPrevisto({ calc, mesRef, ocupado, onEditar, onExcluir, onBaixa }: {
         </div>
         <div className="text-right shrink-0">
           <p className={`text-[15px] font-bold num ${concluida ? 'text-gray-400' : 'text-primary-700'}`}>{formatBRL(pendente)}</p>
-          <p className="text-[10px] text-gray-400 num leading-tight mt-0.5">de {formatBRL(valorDoMes)}</p>
+          <p className="text-xs text-gray-400 num leading-tight mt-0.5">de {formatBRL(valorDoMes)}</p>
           {parcelada && (
-            <p className="text-[10px] text-gray-400 num leading-tight">total {formatBRL(Number(reserva.valor))}</p>
+            <p className="text-xs text-gray-400 num leading-tight">total {formatBRL(Number(reserva.valor))}</p>
           )}
         </div>
         <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -699,7 +698,7 @@ function FormCompraPrevista({ reserva, responsavelPadrao, mesRef, onClose, onSal
             <button
               onClick={salvar}
               disabled={salvando}
-              className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97] disabled:opacity-50"
+              className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97] disabled:opacity-50"
             >
               {salvando ? 'Salvando…' : 'Salvar'}
             </button>

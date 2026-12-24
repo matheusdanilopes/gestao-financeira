@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Calculator, ChevronDown, Plus, Save, Trash2, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Plus, Save, Trash2, X } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import { alertasFgts, comparar, projetar, somarMeses, type AporteExtra, type Projecao } from '@/lib/financiamento/calculo'
@@ -117,9 +117,6 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center">
-          <Calculator className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Simular amortização extra
           <InfoPopover texto="Informe um ou mais aportes (valor, data e fonte). Cada um abate o saldo depois da prestação do mês, com a opção “reduzir prazo”: a prestação continua a mesma e o prazo encolhe. A comparação é com a projeção atual (que já inclui as amortizações realizadas). Juros economizados = juros que deixam de ser pagos até a quitação. O FGTS só pode ser usado 24 meses depois do último uso." />
@@ -141,11 +138,11 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
           <div key={i} className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-2.5">
             <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
               <label className="block min-w-0">
-                <span className="text-[10px] text-gray-500 dark:text-gray-400">Valor (R$)</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">Valor (R$)</span>
                 <input inputMode="numeric" value={a.valor} onChange={e => mudar(i, { valor: mascaraMoeda(e.target.value) })} className={`${INPUT_CLASS} mt-0.5`} placeholder="0,00" />
               </label>
               <label className="block min-w-0">
-                <span className="text-[10px] text-gray-500 dark:text-gray-400">Data</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">Data</span>
                 <input type="date" value={a.data} onChange={e => mudar(i, { data: e.target.value })} className={`${INPUT_CLASS} mt-0.5`} />
               </label>
               <button
@@ -161,7 +158,7 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
                 <button
                   key={f}
                   onClick={() => mudar(i, { fonte: f })}
-                  className={`tap-scale text-[10px] font-semibold px-2 py-1 rounded-full ${a.fonte === f
+                  className={`tap-scale text-xs font-semibold px-2 py-1 rounded-md ${a.fonte === f
                     ? 'bg-violet-600 text-white'
                     : 'bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400'}`}
                 >
@@ -170,7 +167,7 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
               ))}
             </div>
             {alertas.get(i) && (
-              <p className="flex gap-1.5 mt-2 text-[11px] text-amber-700 dark:text-amber-400">
+              <p className="flex gap-1.5 mt-2 text-xs text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {alertas.get(i)}
               </p>
             )}
@@ -189,11 +186,11 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
         <Resultado base={base} com={com} c={c} pos={pos} />
       ) : (
         <div className="mt-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3">
-          <p className="text-[11px] text-gray-500 dark:text-gray-400">Hoje, sem aporte</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Hoje, sem aporte</p>
           <p className="text-sm font-bold text-gray-800 dark:text-gray-100">
             quita {base.quitacao ? mesCurto(base.quitacao) : '—'} · {base.mesesRestantes} meses · {formatBRL(base.jurosTotal)} de juros
           </p>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">Informe um valor para ver o efeito do aporte.</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Informe um valor para ver o efeito do aporte.</p>
         </div>
       )}
 
@@ -204,7 +201,7 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
             <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${verAnos ? 'rotate-180' : ''}`} />
           </button>
           {verAnos && (
-            <table className="w-full text-[11px] tabular-nums mt-1">
+            <table className="w-full text-xs tabular-nums mt-1">
               <thead className="text-gray-400">
                 <tr><th className="text-left font-medium py-1">Ano</th><th className="text-right font-medium">Sem aporte</th><th className="text-right font-medium">Com aporte</th></tr>
               </thead>
@@ -269,7 +266,7 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
       {msg && <p className={`mt-2 text-xs ${msg.tipo === 'ok' ? 'text-emerald-600' : 'text-red-600'}`}>{msg.texto}</p>}
 
       {extras.length > 0 && (
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-3">
+        <p className="text-xs text-gray-400 dark:text-gray-500 mt-3">
           A base já considera {extras.length} amortização(ões) realizada(s), a última em {dataBr(extras.at(-1)!.data)}.
         </p>
       )}
@@ -283,7 +280,7 @@ function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => voi
       role="radio"
       aria-checked={ativo}
       onClick={onClick}
-      className={`tap-scale shrink-0 flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap ${ativo
+      className={`tap-scale shrink-0 flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl whitespace-nowrap ${ativo
         ? 'bg-violet-600 text-white'
         : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}
     >
@@ -302,25 +299,25 @@ function Resultado({ base, com, c, pos }: { base: Projecao; com: Projecao; c: Re
         <p className="text-lg font-bold text-gray-900 dark:text-white">
           Quita {com.quitacao ? mesCurto(com.quitacao) : '—'}
         </p>
-        <p className="text-[11px] text-gray-500 dark:text-gray-400">era {base.quitacao ? mesCurto(base.quitacao) : '—'}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">era {base.quitacao ? mesCurto(base.quitacao) : '—'}</p>
       </div>
       <div className="flex flex-wrap gap-1.5 mt-1.5">
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
           −{c.mesesEconomizados} meses ({duracao(Math.max(0, c.mesesEconomizados))})
         </span>
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
           −{formatBRL(c.jurosEconomizados)} de juros
         </span>
       </div>
 
       <div className="border-t border-violet-100 dark:border-violet-900/40 mt-3 pt-3">
-        <p className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">Depois da amortização · {mesCurto(pos.mes)}</p>
+        <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">Depois da amortização · {mesCurto(pos.mes)}</p>
         {quitado ? (
           <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1">Financiamento quitado com este aporte.</p>
         ) : (
           <>
             <p className="text-xl font-bold text-gray-900 dark:text-white mt-0.5">{formatBRL(pos.saldoCom)}</p>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               saldo devedor · sem aporte seria {formatBRL(pos.saldoSem)} (<span className="font-semibold text-emerald-600 dark:text-emerald-400">−{pct(reducao, 1)}</span>)
             </p>
             <dl className="mt-2 divide-y divide-violet-100/70 dark:divide-violet-900/30">
@@ -330,7 +327,7 @@ function Resultado({ base, com, c, pos }: { base: Projecao; com: Projecao; c: Re
             </dl>
           </>
         )}
-        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-2">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
           {formatBRL(c.totalAportes)} aportados evitam {formatBRL(porReal * c.totalAportes)} em prestações futuras ({formatBRL(porReal)} por real, com seguro e taxa).
         </p>
       </div>
@@ -377,10 +374,10 @@ function posAmortizacao(base: Projecao, com: Projecao, aportes: AporteExtra[]): 
 function PosLinha({ titulo, valor, antes }: { titulo: string; valor: string; antes: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2 py-1.5">
-      <dt className="text-[11px] text-gray-500 dark:text-gray-400">{titulo}</dt>
+      <dt className="text-xs text-gray-500 dark:text-gray-400">{titulo}</dt>
       <dd className="text-right">
         <span className="text-sm font-bold text-gray-800 dark:text-gray-100">{valor}</span>
-        <span className="ml-1.5 text-[10px] text-gray-400 dark:text-gray-500">{antes}</span>
+        <span className="ml-1.5 text-xs text-gray-400 dark:text-gray-500">{antes}</span>
       </dd>
     </div>
   )

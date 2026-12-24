@@ -117,7 +117,7 @@ const CARTAO_LABEL: Record<string, string> = {
 
 function getCartaoColors(val: string, labels: Record<string, string>) {
   const label = (labels[val] || val).toLowerCase()
-  if (label.includes('picpay'))  return { avatar: 'bg-green-50 text-green-700',   chip: 'bg-green-500 text-white' }
+  if (label.includes('picpay'))  return { avatar: 'bg-green-50 text-green-700',   chip: 'bg-green-700 text-white' }
   if (label.includes('conjunto')) return { avatar: 'bg-pink-50 text-pink-700',     chip: 'bg-pink-400 text-white' }
   if (label.includes('jeniffer') || label.includes('jennifer'))
                                   return { avatar: 'bg-violet-50 text-violet-700', chip: 'bg-violet-500 text-white' }
@@ -678,7 +678,7 @@ export default function ComprasPage() {
 
       {toast && (
         <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-float transition-all ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-500 text-white'
+          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
         }`}>
           {toast.msg}
         </div>
@@ -690,15 +690,14 @@ export default function ComprasPage() {
         bell
         sync
         bleed
-      >
-        <MonthSelector tone="inverse" value={mesGlobal} onChange={setMesAtual} />
-      </PageHeader>
+        periodo={<MonthSelector compact value={mesGlobal} onChange={setMesAtual} />}
+      />
 
       {/* Filtros: acompanha o tema do app (claro/escuro) em vez de ficar sempre escuro */}
       <div className="bg-white rounded-3xl shadow-soft p-3 mb-3 space-y-2.5">
         {/* Tab chips + botão Filtros */}
         <div className="flex items-center gap-2">
-          <div className="flex gap-1 flex-1 min-w-0 bg-gray-100 rounded-full p-1">
+          <div className="flex gap-1 flex-1 min-w-0 bg-gray-100 rounded-2xl p-1">
             {([
               ['', 'Todos'],
               ['nubank', cartaoLabels.nubank],
@@ -708,7 +707,7 @@ export default function ComprasPage() {
               <button
                 key={val}
                 onClick={() => setFiltroCartao(val as '' | 'nubank' | 'cartao1' | 'cartao2')}
-                className={`flex-1 min-w-0 py-1.5 text-[11px] font-semibold rounded-full transition-all active:scale-95 truncate ${
+                className={`flex-1 min-w-0 py-2 text-xs font-semibold rounded-xl transition-all active:scale-95 truncate ${
                   filtroCartao === val
                     ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
@@ -720,7 +719,7 @@ export default function ComprasPage() {
           </div>
           <button
             onClick={() => setFiltrosExpandidos(v => !v)}
-            className={`shrink-0 flex items-center gap-1.5 py-2 px-3 rounded-full text-[11px] font-semibold transition-all active:scale-[0.97] ${
+            className={`shrink-0 flex items-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all active:scale-[0.97] ${
               filtrosAtivos
                 ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/30 dark:text-primary-300'
                 : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
@@ -836,9 +835,9 @@ export default function ComprasPage() {
               : 'bg-white shadow-soft'
           }`}
         >
-          <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === '' ? 'text-primary-500' : 'text-gray-400'}`}>Total</p>
+          <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === '' ? 'text-primary-500' : 'text-gray-400'}`}>Total</p>
           <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === '' ? 'text-primary-700' : 'text-gray-700'}`}>{formatBRL(total)}</p>
-          <p className={`text-[9px] mt-0.5 ${filtroResponsavel === '' ? 'text-primary-400' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.length} itens</p>
+          <p className={`text-xs mt-0.5 ${filtroResponsavel === '' ? 'text-primary-700' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.length} itens</p>
         </button>
         <div className="grid grid-cols-3 gap-1.5">
           <button
@@ -849,9 +848,9 @@ export default function ComprasPage() {
                 : 'bg-white shadow-soft'
             }`}
           >
-            <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-500' : 'text-gray-400'}`}>Matheus</p>
+            <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-500' : 'text-gray-400'}`}>Matheus</p>
             <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === 'Matheus' ? 'text-blue-700' : 'text-gray-700'}`}>{formatBRL(totalMatheus)}</p>
-            <p className={`text-[9px] mt-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-400' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.filter(c => c.responsavel === 'Matheus').length}x</p>
+            <p className={`text-xs mt-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-700' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.filter(c => c.responsavel === 'Matheus').length}x</p>
           </button>
           <button
             onClick={() => setFiltroResponsavel(filtroResponsavel === 'Jeniffer' ? '' : 'Jeniffer')}
@@ -861,9 +860,9 @@ export default function ComprasPage() {
                 : 'bg-white shadow-soft'
             }`}
           >
-            <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-500' : 'text-gray-400'}`}>Jeniffer</p>
+            <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-500' : 'text-gray-400'}`}>Jeniffer</p>
             <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === 'Jeniffer' ? 'text-pink-600' : 'text-gray-700'}`}>{formatBRL(totalJeniffer)}</p>
-            <p className={`text-[9px] mt-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-400' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.filter(c => c.responsavel === 'Jeniffer').length}x</p>
+            <p className={`text-xs mt-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-700' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.filter(c => c.responsavel === 'Jeniffer').length}x</p>
           </button>
           <button
             onClick={() => setFiltroResponsavel(filtroResponsavel === 'Conjunto' ? '' : 'Conjunto')}
@@ -873,9 +872,9 @@ export default function ComprasPage() {
                 : 'bg-white shadow-soft'
             }`}
           >
-            <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === 'Conjunto' ? 'text-purple-500' : 'text-gray-400'}`}>Conjunto</p>
+            <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === 'Conjunto' ? 'text-purple-500' : 'text-gray-400'}`}>Conjunto</p>
             <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === 'Conjunto' ? 'text-purple-700' : 'text-gray-700'}`}>{formatBRL(totalConjunto)}</p>
-            <p className={`text-[9px] mt-0.5 ${filtroResponsavel === 'Conjunto' ? 'text-purple-400' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.filter(c => c.responsavel === 'Conjunto').length}x</p>
+            <p className={`text-xs mt-0.5 ${filtroResponsavel === 'Conjunto' ? 'text-purple-700' : 'text-gray-400'}`}>{comprasSemFiltroResponsavel.filter(c => c.responsavel === 'Conjunto').length}x</p>
           </button>
         </div>
       </div>
@@ -1024,7 +1023,7 @@ export default function ComprasPage() {
                                   </p>
                                 )}
                                 {isParcelado && (
-                                  <span className="inline-flex items-center gap-1.5 shrink-0 text-[10px] font-bold text-primary-700 bg-primary-50 dark:bg-primary-900/30 dark:text-primary-300 pl-1.5 pr-2 py-[3px] rounded-full">
+                                  <span className="inline-flex items-center gap-1.5 shrink-0 text-xs font-bold text-primary-700 bg-primary-50 dark:bg-primary-900/30 dark:text-primary-300 pl-1.5 pr-2 py-[3px] rounded-full">
                                     <span
                                       className="w-2.5 h-2.5 rounded-full shrink-0"
                                       style={{
@@ -1043,27 +1042,27 @@ export default function ComprasPage() {
                               {isEstorno ? `+${formatBRL(c.valor)}` : formatBRL(c.valor)}
                             </p>
                             {horaInclusao && (
-                              <span className="text-[10px] font-medium text-gray-500 dark:text-gray-300 leading-none">
+                              <span className="text-xs font-medium text-gray-500 dark:text-gray-300 leading-none">
                                 {horaInclusao}
                               </span>
                             )}
                             {isEstorno && (
-                              <span className="text-[9px] font-bold text-orange-700 bg-orange-100 px-1.5 py-0.5 rounded-full leading-none">
+                              <span className="text-xs font-bold text-orange-700 bg-orange-100 px-1.5 py-0.5 rounded-md leading-none">
                                 Estorno
                               </span>
                             )}
                             {isEstornado && (
-                              <span className="text-[9px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-full leading-none">
+                              <span className="text-xs font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md leading-none">
                                 Estornada
                               </span>
                             )}
                             {!isEstorno && !isEstornado && compraNova && (
-                              <span className="text-[9px] font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded-full leading-none transition-opacity duration-500">
+                              <span className="text-xs font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded-md leading-none transition-opacity duration-500">
                                 Nova
                               </span>
                             )}
                             {mostrarSeloDuplicata && (
-                              <span className="text-[9px] font-bold text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-900/40 px-1.5 py-0.5 rounded-full leading-none">
+                              <span className="text-xs font-bold text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-900/40 px-1.5 py-0.5 rounded-md leading-none">
                                 Possível duplicata
                               </span>
                             )}
@@ -1088,7 +1087,7 @@ export default function ComprasPage() {
               <div>
                 <h3 className="text-lg font-bold">Editar Compra</h3>
                 {!!modalEditar.total_parcelas && modalEditar.total_parcelas > 1 && (
-                  <span className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1.5 mt-1.5 text-xs font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-md">
                     <CreditCard className="w-3 h-3" />
                     Parcela {modalEditar.parcela_atual} de {modalEditar.total_parcelas}
                   </span>
@@ -1111,7 +1110,7 @@ export default function ComprasPage() {
                   value={formEditar.descricao_personalizada}
                   onChange={(e) => setFormEditar(f => ({ ...f, descricao_personalizada: e.target.value }))}
                 />
-                <p className="text-[11px] text-gray-400 mt-1">Exibida na lista no lugar da descrição original.</p>
+                <p className="text-xs text-gray-400 mt-1">Exibida na lista no lugar da descrição original.</p>
               </div>
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Descrição original</label>
@@ -1121,7 +1120,7 @@ export default function ComprasPage() {
                   value={formEditar.descricao}
                   onChange={(e) => setFormEditar(f => ({ ...f, descricao: e.target.value }))}
                 />
-                <p className="text-[11px] text-gray-400 mt-1">Usada para identificar a compra na importação — evite alterar.</p>
+                <p className="text-xs text-gray-400 mt-1">Usada para identificar a compra na importação — evite alterar.</p>
               </div>
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Valor (R$)</label>
@@ -1142,7 +1141,7 @@ export default function ComprasPage() {
                       key={r}
                       type="button"
                       onClick={() => setFormEditar(f => ({ ...f, responsavel: r }))}
-                      className={`flex-1 py-2.5 rounded-full text-sm font-semibold transition-all active:scale-[0.97] border ${
+                      className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] border ${
                         formEditar.responsavel === r
                           ? r === 'Matheus'
                             ? 'bg-blue-600 text-white border-blue-600'
@@ -1191,7 +1190,7 @@ export default function ComprasPage() {
               <button
                 onClick={salvarEdicao}
                 disabled={salvando}
-                className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.97]"
+                className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.97]"
               >
                 {salvando ? 'Salvando…' : 'Salvar'}
               </button>
@@ -1226,7 +1225,7 @@ export default function ComprasPage() {
               <button
                 onClick={confirmarExclusao}
                 disabled={salvando}
-                className="flex-1 py-3 rounded-full bg-red-500 text-white font-semibold hover:bg-red-600 disabled:opacity-50 transition-all active:scale-[0.97]"
+                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-800 disabled:opacity-50 transition-all active:scale-[0.97]"
               >
                 {salvando ? 'Excluindo…' : 'Excluir'}
               </button>

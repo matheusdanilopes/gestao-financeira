@@ -170,7 +170,7 @@ export default function GraficoAlocacaoInvestimentos({ mesAtual, ativo = true }:
         <div className="relative h-40 w-40 shrink-0">
           <Doughnut data={chartData} options={options} />
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-[10px] font-semibold text-gray-500">
+            <span className="text-xs font-semibold text-gray-500">
               {modoMeta ? 'Meta' : 'Aportado'}
             </span>
             <span className="text-sm font-bold text-gray-700 num">
@@ -186,8 +186,8 @@ export default function GraficoAlocacaoInvestimentos({ mesAtual, ativo = true }:
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: f.cor }}
               />
-              <span className="text-[11px] text-gray-600 truncate flex-1">{f.descricao}</span>
-              <span className="text-[11px] font-semibold text-gray-500 num shrink-0">
+              <span className="text-xs text-gray-600 truncate flex-1">{f.descricao}</span>
+              <span className="text-xs font-semibold text-gray-500 num shrink-0">
                 {modoMeta ? `${f.percentualMeta.toFixed(0)}%` : formatBRL(f.aportado)}
               </span>
             </li>
@@ -195,7 +195,7 @@ export default function GraficoAlocacaoInvestimentos({ mesAtual, ativo = true }:
         </ul>
       </div>
 
-      <p className="text-[11px] text-gray-400 mt-3">
+      <p className="text-xs text-gray-400 mt-3">
         {modoMeta
           ? `Nenhum aporte registrado no mês — exibindo a alocação-alvo (${totalMeta.toFixed(0)}% do saldo).`
           : `Divisão dos aportes já registrados entre os investimentos do mês.`}

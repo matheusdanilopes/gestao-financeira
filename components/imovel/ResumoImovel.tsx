@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, CalendarClock, Building2, Settings2 } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Settings2 } from 'lucide-react'
 import { formatBRL } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ContratoImovel } from '@/lib/imovel/contrato'
@@ -24,9 +24,6 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela, onPa
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
-          <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-        </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
             {contrato.nome}
@@ -48,16 +45,16 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela, onPa
       {chaves && (
         <div className="mt-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 p-3">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+            <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
               Valor a financiar
               <InfoPopover texto="Saldo das chaves corrigido até o vencimento — é o valor que precisará ser financiado no banco (ou quitado) na entrega. A diferença é quanto a correção acrescentou ao saldo nominal do contrato." />
             </p>
-            <p className="text-[10px] text-indigo-600/80 dark:text-indigo-300/80">
+            <p className="text-xs text-indigo-700 dark:text-indigo-300">
               {chaves.pagamento ? `pago em ${dataBr(chaves.pagamento.dataPagamento)}` : `vence ${dataBr(chaves.vencimentoEfetivo)}`}
             </p>
           </div>
           <p className="text-xl font-bold text-gray-900 dark:text-white">{formatBRL(chaves.valorConsiderado)}</p>
-          <p className="text-[11px] text-gray-600 dark:text-gray-300">
+          <p className="text-xs text-gray-600 dark:text-gray-300">
             Nominal {formatBRL(chaves.valor)} · diferença{' '}
             <span className="font-semibold text-rose-600 dark:text-rose-400">
               +{formatBRL(chaves.valorConsiderado - chaves.valor)} ({pct(chaves.valorConsiderado / chaves.valor - 1, 1)})
@@ -67,7 +64,7 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela, onPa
       )}
 
       <div className="mt-4">
-        <div className="flex justify-between text-[11px] text-gray-500 dark:text-gray-400 mb-1">
+        <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
           <span>{r.parcelasPagas} de {r.parcelasTotal} parcelas pagas</span>
           <span>{pct(progresso, 1)} do custo final</span>
         </div>
@@ -115,10 +112,10 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela, onPa
         >
           <CalendarClock className="w-5 h-5 text-indigo-500 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-gray-500 dark:text-gray-400">Próximo boleto · {prox.rotulo}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Próximo boleto · {prox.rotulo}</p>
             <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
               {dataBr(prox.vencimentoEfetivo)} · {formatBRL(prox.valorCorrigido)}
-              {prox.projetado && <span className="ml-1 text-[10px] font-normal text-gray-400">(estimado)</span>}
+              {prox.projetado && <span className="ml-1 text-xs font-normal text-gray-400">(estimado)</span>}
             </p>
           </div>
         </button>
@@ -130,9 +127,9 @@ export default function ResumoImovel({ contrato, resultado, onAbrirParcela, onPa
 function Tile({ titulo, valor, sub }: { titulo: string; valor: string; sub?: string }) {
   return (
     <div className="rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 min-w-0">
-      <p className="text-[11px] text-gray-500 dark:text-gray-400">{titulo}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{titulo}</p>
       <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 truncate">{valor}</p>
-      {sub && <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 leading-tight">{sub}</p>}
+      {sub && <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 leading-tight">{sub}</p>}
     </div>
   )
 }

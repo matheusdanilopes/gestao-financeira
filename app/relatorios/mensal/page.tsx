@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import {
-  TrendingUp, Receipt, ShoppingCart, PiggyBank, FileBarChart, Target,
+  FileBarChart,
 } from 'lucide-react'
 import MonthSelector from '@/components/MonthSelector'
 import { useMes } from '@/components/MesProvider'
@@ -52,7 +52,7 @@ const CORES_STATUS: Record<string, string> = {
 function Badge({ texto }: { texto: string }) {
   const cor = CORES_STATUS[texto] ?? 'bg-gray-100 text-gray-600'
   return (
-    <span className={`inline-block px-2 py-0.5 rounded-lg text-[11px] font-semibold ${cor}`}>
+    <span className={`inline-block px-2 py-0.5 rounded-lg text-xs font-semibold ${cor}`}>
       {texto}
     </span>
   )
@@ -75,7 +75,7 @@ function BarraExecucao({
       <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
         <div className={`h-full rounded-full ${cor} transition-[width] duration-500`} style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-[11px] text-gray-400">
+      <p className="text-xs text-gray-400">
         {previsto > 0 ? `${formatarPercentual(pct, 0)} executado` : 'Nada previsto neste mês'}
       </p>
     </div>
@@ -170,7 +170,7 @@ export default function RelatorioMensalPage() {
       onRecarregar={recarregar}
       montarDocumento={montarDocumento}
       avisos={relatorio?.erros}
-      filtros={<MonthSelector tone="inverse" value={mesAtual} onChange={setMesAtual} />}
+      filtros={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />}
     >
       {relatorio && (
         <>
@@ -180,9 +180,6 @@ export default function RelatorioMensalPage() {
 
           <section className="bg-white rounded-3xl shadow-soft p-4 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-primary-50 flex items-center justify-center shrink-0">
-                <Target className="w-4 h-4 text-primary-600" strokeWidth={1.8} />
-              </div>
               <h2 className="font-bold text-gray-900 tracking-tight">Execução do mês</h2>
             </div>
             <p className="text-xs text-gray-500 leading-snug">{RELATORIO_EXPLICACOES.execucao}</p>
@@ -209,9 +206,6 @@ export default function RelatorioMensalPage() {
           <SecaoRelatorio
             titulo="Receitas"
             explicacao={RELATORIO_EXPLICACOES.receitas}
-            Icon={TrendingUp}
-            corIcone="text-green-600"
-            corFundo="bg-green-50"
             colunas={['Item', 'Responsável', 'Status', 'Previsto', 'Recebido']}
             linhas={relatorio.receitas.itens.map(i => [
               i.item, i.responsavel, i.pago ? 'Recebido' : 'Pendente', i.valorPrevisto, i.valorRecebido,
@@ -229,9 +223,6 @@ export default function RelatorioMensalPage() {
           <SecaoRelatorio
             titulo="Despesas"
             explicacao={RELATORIO_EXPLICACOES.despesas}
-            Icon={Receipt}
-            corIcone="text-red-500"
-            corFundo="bg-red-50"
             busca={visaoDespesas === 'itens'}
             colunas={visaoDespesas === 'categorias'
               ? ['Categoria', 'Lançamentos', 'Previsto', 'Pago']
@@ -277,9 +268,6 @@ export default function RelatorioMensalPage() {
           <SecaoRelatorio
             titulo="Compras no cartão"
             explicacao={RELATORIO_EXPLICACOES.compras}
-            Icon={ShoppingCart}
-            corIcone="text-orange-500"
-            corFundo="bg-orange-50"
             busca
             colunas={['Data', 'Descrição', 'Responsável', 'Cartão', 'Categoria', 'Valor']}
             linhas={relatorio.compras.itens.map(i => [
@@ -312,9 +300,6 @@ export default function RelatorioMensalPage() {
           <SecaoRelatorio
             titulo="Investimentos"
             explicacao={RELATORIO_EXPLICACOES.investimentos}
-            Icon={PiggyBank}
-            corIcone="text-blue-600"
-            corFundo="bg-blue-50"
             colunas={['Descrição', 'Percentual', 'Planejado', 'Aportado']}
             linhas={relatorio.investimentos.itens.map(i => [
               i.descricao, `${i.percentual}%`, i.valorPlanejado, i.valorAportado,

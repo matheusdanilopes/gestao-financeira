@@ -586,7 +586,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
       {/* Toast */}
       {toast && (
         <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium shadow-float ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-500 text-white'
+          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
         }`}>
           {toast.msg}
         </div>
@@ -619,9 +619,9 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
               : 'bg-white shadow-soft'
           }`}
         >
-          <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === '' ? 'text-primary-500 dark:text-primary-400' : 'text-gray-400'}`}>Total</p>
+          <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === '' ? 'text-primary-500 dark:text-primary-400' : 'text-gray-400'}`}>Total</p>
           <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === '' ? 'text-primary-700' : 'text-gray-700'}`}>{formatBRL(totalAtivo)}</p>
-          <p className={`text-[9px] mt-0.5 ${filtroResponsavel === '' ? 'text-primary-400' : 'text-gray-400'}`}>{countPorResponsavel['']} ativa(s)</p>
+          <p className={`text-xs mt-0.5 ${filtroResponsavel === '' ? 'text-primary-700' : 'text-gray-400'}`}>{countPorResponsavel['']} ativa(s)</p>
         </button>
         <button
           onClick={() => setFiltroResponsavel(filtroResponsavel === 'Matheus' ? '' : 'Matheus')}
@@ -631,9 +631,9 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
               : 'bg-white shadow-soft'
           }`}
         >
-          <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-500' : 'text-gray-400'}`}>Matheus</p>
+          <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-500' : 'text-gray-400'}`}>Matheus</p>
           <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === 'Matheus' ? 'text-blue-700' : 'text-gray-700'}`}>{formatBRL(totalMatheus)}</p>
-          <p className={`text-[9px] mt-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-400' : 'text-gray-400'}`}>{countPorResponsavel.Matheus} ativa(s)</p>
+          <p className={`text-xs mt-0.5 ${filtroResponsavel === 'Matheus' ? 'text-blue-700' : 'text-gray-400'}`}>{countPorResponsavel.Matheus} ativa(s)</p>
         </button>
         <button
           onClick={() => setFiltroResponsavel(filtroResponsavel === 'Jeniffer' ? '' : 'Jeniffer')}
@@ -643,9 +643,9 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
               : 'bg-white shadow-soft'
           }`}
         >
-          <p className={`text-[11px] font-medium mb-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-500 dark:text-pink-400' : 'text-gray-400'}`}>Jeniffer</p>
+          <p className={`text-xs font-medium mb-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-500 dark:text-pink-400' : 'text-gray-400'}`}>Jeniffer</p>
           <p className={`text-xs font-bold num leading-tight ${filtroResponsavel === 'Jeniffer' ? 'text-pink-600' : 'text-gray-700'}`}>{formatBRL(totalJeniffer)}</p>
-          <p className={`text-[9px] mt-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-400' : 'text-gray-400'}`}>{countPorResponsavel.Jeniffer} ativa(s)</p>
+          <p className={`text-xs mt-0.5 ${filtroResponsavel === 'Jeniffer' ? 'text-pink-700' : 'text-gray-400'}`}>{countPorResponsavel.Jeniffer} ativa(s)</p>
         </button>
       </div>
 
@@ -663,7 +663,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
         )}
         <button
           onClick={() => setDropdownFiltro(d => !d)}
-          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-sm font-semibold transition-all active:scale-[0.98] ${
+          className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all active:scale-[0.98] ${
             filtrosAtivos > 0
               ? 'border-primary-400 bg-primary-600 text-white'
               : 'border-gray-200 bg-white text-gray-600'
@@ -672,7 +672,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
           <SlidersHorizontal className="w-4 h-4" />
           Filtrar
           {filtrosAtivos > 0 && (
-            <span className="ml-0.5 bg-white text-primary-600 rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center">{filtrosAtivos}</span>
+            <span className="ml-0.5 bg-white text-primary-600 rounded-full w-4 h-4 text-xs font-bold flex items-center justify-center">{filtrosAtivos}</span>
           )}
         </button>
       </div>
@@ -778,12 +778,12 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
                           }`}>
                             {item.nome}
                           </p>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-400 shrink-0 font-medium">
+                          <span className="text-xs px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-400 shrink-0 font-medium">
                             {item.categoria}
                           </span>
                           {!item.ativa && item.pausada_ate && (
                             <span
-                              className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-600 shrink-0 font-medium"
+                              className="flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-600 shrink-0 font-medium"
                               title="Reativa automaticamente neste mês"
                             >
                               <PauseCircle className="w-3 h-3" />
@@ -797,13 +797,13 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
                           {item.observacao ? ` · ${item.observacao}` : ''}
                         </p>
                         {status === 'valor_divergente' && identificacao?.valorCobrado != null && (
-                          <p className="text-[11px] text-amber-600 mt-0.5 leading-tight num">
+                          <p className="text-xs text-amber-600 mt-0.5 leading-tight num">
                             cobrado {formatBRL(identificacao.valorCobrado)} nesta fatura
                           </p>
                         )}
                         {descartada && (
                           <p
-                            className="text-[11px] text-gray-400 mt-0.5 leading-tight"
+                            className="text-xs text-gray-400 mt-0.5 leading-tight"
                             title={`"${descartada.transacao.descricao}" — ${formatBRL(descartada.transacao.valor)}`}
                           >
                             {formatBRL(descartada.transacao.valor)} no mesmo lugar não contou
@@ -817,7 +817,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
                         </p>
                         {item.moeda !== 'BRL' && item.valor_origem != null && (
                           <p
-                            className="text-[10px] text-gray-400 num leading-tight mt-0.5"
+                            className="text-xs text-gray-400 num leading-tight mt-0.5"
                             title="Moeda estrangeira — valor em R$ pode oscilar por câmbio"
                           >
                             {MOEDA_SIMBOLO[item.moeda] ?? item.moeda} {formatarMoedaInput(item.valor_origem)}
@@ -871,7 +871,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
       {isOnline && (
         <button
           onClick={() => setModalAberto('adicionar')}
-          className="w-full bg-primary-600 text-white py-3.5 rounded-full font-semibold flex items-center justify-center gap-2 hover:bg-primary-700 transition-all active:scale-[0.97]"
+          className="w-full bg-primary-600 text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-primary-700 transition-all active:scale-[0.97]"
         >
           <Plus className="w-5 h-5" />
           Adicionar assinatura
@@ -1040,7 +1040,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
                       <li key={h.id} className="flex justify-between text-xs text-gray-500">
                         <span>{format(new Date(h.vigente_desde + 'T12:00:00'), "dd/MM/yyyy")}</span>
                         <span className={`font-semibold num ${idx === 0 ? 'text-primary-600' : 'text-gray-400'}`}>
-                          {idx === 0 && <span className="mr-1 text-[10px] text-primary-400">atual</span>}
+                          {idx === 0 && <span className="mr-1 text-xs text-primary-400">atual</span>}
                           {formatBRL(Number(h.valor))}
                         </span>
                       </li>
@@ -1059,7 +1059,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
               </button>
               <button
                 onClick={salvar}
-                className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]"
+                className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]"
               >
                 Salvar
               </button>
@@ -1091,7 +1091,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
               </button>
               <button
                 onClick={excluir}
-                className="flex-1 py-3 rounded-full bg-red-500 text-white font-semibold hover:bg-red-600 transition-all active:scale-[0.97]"
+                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-800 transition-all active:scale-[0.97]"
               >
                 Excluir
               </button>
@@ -1158,7 +1158,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
               <button
                 onClick={confirmarDesativacao}
                 disabled={tipoDesativacao === 'temporaria' && !dataRetorno}
-                className="flex-1 py-3 rounded-2xl bg-amber-500 text-white font-semibold hover:bg-amber-600 transition-all active:scale-[0.97] shadow-sm disabled:opacity-50"
+                className="flex-1 py-3 rounded-2xl bg-amber-700 text-white font-semibold hover:bg-amber-800 transition-all active:scale-[0.97] shadow-sm disabled:opacity-50"
               >
                 Desativar
               </button>

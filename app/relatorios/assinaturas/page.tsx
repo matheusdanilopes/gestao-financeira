@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { RepeatIcon, CalendarClock, PauseCircle, TrendingUp, PieChart } from 'lucide-react'
+import { RepeatIcon } from 'lucide-react'
 import RelatorioShell from '@/components/relatorios/RelatorioShell'
 import SecaoRelatorio from '@/components/relatorios/SecaoRelatorio'
 import KpisRelatorio, { type KpiRelatorio } from '@/components/relatorios/KpisRelatorio'
@@ -80,9 +80,6 @@ export default function RelatorioAssinaturasPage() {
           <SecaoRelatorio
             titulo="Assinaturas ativas"
             explicacao={RELATORIO_ASSINATURAS_EXPLICACOES.ativas}
-            Icon={RepeatIcon}
-            corIcone="text-indigo-600"
-            corFundo="bg-indigo-50"
             busca
             colunas={['Assinatura', 'Categoria', 'Responsável', 'Cartão', 'Dia', 'Mensal', 'Anual', 'Part.']}
             linhas={relatorio.ativas.map(a => [
@@ -99,9 +96,6 @@ export default function RelatorioAssinaturasPage() {
 
           <SecaoRelatorio
             titulo="Onde o recorrente pesa"
-            Icon={PieChart}
-            corIcone="text-violet-600"
-            corFundo="bg-violet-50"
             colunas={['Categoria', 'Assinaturas', 'Mensal', 'Anual']}
             linhas={relatorio.porCategoria.map(c => [c.chave, `${c.quantidade}`, c.total, c.total * 12])}
             totais={[{ label: 'Mensal', valor: relatorio.custoMensal }]}
@@ -127,9 +121,6 @@ export default function RelatorioAssinaturasPage() {
           <SecaoRelatorio
             titulo="Evolução do custo recorrente"
             explicacao={RELATORIO_ASSINATURAS_EXPLICACOES.evolucao}
-            Icon={TrendingUp}
-            corIcone="text-sky-600"
-            corFundo="bg-sky-50"
             colunas={['Mês', 'Ativas', 'Custo mensal']}
             linhas={relatorio.evolucao.map(e => [formatarMes(e.mes), `${e.quantidade}`, e.total])}
             limiteInicial={0}
@@ -146,9 +137,6 @@ export default function RelatorioAssinaturasPage() {
           <SecaoRelatorio
             titulo="Calendário de cobranças"
             explicacao={RELATORIO_ASSINATURAS_EXPLICACOES.calendario}
-            Icon={CalendarClock}
-            corIcone="text-amber-600"
-            corFundo="bg-amber-50"
             colunas={['Período do mês', 'Assinaturas', 'Valor']}
             linhas={calendarioCobrancas(relatorio).map(f => [f.chave, `${f.quantidade}`, f.total])}
             vazio="Nenhuma assinatura ativa com dia de cobrança."
@@ -157,9 +145,6 @@ export default function RelatorioAssinaturasPage() {
           <SecaoRelatorio
             titulo="Reajustes no ano"
             explicacao={RELATORIO_ASSINATURAS_EXPLICACOES.reajustes}
-            Icon={TrendingUp}
-            corIcone="text-red-500"
-            corFundo="bg-red-50"
             colunas={['Assinatura', 'Há 12 meses', 'Hoje', 'Variação']}
             linhas={relatorio.ativas
               .filter(a => a.valorAnterior !== null && a.variacaoAno !== null && Math.abs(a.variacaoAno) >= 0.5)
@@ -170,9 +155,6 @@ export default function RelatorioAssinaturasPage() {
           <SecaoRelatorio
             titulo="Pausadas e canceladas"
             explicacao={RELATORIO_ASSINATURAS_EXPLICACOES.inativas}
-            Icon={PauseCircle}
-            corIcone="text-gray-500"
-            corFundo="bg-gray-100"
             colunas={['Assinatura', 'Categoria', 'Responsável', 'Deixou de sair']}
             linhas={relatorio.inativas.map(a => [a.nome, a.categoria, a.responsavel, a.valorMensal])}
             totais={[{ label: 'Economia mensal', valor: relatorio.economiaPausadas }]}

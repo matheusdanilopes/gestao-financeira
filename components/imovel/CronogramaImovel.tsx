@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CalendarRange, CheckCircle2, Clock, AlertTriangle } from 'lucide-react'
+import { CheckCircle2, Clock, AlertTriangle } from 'lucide-react'
 import { formatBRL } from '@/lib/format'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { ParcelaCalculada, ResultadoImovel } from '@/lib/imovel/correcao'
@@ -45,9 +45,6 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center">
-          <CalendarRange className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Mês a mês
           <InfoPopover texto="Em cada mês: a correção aplicada no dia 1º (INCC-M de 2 meses antes, conforme o contrato) e a acumulada desde a assinatura; as parcelas com o valor do contrato mais a correção; quanto falta pagar depois daquele mês e o custo total do apartamento naquele momento. Toque numa parcela para pagar a despesa Giardini correspondente (ou criá-la, no caso da entrada e dos balões)." />
@@ -59,7 +56,7 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
           <button
             key={id}
             onClick={() => setFiltro(id)}
-            className={`tap-scale text-xs font-semibold px-3 py-1.5 rounded-full ${filtro === id
+            className={`tap-scale text-xs font-semibold px-3 py-1.5 rounded-xl ${filtro === id
               ? 'bg-primary-600 text-white'
               : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}
           >
@@ -85,10 +82,10 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-sm font-bold text-gray-800 dark:text-gray-100">
                   {mesCurto(m.mes)}
-                  {atual && <span className="ml-1.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">HOJE</span>}
+                  {atual && <span className="ml-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400">HOJE</span>}
                 </p>
                 <p
-                  className="text-[11px] text-gray-500 dark:text-gray-400 text-right"
+                  className="text-xs text-gray-500 dark:text-gray-400 text-right"
                   title={m.mesIndice ? `${m.indice} de ${mesCurto(m.mesIndice)}${m.taxaProjetada ? ' (ainda não publicado)' : ''}` : undefined}
                 >
                   {m.indice === null
@@ -109,7 +106,7 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
                       >
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 truncate">{p.rotulo}</p>
-                          <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                          <p className="text-xs text-gray-400 dark:text-gray-500">
                             {dataBr(p.vencimentoEfetivo)} · {p.corrigida
                               ? `${formatBRL(p.valor)} + ${formatBRL((p.pagamento ? p.pagamento.valorPago : p.valorCorrigido) - p.valor)} de correção`
                               : 'sem correção'}
@@ -119,7 +116,7 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
                           <p className="text-sm font-bold text-gray-800 dark:text-gray-100">
                             {formatBRL(p.pagamento ? p.pagamento.valorPago : p.valorCorrigido)}
                           </p>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${st.cls}`}>
+                          <span className={`inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md ${st.cls}`}>
                             <st.Icon className="w-3 h-3" />
                             {p.projetado ? 'Estimado' : st.texto}
                           </span>
@@ -131,7 +128,7 @@ export default function CronogramaImovel({ resultado, mesHoje, onAbrirParcela }:
               )}
 
               {(temParcela || filtro === 'todos') && (
-                <div className="flex justify-between mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+                <div className="flex justify-between mt-2 text-xs text-gray-500 dark:text-gray-400">
                   <span>Falta pagar {formatBRL(ev.saldoCorrigido)}</span>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">Custo total {formatBRL(ev.valorTotal)}</span>
                 </div>

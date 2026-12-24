@@ -14,7 +14,7 @@ import { fileToBase64, abortTimeout, compressImage, callAnalyze } from '@/lib/im
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { useOnline } from '@/lib/useOnline'
-import PageHeader, { PAGE_HEADER_ACTION, PAGE_HEADER_PILL } from '@/components/PageHeader'
+import PageHeader, { PAGE_HEADER_ACTION, PAGE_HEADER_ACTION_ATIVA, PAGE_HEADER_PRIMARIA } from '@/components/PageHeader'
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -533,7 +533,7 @@ function ModalWishlist({
                   Cancelar
                 </button>
                 <button type="submit" disabled={!form.nome.trim() || salvando}
-                  className="flex-1 py-3.5 rounded-full bg-primary-600 text-white text-sm font-semibold disabled:opacity-50 hover:bg-primary-700 transition-colors active:scale-[0.97]">
+                  className="flex-1 py-3.5 rounded-xl bg-primary-600 text-white text-sm font-semibold disabled:opacity-50 hover:bg-primary-700 transition-colors active:scale-[0.97]">
                   {salvando ? 'Salvando…' : 'Salvar'}
                 </button>
               </div>
@@ -665,23 +665,23 @@ function WishlistCard({
 
           {/* Badges: prioridade + categoria + IA status */}
           <div className="flex items-center gap-1.5 flex-wrap mb-2.5">
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text}`}>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold ${cfg.bg} ${cfg.text}`}>
               <span className={`w-1.5 h-1.5 rounded-full flex-none ${cfg.dot}`} />
               {cfg.label}
             </span>
             {item.categoria && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600">
+              <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-gray-100 text-gray-600">
                 {item.categoria}
               </span>
             )}
             {item.fonte === 'compartilhamento' && item.ai_status === 'pendente' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-500">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-violet-50 text-violet-500">
                 <Loader2 className="w-2.5 h-2.5 animate-spin" />
                 Identificando...
               </span>
             )}
             {item.fonte === 'compartilhamento' && item.ai_status !== 'pendente' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-50 text-violet-500">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-violet-50 text-violet-500">
                 <Camera className="w-2.5 h-2.5" />
                 Compartilhado
               </span>
@@ -711,18 +711,18 @@ function WishlistCard({
                 href={item.link_ref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-[11px] text-primary-600 font-semibold hover:underline"
+                className="flex items-center gap-1 text-xs text-primary-600 font-semibold hover:underline"
               >
                 <ExternalLink className="w-3 h-3" strokeWidth={2} />
                 Ver
               </a>
             )}
-            <span className="text-[10px] text-gray-400 whitespace-nowrap">
+            <span className="text-xs text-gray-400 whitespace-nowrap">
               {formatarTempoRelativo(item.created_at)}
             </span>
             </div>
             {item.valor_estimado != null && item.valor_estimado > 0 && sobraLiquida > 0 && (
-              <p className="text-[10px] text-gray-400 mt-0.5">
+              <p className="text-xs text-gray-400 mt-0.5">
                 ~{Math.ceil(item.valor_estimado / sobraLiquida)} meses para poupar
               </p>
             )}
@@ -744,7 +744,7 @@ function WishlistCard({
                     <Heart className="w-3 h-3" fill="currentColor" strokeWidth={0} />
                   </span>
                 : <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-none ${corUsuario(item.criado_por)}`}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-none ${corUsuario(item.criado_por)}`}
                     title={nomeCurto(item.criado_por)}
                   >
                     {nomeCurto(item.criado_por)[0]}
@@ -760,7 +760,7 @@ function WishlistCard({
         {/* Swipe hint — aparece uma vez no primeiro card */}
         {mostraHint && (
           <div className="px-4 pb-2.5 flex items-center justify-end border-t border-gray-50">
-            <span className="text-[10px] text-gray-300 italic">← deslize para excluir</span>
+            <span className="text-xs text-gray-400">← deslize para excluir</span>
           </div>
         )}
       </div>
@@ -793,8 +793,8 @@ function CardRealizado({
           <button
             type="button"
             onClick={() => onRestaurar(item.id)}
-            className="flex-none flex items-center gap-1 text-[11px] text-gray-400 hover:text-primary-600
-                       font-semibold transition-colors px-2 py-0.5 rounded-full hover:bg-primary-50 active:scale-95"
+            className="flex-none flex items-center gap-1 text-xs text-gray-400 hover:text-primary-600
+                       font-semibold transition-colors px-2 py-0.5 rounded-md hover:bg-primary-50 active:scale-95"
             aria-label="Restaurar desejo"
           >
             <RotateCcw className="w-3 h-3" strokeWidth={2} />
@@ -804,7 +804,7 @@ function CardRealizado({
 
         {/* Metadados */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
+          <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-semibold">
             <Check className="w-3 h-3" strokeWidth={2.5} />
             {item.realizado_em ? formatarData(item.realizado_em) : 'Realizado'}
           </span>
@@ -813,13 +813,13 @@ function CardRealizado({
               ? <span className="w-5 h-5 rounded-full flex items-center justify-center bg-purple-100 text-purple-600 flex-none" title="Desejo conjunto">
                   <Heart className="w-2.5 h-2.5" fill="currentColor" strokeWidth={0} />
                 </span>
-              : <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-none ${corUsuario(item.criado_por)}`}
+              : <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold flex-none ${corUsuario(item.criado_por)}`}
                   title={nomeCurto(item.criado_por)}>
                   {nomeCurto(item.criado_por)[0]}
                 </span>
           )}
           {item.valor_estimado != null && (
-            <span className="text-[10px] text-gray-400 num">
+            <span className="text-xs text-gray-400 num">
               · {formatBRL(item.valor_estimado)}
             </span>
           )}
@@ -1227,7 +1227,6 @@ function WishlistContent() {
     <div className="min-h-screen pb-32 page-enter">
       <PageHeader
         title="Wishlist Familiar"
-        icon={Heart}
         subtitle={
           <>
             {ativos.length} {ativos.length === 1 ? 'desejo' : 'desejos'}
@@ -1240,7 +1239,7 @@ function WishlistContent() {
             <button
               type="button"
               onClick={() => { setBuscaAberta(v => !v); if (buscaAberta) setBusca('') }}
-              className={`${PAGE_HEADER_ACTION} ${buscaAberta ? '!bg-white !text-primary-600' : ''}`}
+              className={buscaAberta ? PAGE_HEADER_ACTION_ATIVA : PAGE_HEADER_ACTION}
               aria-label="Buscar"
               aria-pressed={buscaAberta}
             >
@@ -1249,7 +1248,7 @@ function WishlistContent() {
             <button
               type="button"
               onClick={() => { setItemEditando(null); setModalAberto(true) }}
-              className={`${PAGE_HEADER_PILL} !bg-white !text-primary-700 hover:!bg-primary-50`}
+              className={PAGE_HEADER_PRIMARIA}
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
               Novo
@@ -1265,8 +1264,8 @@ function WishlistContent() {
             onChange={e => setBusca(e.target.value)}
             placeholder="Buscar desejo…"
             aria-label="Buscar desejo"
-            className="w-full px-4 py-2.5 rounded-full bg-white border-0 text-sm font-medium text-gray-900
-                       placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-white/60"
+            className="w-full px-4 py-2.5 rounded-xl bg-gray-100 border-0 text-sm font-medium text-gray-900
+                       placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
           />
         )}
       </PageHeader>
@@ -1315,13 +1314,13 @@ function WishlistContent() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 p-1 bg-gray-100 rounded-full">
+        <div className="flex gap-1 p-1 bg-gray-100 rounded-2xl">
           {(['ativos', 'historico'] as const).map(tab => (
             <button
               key={tab}
               type="button"
               onClick={() => { setAba(tab); setFiltroUsuario(null) }}
-              className={`flex-1 py-2 rounded-full text-xs font-semibold transition-all duration-150
+              className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-150
                           ${aba === tab ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
             >
               {tab === 'ativos'
@@ -1347,12 +1346,12 @@ function WishlistContent() {
                                 ? `${cor} border-current`
                                 : 'bg-gray-50 border-transparent hover:bg-gray-100 text-gray-700'}`}
                 >
-                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-none ${cor}`}>
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-none ${cor}`}>
                     {stat.nome[0]}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold leading-none truncate mb-0.5">{stat.nome}</p>
-                    <p className={`text-[10px] leading-none ${isActive ? 'opacity-70' : 'text-gray-400'}`}>
+                    <p className={`text-xs leading-none ${isActive ? 'opacity-70' : 'text-gray-400'}`}>
                       {stat.count} {stat.count === 1 ? 'item' : 'itens'}
                       {stat.total > 0 && <> · {formatBRL(stat.total)}</>}
                     </p>
@@ -1376,7 +1375,7 @@ function WishlistContent() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold leading-none truncate mb-0.5">Conjunto</p>
-                    <p className={`text-[10px] leading-none ${isActive ? 'opacity-70' : 'text-gray-400'}`}>
+                    <p className={`text-xs leading-none ${isActive ? 'opacity-70' : 'text-gray-400'}`}>
                       {conjuntoStats.count} {conjuntoStats.count === 1 ? 'item' : 'itens'}
                       {conjuntoStats.total > 0 && <> · {formatBRL(conjuntoStats.total)}</>}
                     </p>
@@ -1411,7 +1410,7 @@ function WishlistContent() {
               <button
                 type="button"
                 onClick={() => { setItemEditando(null); setModalAberto(true) }}
-                className="mt-5 flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary-600 text-white text-sm font-semibold
+                className="mt-5 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold
                            hover:bg-primary-700 transition-colors active:scale-[0.97]"
               >
                 <Plus className="w-4 h-4" strokeWidth={2.5} />

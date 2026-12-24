@@ -96,7 +96,7 @@ export function Composer({
             onChange={e => onChange(e.target.value)}
             onKeyDown={onKeyDown}
             rows={1}
-            placeholder={streaming ? 'Gerando resposta…' : 'Pergunte sobre suas finanças…'}
+            placeholder={streaming ? 'Gerando resposta…' : 'Pergunte ao Fin…'}
             aria-label="Mensagem"
             className="flex-1 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-2xl px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-all duration-200"
             style={{ lineHeight: '1.5', overflowY: 'auto', maxHeight: ALTURA_MAXIMA }}
@@ -111,7 +111,7 @@ export function Composer({
             aria-pressed={ouvindo}
             className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
               ouvindo
-                ? 'bg-red-500 text-white shadow-sm animate-pulse'
+                ? 'bg-red-600 text-white shadow-sm animate-pulse'
                 : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >

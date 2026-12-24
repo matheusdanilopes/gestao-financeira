@@ -92,11 +92,11 @@ function PainelPedido({
       <button
         type="button"
         onClick={onAnalisar}
-        className="w-full py-3.5 rounded-full font-semibold text-sm text-white bg-primary-600 flex items-center justify-center gap-2 transition-all duration-150 ease-spring active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-400"
+        className="w-full py-3.5 rounded-xl font-semibold text-sm text-white bg-primary-600 flex items-center justify-center gap-2 transition-all duration-150 ease-spring active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-400"
       >
         <Sparkles className="w-4 h-4" /> Pedir análise ao Fin
       </button>
-      <p className="text-[11px] text-gray-400 text-center leading-snug">Leva cerca de 1 minuto.</p>
+      <p className="text-xs text-gray-400 text-center leading-snug">Leva cerca de 1 minuto.</p>
     </section>
   )
 }
@@ -110,7 +110,7 @@ function Progresso({ etapa, segundos }: { etapa: number; segundos: number }) {
         <RoboAvatar tamanho={44} humor="pensando" titulo="Fin pensando" className="shrink-0" />
         <div className="flex-1 min-w-0">
           <h2 className="font-bold text-gray-900 tracking-tight">O Fin está analisando…</h2>
-          <p className="text-[11px] text-gray-400">Pode levar até 1 minuto. Não feche esta tela.</p>
+          <p className="text-xs text-gray-400">Pode levar até 1 minuto. Não feche esta tela.</p>
         </div>
         <span className="text-xs text-gray-400 num">{segundos}s</span>
       </div>
@@ -338,7 +338,7 @@ export default function AnaliseDoFinPage() {
                 {copiado ? <><Check className="w-4 h-4" /> Copiado!</> : <><Copy className="w-4 h-4" /> Copiar texto</>}
               </button>
             </div>
-            <p className="text-[11px] text-gray-400 text-center leading-snug px-2">
+            <p className="text-xs text-gray-400 text-center leading-snug px-2">
               Os números e a economia das dicas são calculados pelo app; o Fin explica o que eles significam.
               A última análise fica salva neste aparelho.
             </p>

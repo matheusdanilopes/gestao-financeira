@@ -16,7 +16,7 @@ function normalizar(texto: string): string {
 }
 
 function CardRelatorio({ relatorio }: { relatorio: RelatorioDisponivel }) {
-  const { href, titulo, descricao, Icon, iconBg, iconColor, periodo, responde } = relatorio
+  const { href, titulo, descricao, Icon, periodo, responde } = relatorio
 
   return (
     <Link
@@ -25,14 +25,12 @@ function CardRelatorio({ relatorio }: { relatorio: RelatorioDisponivel }) {
                  transition-colors hover:shadow-card-hover
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
     >
-      <div className={`w-12 h-12 rounded-full ${iconBg} flex items-center justify-center shrink-0`}>
-        <Icon className={`w-6 h-6 ${iconColor}`} strokeWidth={1.8} />
-      </div>
+      <Icon className="w-5 h-5 text-gray-500 shrink-0" strokeWidth={1.8} />
 
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="flex items-center gap-2 flex-wrap">
           <p className="font-semibold text-gray-900 text-sm tracking-tight">{titulo}</p>
-          <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 rounded-lg px-1.5 py-0.5">
+          <span className="text-xs font-semibold text-gray-500 bg-gray-100 rounded-lg px-1.5 py-0.5">
             {periodo}
           </span>
         </div>
@@ -41,7 +39,7 @@ function CardRelatorio({ relatorio }: { relatorio: RelatorioDisponivel }) {
           {responde.map(pergunta => (
             <li
               key={pergunta}
-              className="text-[10px] text-gray-500 bg-gray-50 border border-gray-100 rounded-lg px-1.5 py-0.5"
+              className="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded-lg px-1.5 py-0.5"
             >
               {pergunta}
             </li>
@@ -84,9 +82,9 @@ export default function RelatoriosPage() {
             onChange={e => setTermo(e.target.value)}
             placeholder="Buscar por relatório ou pergunta…"
             aria-label="Buscar relatório"
-            className="w-full pl-10 pr-3 py-2.5 rounded-full bg-white border-0
+            className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-gray-100 border-0
                        text-sm text-gray-700 placeholder:text-gray-400
-                       focus:outline-none focus:ring-2 focus:ring-white/60"
+                       focus:outline-none focus:ring-2 focus:ring-primary-400"
           />
         </div>
       </PageHeader>
@@ -105,7 +103,7 @@ export default function RelatoriosPage() {
             <section key={grupo.chave} className="space-y-2">
               <div className="px-1">
                 <h2 className="text-xs font-bold text-gray-500">{grupo.titulo}</h2>
-                <p className="text-[11px] text-gray-400 leading-snug">{grupo.descricao}</p>
+                <p className="text-xs text-gray-400 leading-snug">{grupo.descricao}</p>
               </div>
               {grupo.itens.map(relatorio => (
                 <CardRelatorio key={relatorio.href} relatorio={relatorio} />
@@ -114,7 +112,7 @@ export default function RelatoriosPage() {
           ))
         )}
 
-        <p className="text-[11px] text-gray-400 leading-snug px-1 pb-1">
+        <p className="text-xs text-gray-400 leading-snug px-1 pb-1">
           Todo relatório pode ser baixado em PDF ou CSV e copiado em Markdown para colar em uma IA — o botão
           &ldquo;Copiar para IA&rdquo; fica no fim de cada tela.
         </p>

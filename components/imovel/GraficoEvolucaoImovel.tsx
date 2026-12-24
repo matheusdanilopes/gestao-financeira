@@ -6,7 +6,6 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler,
   type TooltipItem,
 } from 'chart.js'
-import { LineChart } from 'lucide-react'
 import { formatBRL, formatBRLCompacto } from '@/lib/format'
 import { useIsDark } from '@/lib/useIsDark'
 import { makeCrosshairPlugin } from '@/lib/chartPlugins'
@@ -93,15 +92,12 @@ export default function GraficoEvolucaoImovel({ resultados, selecionado, mesHoje
   return (
     <div className={CARD_CLASS}>
       <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-full bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center">
-          <LineChart className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Evolução do valor total
           <InfoPopover texto="Valor total do contrato em cada mês = tudo o que já foi (ou deveria ter sido) desembolsado até ali + o saldo das parcelas seguintes corrigido pelo fator daquele mês. A linha cinza mostra o desembolso acumulado. As linhas tracejadas são os outros cenários." />
         </h2>
       </div>
-      <p className="text-xs text-gray-400 dark:text-gray-500 mb-3 ml-10">Da assinatura até a quitação</p>
+      <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">Da assinatura até a quitação</p>
       <div className="h-64 md:h-72">
         <Line data={data} options={options} plugins={plugins} />
       </div>

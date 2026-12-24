@@ -20,7 +20,7 @@ export default function PageActionButtons({
       <button
         onClick={onAdd}
         disabled={addDisabled}
-        className="flex-1 py-3 rounded-full font-semibold text-sm
+        className="flex-1 py-3 rounded-xl font-semibold text-sm
                    flex items-center justify-center gap-2
                    bg-primary-600 text-white hover:bg-primary-700
                    transition-all duration-150 ease-smooth
@@ -33,7 +33,7 @@ export default function PageActionButtons({
       <button
         onClick={onImport}
         disabled={isImporting}
-        className="flex-1 py-3 rounded-full font-semibold text-sm
+        className="flex-1 py-3 rounded-xl font-semibold text-sm
                    flex items-center justify-center gap-2
                    bg-primary-50 text-primary-700 hover:bg-primary-100
                    transition-all duration-150 ease-smooth

@@ -11,9 +11,6 @@ export interface SecaoRelatorioProps {
   titulo: string
   /** Metodologia da seção — vira o popover de ajuda no título. */
   explicacao?: string
-  Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
-  corIcone: string
-  corFundo: string
   colunas: string[]
   linhas: CelulaRelatorio[][]
   totais?: TotalDocumento[]
@@ -37,7 +34,7 @@ export interface SecaoRelatorioProps {
  * então tela e arquivo exportado nunca divergem.
  */
 export default function SecaoRelatorio({
-  titulo, explicacao, Icon, corIcone, corFundo,
+  titulo, explicacao,
   colunas, linhas, totais, busca = false, limiteInicial = LIMITE_PADRAO,
   vazio = 'Nenhum lançamento neste período.', children, renderCelula,
 }: SecaoRelatorioProps) {
@@ -85,9 +82,6 @@ export default function SecaoRelatorio({
   return (
     <section className="bg-white rounded-3xl shadow-soft p-4 space-y-3">
       <div className="flex items-center gap-3">
-        <div className={`w-9 h-9 rounded-xl ${corFundo} flex items-center justify-center shrink-0`}>
-          <Icon className={`w-4 h-4 ${corIcone}`} strokeWidth={1.8} />
-        </div>
         <h2 className="font-bold text-gray-900 flex-1 min-w-0 tracking-tight">{titulo}</h2>
         {explicacao && <InfoPopover texto={explicacao} />}
       </div>

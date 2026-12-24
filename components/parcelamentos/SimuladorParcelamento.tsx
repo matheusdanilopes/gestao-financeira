@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { format, subMonths } from 'date-fns'
-import { Calculator, ChevronDown, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { ChevronDown, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { resolverLimiteEfetivo, type LimiteParcelamentoRow } from '@/lib/limitesParcelamentos'
 import { RESPONSAVEIS, RESPONSAVEL_STYLE, type Responsavel } from '@/lib/responsavelStyle'
@@ -110,12 +110,9 @@ export default function SimuladorParcelamento({ relatorio }: Props) {
         aria-expanded={expandido}
         className="w-full flex items-center gap-2 p-4 text-left"
       >
-        <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-          <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-        </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">O que aconteceria se eu parcelar isso?</h2>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500">Simule o impacto de uma nova compra parcelada antes de comprar</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500">Simule o impacto de uma nova compra parcelada antes de comprar</p>
         </div>
         <ChevronDown className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${expandido ? 'rotate-180' : ''}`} />
       </button>
@@ -187,7 +184,7 @@ export default function SimuladorParcelamento({ relatorio }: Props) {
                       <div className="flex items-center gap-1.5">
                         <span className={`text-xs font-semibold num ${texto}`}>{formatBRL(m.comExtra)}</span>
                         {m.limite !== null && (
-                          <span className="text-[10px] text-gray-400 dark:text-gray-500 num">/ {formatBRL(m.limite)}</span>
+                          <span className="text-xs text-gray-400 dark:text-gray-500 num">/ {formatBRL(m.limite)}</span>
                         )}
                         {m.estoura ? (
                           <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" aria-label="Estoura o limite" />
@@ -201,7 +198,7 @@ export default function SimuladorParcelamento({ relatorio }: Props) {
               </div>
 
               {foraDaJanela && (
-                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                <p className="text-xs text-gray-400 dark:text-gray-500">
                   Sem dados de comparação além de 12 meses — parcelas depois desse período não aparecem acima.
                 </p>
               )}

@@ -4,10 +4,7 @@ import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { LucideIcon } from 'lucide-react'
 import {
-  Activity, CalendarDays, Store, TrendingUp, TrendingDown, Zap, ShieldCheck,
-  AlertTriangle, HelpCircle, Info, Layers, Coins, Minus, Target,
-  CalendarCheck, Receipt, ChevronDown, Sparkle, Scale, PieChart,
-  Wallet, PiggyBank, Repeat, ShoppingBag, Gauge, Calculator, BarChart3,
+  TrendingUp, TrendingDown, Zap, ShieldCheck, AlertTriangle, Info, Minus, Receipt, ChevronDown, Sparkle, Calculator, BarChart3,
 } from 'lucide-react'
 import GraficoBarrasMeses from '@/components/relatorios/GraficoBarrasMeses'
 import { formatBRL } from '@/lib/format'
@@ -43,24 +40,18 @@ const mesCurto = (mes: string) => rotuloMesIso(mes).replace(/\/\d{2}(\d{2})$/, '
 // ─── Peças ───────────────────────────────────────────────────────────────────
 
 export function Cartao({
-  titulo, Icon, corIcone, corFundo, children, subtitulo,
+  titulo, children, subtitulo,
 }: {
   titulo: string
-  Icon: LucideIcon
-  corIcone: string
-  corFundo: string
   subtitulo?: string
   children: React.ReactNode
 }) {
   return (
     <section className="bg-white rounded-3xl shadow-soft p-4 space-y-3">
       <div className="flex items-center gap-3">
-        <div className={`w-9 h-9 rounded-xl ${corFundo} flex items-center justify-center shrink-0`}>
-          <Icon className={`w-4 h-4 ${corIcone}`} strokeWidth={1.8} />
-        </div>
         <div className="min-w-0">
           <h2 className="font-bold text-gray-900 tracking-tight leading-tight">{titulo}</h2>
-          {subtitulo && <p className="text-[11px] text-gray-400 leading-snug">{subtitulo}</p>}
+          {subtitulo && <p className="text-xs text-gray-400 leading-snug">{subtitulo}</p>}
         </div>
       </div>
       {children}
@@ -73,13 +64,13 @@ function ComoCalculei({ children }: { children: React.ReactNode }) {
   return (
     <details className="group rounded-2xl bg-gray-50 border border-gray-100">
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1.5 px-3 py-2
-                          text-[11px] font-semibold text-primary-700 rounded-2xl
+                          text-xs font-semibold text-primary-700 rounded-2xl
                           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300">
         <Calculator className="w-3.5 h-3.5" strokeWidth={2} />
         Como calculei
         <ChevronDown className="w-3.5 h-3.5 ml-auto transition-transform group-open:rotate-180" />
       </summary>
-      <div className="px-3 pb-3 space-y-2 text-[11px] text-gray-600 leading-snug">{children}</div>
+      <div className="px-3 pb-3 space-y-2 text-xs text-gray-600 leading-snug">{children}</div>
     </details>
   )
 }
@@ -96,7 +87,7 @@ function Conta({ linhas }: {
           className={`flex items-baseline justify-between gap-2 ${l.sinal === '=' ? 'border-t border-gray-100 pt-1' : ''}`}
         >
           <span className={`text-xs min-w-0 ${l.sinal === '=' ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>
-            {l.rotulo}{l.detalhe && <span className="text-[10px] text-gray-400"> · {l.detalhe}</span>}
+            {l.rotulo}{l.detalhe && <span className="text-xs text-gray-400"> · {l.detalhe}</span>}
           </span>
           <span className={`text-xs num shrink-0 ${l.sinal === '=' ? 'font-bold' : 'font-semibold'} ${l.cor ?? (l.sinal === '−' ? 'text-gray-500' : 'text-gray-900')}`}>
             {l.sinal === '=' ? '' : `${l.sinal} `}{formatBRL(l.valor)}
@@ -129,7 +120,7 @@ function Recolhivel({ titulo, subtitulo, Icon, children }: {
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-bold text-gray-900 tracking-tight leading-tight">{titulo}</p>
-          <p className="text-[11px] text-gray-400 leading-snug">{subtitulo}</p>
+          <p className="text-xs text-gray-400 leading-snug">{subtitulo}</p>
         </div>
         <ChevronDown className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${aberto ? 'rotate-180' : ''}`} />
       </button>
@@ -168,7 +159,7 @@ export function AnelNota({ nota, tamanho = 96 }: { nota: number; tamanho?: numbe
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className={`text-2xl font-bold num leading-none ${cor.texto}`}>{nota}</span>
-        <span className="text-[10px] text-gray-400 mt-0.5">de 100</span>
+        <span className="text-xs text-gray-400 mt-0.5">de 100</span>
       </div>
     </div>
   )
@@ -176,7 +167,7 @@ export function AnelNota({ nota, tamanho = 96 }: { nota: number; tamanho?: numbe
 
 function Chip({ children, classe }: { children: React.ReactNode; classe: string }) {
   return (
-    <span className={`text-[10px] font-semibold rounded-lg px-1.5 py-0.5 border whitespace-nowrap ${classe}`}>
+    <span className={`text-xs font-semibold rounded-lg px-1.5 py-0.5 border whitespace-nowrap ${classe}`}>
       {children}
     </span>
   )
@@ -192,7 +183,7 @@ export function NotaDetalhada({ metricas: m }: { metricas: MetricasComportamento
   if (indicadores.length === 0) return null
 
   return (
-    <Cartao titulo="Como a nota é formada" Icon={Gauge} corIcone="text-primary-600" corFundo="bg-primary-50"
+    <Cartao titulo="Como a nota é formada"
       subtitulo={`Nota ${nota} de 100 · ${rotuloNota(nota)}`}>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
         {indicadores.map(i => (
@@ -204,7 +195,7 @@ export function NotaDetalhada({ metricas: m }: { metricas: MetricasComportamento
             <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
               <div className={`h-full rounded-full ${corNota(i.nota).barra}`} style={{ width: `${Math.max(2, i.nota)}%` }} />
             </div>
-            <p className="text-[11px] text-gray-500 leading-snug">
+            <p className="text-xs text-gray-500 leading-snug">
               {i.medida} <span className="text-gray-400">· ideal: {i.referencia}</span>
             </p>
           </li>
@@ -219,7 +210,7 @@ export function NotaDetalhada({ metricas: m }: { metricas: MetricasComportamento
           </p>
           <table className="w-full num">
             <thead>
-              <tr className="text-[10px] text-gray-400 text-right">
+              <tr className="text-xs text-gray-400 text-right">
                 <th className="text-left font-medium py-0.5">Indicador</th>
                 <th className="font-medium">Nota</th>
                 <th className="font-medium">Peso</th>
@@ -294,23 +285,20 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
   return (
     <Cartao
       titulo="Seus números"
-      Icon={Activity}
-      corIcone="text-sky-600"
-      corFundo="bg-sky-50"
       subtitulo={`Média de ${n} ${n === 1 ? 'mês fechado' : 'meses fechados'}${intervalo ? ` (${intervalo})` : ''}`}
     >
       <div className="grid grid-cols-2 gap-2">
         {kpis.map(k => (
           <div key={k.rotulo} className="rounded-2xl bg-gray-50 border border-gray-100 p-3 space-y-0.5">
-            <p className="text-[11px] font-semibold text-gray-500 leading-tight">{k.rotulo}</p>
+            <p className="text-xs font-semibold text-gray-500 leading-tight">{k.rotulo}</p>
             <p className={`text-base font-bold num leading-tight ${k.cor ?? 'text-gray-900'}`}>{k.valor}</p>
-            {k.detalhe && <p className="text-[10px] text-gray-400 leading-snug">{k.detalhe}</p>}
+            {k.detalhe && <p className="text-xs text-gray-400 leading-snug">{k.detalhe}</p>}
           </div>
         ))}
       </div>
 
       {t !== null && (
-        <p className={`text-[11px] leading-snug flex items-center gap-1 ${Math.abs(t) < 5 ? 'text-gray-500' : t > 0 ? 'text-red-500' : 'text-green-600'}`}>
+        <p className={`text-xs leading-snug flex items-center gap-1 ${Math.abs(t) < 5 ? 'text-gray-500' : t > 0 ? 'text-red-500' : 'text-green-600'}`}>
           {Math.abs(t) < 5 ? <Minus className="w-3 h-3" /> : t > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
           {Math.abs(t) < 5
             ? 'Gasto estável: os últimos 3 meses ficaram perto dos 3 anteriores.'
@@ -321,9 +309,9 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
       <ComoCalculei>
         <p>Mês a mês, em R$, com a mesma conta do Dashboard — dá para conferir cada linha no app:</p>
         <div className="overflow-x-auto">
-          <table className="w-full num text-[10.5px]">
+          <table className="w-full num text-xs">
             <thead>
-              <tr className="text-[10px] text-gray-400 text-right">
+              <tr className="text-xs text-gray-400 text-right">
                 <th className="text-left font-medium py-0.5">Mês</th>
                 <th className="font-medium">Receita</th>
                 <th className="font-medium">Cartão</th>
@@ -372,13 +360,13 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
 
 function Variacao({ c, subirEhBom = false }: { c: Comparativo; subirEhBom?: boolean }) {
   const v = c.variacaoPct
-  if (v === null) return <span className="text-[11px] text-gray-400">novo</span>
+  if (v === null) return <span className="text-xs text-gray-400">novo</span>
   const neutro = Math.abs(v) < 5
   const bom = subirEhBom ? v > 0 : v < 0
   const cor = neutro ? 'text-gray-400' : bom ? 'text-green-600' : 'text-red-500'
   const Icone = neutro ? Minus : v > 0 ? TrendingUp : TrendingDown
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold num ${cor}`}>
+    <span className={`inline-flex items-center gap-0.5 text-xs font-semibold num ${cor}`}>
       <Icone className="w-3 h-3" strokeWidth={2.4} />
       {v > 0 ? '+' : ''}{formatarPercentual(v, 0)}
     </span>
@@ -406,7 +394,7 @@ function BarraComparativo({ rotulo, c, maximo, subirEhBom }: {
         <div className="h-1.5 rounded-full bg-primary-500" style={{ width: escala(c.atual) }} />
         <div className="h-1.5 rounded-full bg-gray-200" style={{ width: escala(c.base) }} />
       </div>
-      <p className="text-[10px] text-gray-400 num">normal: {formatBRL(c.base)}</p>
+      <p className="text-xs text-gray-400 num">normal: {formatBRL(c.base)}</p>
     </li>
   )
 }
@@ -444,7 +432,7 @@ function ListaLancamentos({ lancamentos }: { lancamentos: LancamentoFatura[] }) 
                 type="button"
                 onClick={() => setFiltro(v)}
                 aria-pressed={filtro === v}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border
                             ${filtro === v ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-500 border-gray-200'}`}
               >
                 {l}
@@ -454,10 +442,10 @@ function ListaLancamentos({ lancamentos }: { lancamentos: LancamentoFatura[] }) 
           <ul className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
             {visiveis.map((l, i) => (
               <li key={`${l.data}-${l.descricao}-${i}`} className="py-1.5 flex items-center gap-2">
-                <span className="text-[10px] text-gray-400 num w-10 shrink-0">{l.data.slice(8, 10)}/{l.data.slice(5, 7)}</span>
+                <span className="text-xs text-gray-400 num w-10 shrink-0">{l.data.slice(8, 10)}/{l.data.slice(5, 7)}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-gray-800 truncate">{l.descricao}</p>
-                  <p className="text-[10px] text-gray-400 truncate">
+                  <p className="text-xs text-gray-400 truncate">
                     {l.categoria} · {l.responsavel}
                     {l.parcela ? ` · ${l.parcela}` : ''}
                   </p>
@@ -466,7 +454,7 @@ function ListaLancamentos({ lancamentos }: { lancamentos: LancamentoFatura[] }) 
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-gray-500 flex justify-between num">
+          <p className="text-xs text-gray-500 flex justify-between num">
             <span>Soma das linhas acima</span>
             <span className="font-semibold text-gray-900">{formatBRL(totalVisivel)}</span>
           </p>
@@ -490,9 +478,6 @@ export function BlocoMesFoco({ mesFoco: f }: { mesFoco: MesFoco }) {
   return (
     <Cartao
       titulo={`${rotuloFaturaFoco(f).titulo} vs. seu normal`}
-      Icon={CalendarCheck}
-      corIcone="text-primary-600"
-      corFundo="bg-primary-50"
       subtitulo={`${rotuloFaturaFoco(f).compras[0].toUpperCase()}${rotuloFaturaFoco(f).compras.slice(1)} · azul: esta fatura · cinza: média de ${f.mesesBase} ${f.mesesBase === 1 ? 'mês anterior' : 'meses anteriores'}`}
     >
       {f.saldo && f.receita && (
@@ -525,7 +510,7 @@ export function BlocoMesFoco({ mesFoco: f }: { mesFoco: MesFoco }) {
       </div>
 
       {f.novidades.length > 0 && (
-        <p className="text-[11px] text-amber-700 bg-amber-50 rounded-xl px-2.5 py-1.5 leading-snug">
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-2.5 py-1.5 leading-snug">
           <Sparkle className="w-3 h-3 inline -mt-0.5 mr-1" />
           Novo neste mês: {f.novidades.join(' · ')}
         </p>
@@ -570,9 +555,6 @@ export function BlocoProximoMes({ p }: { p: ProximoMes }) {
   return (
     <Cartao
       titulo={`${rotuloMesIso(p.mes)}: quanto vai sobrar`}
-      Icon={Wallet}
-      corIcone="text-primary-600"
-      corFundo="bg-primary-50"
       subtitulo="Previsão se vocês gastarem como num mês típico"
     >
       <div className="flex items-baseline gap-2">
@@ -592,7 +574,7 @@ export function BlocoProximoMes({ p }: { p: ProximoMes }) {
         { rotulo: sobra ? 'Sobra prevista' : 'Falta prevista', valor: Math.abs(p.folga), sinal: '=', cor: sobra ? 'text-green-700' : 'text-red-600' },
       ]} />
 
-      <p className="text-[11px] text-gray-600 leading-snug rounded-2xl bg-gray-50 border border-gray-100 px-3 py-2">
+      <p className="text-xs text-gray-600 leading-snug rounded-2xl bg-gray-50 border border-gray-100 px-3 py-2">
         {p.margemLivre > 0
           ? <>Para não fechar no vermelho: até <b className="num">{formatBRL(p.tetoSemanal)}</b> por semana em compras novas e extras.</>
           : 'As contas e parcelas já passam da receita: qualquer compra nova aumenta o saldo negativo.'}
@@ -638,12 +620,12 @@ function MapaCalor({ m }: { m: MetricasComportamento }) {
       <div className="grid gap-1" style={{ gridTemplateColumns: `2.25rem repeat(${mapa.fases.length}, minmax(0, 1fr)) 3rem` }}>
         <span />
         {mapa.fases.map(f => (
-          <span key={f} className="text-[9px] text-gray-400 text-center leading-tight">{f}</span>
+          <span key={f} className="text-xs text-gray-400 text-center leading-tight">{f}</span>
         ))}
         <span />
         {mapa.dias.map((dia, i) => (
           <div key={dia} className="contents">
-            <span className="text-[10px] font-medium text-gray-500 self-center">{dia}</span>
+            <span className="text-xs font-medium text-gray-500 self-center">{dia}</span>
             {mapa.quantidade[i].map((q, j) => {
               const cor = corDaRampa(q, maximo)
               const escuro = q / maximo > 0.5
@@ -651,7 +633,7 @@ function MapaCalor({ m }: { m: MetricasComportamento }) {
                 <span
                   key={j}
                   title={`${dia}, dias ${mapa.fases[j]}: ${q} compras · ${formatBRL(mapa.valor[i][j])}`}
-                  className={`h-7 rounded-md flex items-center justify-center text-[10px] font-semibold num
+                  className={`h-7 rounded-md flex items-center justify-center text-xs font-semibold num
                               ${cor ? '' : 'bg-gray-50'} ${escuro ? 'text-white' : 'text-gray-600'}`}
                   style={cor ? { backgroundColor: cor } : undefined}
                 >
@@ -661,17 +643,17 @@ function MapaCalor({ m }: { m: MetricasComportamento }) {
             })}
             <span className="self-center flex items-center gap-1">
               <span className="h-1.5 rounded-full bg-primary-300" style={{ width: `${(totalDia[i] / maxDia) * 100}%` }} />
-              <span className="text-[9px] text-gray-400 num">{totalDia[i]}</span>
+              <span className="text-xs text-gray-400 num">{totalDia[i]}</span>
             </span>
           </div>
         ))}
         <span />
         {totalFase.map((t, j) => (
-          <span key={j} className="text-[9px] text-gray-400 text-center num">{t}</span>
+          <span key={j} className="text-xs text-gray-400 text-center num">{t}</span>
         ))}
         <span />
       </div>
-      <p className="text-[11px] text-gray-400 leading-snug">
+      <p className="text-xs text-gray-400 leading-snug">
         Quantidade de compras novas por dia da semana (linhas) e dias do mês (colunas). Parcelas de compras antigas
         ficam de fora. Mais escuro = mais compras.
       </p>
@@ -695,16 +677,13 @@ function BlocoFixoVariavel({ fv, gastoMedio }: { fv: FixoVariavel; gastoMedio: n
   return (
     <Cartao
       titulo="Fixo × variável"
-      Icon={Repeat}
-      corIcone="text-violet-600"
-      corFundo="bg-violet-50"
       subtitulo={`Por mês: ${formatarPercentual(fv.pctFixo, 0)} do gasto já vem comprometido`}
     >
       <div className="flex h-2.5 rounded-full overflow-hidden bg-gray-100" aria-hidden="true">
         <div className="bg-violet-500" style={{ width: `${(fv.fixo.total / total) * 100}%` }} />
         <div className="bg-amber-400" style={{ width: `${(fv.variavel.total / total) * 100}%` }} />
       </div>
-      <div className="flex justify-between text-[11px] font-semibold">
+      <div className="flex justify-between text-xs font-semibold">
         <span className="text-violet-700">Fixo {formatBRL(fv.fixo.total)}</span>
         <span className="text-amber-700">Variável {formatBRL(fv.variavel.total)}</span>
       </div>
@@ -741,7 +720,7 @@ function BlocoReserva({ m }: { m: MetricasComportamento }) {
   const temAportes = inv.pctDaReceita !== null && (inv.saldoInformado !== null || inv.totalAportado > 0)
   if (meses === null && !temAportes) return null
   return (
-    <Cartao titulo="Reserva e investimento" Icon={PiggyBank} corIcone="text-emerald-600" corFundo="bg-emerald-50"
+    <Cartao titulo="Reserva e investimento"
       subtitulo="Pelos investimentos registrados no app">
       {meses !== null && (
         <div className="space-y-1">
@@ -754,7 +733,7 @@ function BlocoReserva({ m }: { m: MetricasComportamento }) {
           <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
             <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, Math.max(2, (meses / 6) * 100))}%` }} />
           </div>
-          <p className="text-[11px] text-gray-400 num">
+          <p className="text-xs text-gray-400 num">
             {formatBRL(inv.saldoInformado ?? 0)} investidos ÷ gasto de {formatBRL(m.resumo.gastoMedio)} por mês · ideal: 6 meses
           </p>
         </div>
@@ -766,7 +745,7 @@ function BlocoReserva({ m }: { m: MetricasComportamento }) {
             <span className={`text-lg font-bold num ${inv.pctDaReceita! >= 10 ? 'text-green-600' : 'text-amber-600'}`}>
               {formatarPercentual(inv.pctDaReceita!, 0)}
             </span>
-            <span className="block text-[11px] text-gray-400 num">
+            <span className="block text-xs text-gray-400 num">
               {formatBRL(inv.mediaMensal)} ÷ receita de {formatBRL(m.resumo.receitaMedia)} · ideal: 10%
             </span>
           </span>
@@ -788,12 +767,12 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
   return (
     <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Cartao titulo="Receita × gasto" Icon={Activity} corIcone="text-sky-600" corFundo="bg-sky-50"
+        <Cartao titulo="Receita × gasto"
           subtitulo="Mês a mês, os mesmos valores da tabela de “Seus números”">
           <GraficoComportamento montar={montarReceita} descricao="Receita e gasto total de cada mês fechado" />
         </Cartao>
         {temReceita && (
-          <Cartao titulo="Quanto sobrou" Icon={Scale} corIcone="text-sky-600" corFundo="bg-sky-50"
+          <Cartao titulo="Quanto sobrou"
             subtitulo="Receita − gasto: azul sobrou, vermelho faltou">
             <GraficoComportamento montar={montarSaldo} descricao="Saldo de cada mês, receita menos gasto" />
           </Cartao>
@@ -808,19 +787,19 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Cartao titulo="Categorias: agora × normal" Icon={PieChart} corIcone="text-rose-600" corFundo="bg-red-50"
+        <Cartao titulo="Categorias: agora × normal"
           subtitulo={m.mesFoco
             ? 'Compras novas do mês (valor cheio) × média dos meses anteriores'
             : 'Cartão + contas por mês: últimos 3 meses × meses anteriores'}>
           <GraficoComportamento montar={montarCategorias} altura={260} descricao="Gasto por categoria agora comparado com o normal" />
         </Cartao>
-        <Cartao titulo="Quando você compra" Icon={CalendarDays} corIcone="text-violet-600" corFundo="bg-violet-50">
+        <Cartao titulo="Quando você compra">
           <MapaCalor m={m} />
         </Cartao>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <Cartao titulo="Onde você mais volta" Icon={Store} corIcone="text-orange-600" corFundo="bg-orange-50"
+        <Cartao titulo="Onde você mais volta"
           subtitulo="Nº de compras novas e valor cheio no período">
           {m.estabelecimentos.length === 0 ? (
             <p className="text-xs text-gray-400">Sem lugares recorrentes.</p>
@@ -837,14 +816,14 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
           )}
         </Cartao>
 
-        <Cartao titulo="Tamanho das compras" Icon={Coins} corIcone="text-emerald-600" corFundo="bg-emerald-50"
+        <Cartao titulo="Tamanho das compras"
           subtitulo={`Compras novas pelo valor cheio · metade custa até ${formatBRL(m.ticket.ticketMediano)}`}>
           <ul className="space-y-2">
             {m.ticket.faixas.map(f => (
               <li key={f.faixa} className="space-y-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] text-gray-600">{f.faixa}</span>
-                  <span className="text-[11px] text-gray-400 num">{f.quantidade} compras · {formatarPercentual(f.pctValor, 0)} do valor</span>
+                  <span className="text-xs text-gray-600">{f.faixa}</span>
+                  <span className="text-xs text-gray-400 num">{f.quantidade} compras · {formatarPercentual(f.pctValor, 0)} do valor</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
                   <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(1, f.pctQuantidade)}%` }} />
@@ -854,7 +833,7 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
           </ul>
         </Cartao>
 
-        <Cartao titulo="Parcelas já contratadas" Icon={Layers} corIcone="text-teal-600" corFundo="bg-teal-50"
+        <Cartao titulo="Parcelas já contratadas"
           subtitulo={m.parcelamentos.pctReceitaProximoMes !== null
             ? `Próximo mês: ${formatarPercentual(m.parcelamentos.pctReceitaProximoMes, 0)} da receita média`
             : undefined}>
@@ -872,14 +851,14 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
       {(estouram.length > 0 || assin.ativas > 0 || atipicas.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           {estouram.length > 0 && (
-            <Cartao titulo="Contas que estouram o previsto" Icon={Gauge} corIcone="text-red-500" corFundo="bg-red-50"
+            <Cartao titulo="Contas que estouram o previsto"
               subtitulo="Passam do previsto na maioria dos meses: ajuste o valor ou o hábito">
               <ul className="space-y-1.5">
                 {estouram.map(i => (
                   <li key={i.item} className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-gray-800 truncate">{i.item}</p>
-                      <p className="text-[10px] text-gray-400">{i.mesesEstourados} de {i.mesesAvaliados} meses acima</p>
+                      <p className="text-xs text-gray-400">{i.mesesEstourados} de {i.mesesAvaliados} meses acima</p>
                     </div>
                     <span className="text-xs font-semibold text-red-500 num shrink-0">+{formatBRL(i.excessoMedio)}</span>
                   </li>
@@ -888,7 +867,7 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
             </Cartao>
           )}
           {assin.ativas > 0 && (
-            <Cartao titulo="Assinaturas" Icon={Repeat} corIcone="text-sky-600" corFundo="bg-sky-50"
+            <Cartao titulo="Assinaturas"
               subtitulo={`${assin.ativas} ativas · ${formatBRL(assin.custoMensal)}/mês${assin.pctDaReceita !== null ? ` · ${formatarPercentual(assin.pctDaReceita, 1)} da receita` : ''}`}>
               <ul className="space-y-1.5">
                 {assin.maiores.map(a => (
@@ -898,18 +877,18 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-gray-400">{formatBRL(assin.custoMensal * 12)} por ano</p>
+              <p className="text-xs text-gray-400">{formatBRL(assin.custoMensal * 12)} por ano</p>
             </Cartao>
           )}
           {atipicas.length > 0 && (
-            <Cartao titulo="Compras fora do padrão" Icon={ShoppingBag} corIcone="text-orange-600" corFundo="bg-orange-50"
+            <Cartao titulo="Compras fora do padrão"
               subtitulo="4× ou mais o valor típico da categoria">
               <ul className="space-y-1.5">
                 {atipicas.map((c, i) => (
                   <li key={`${c.data}-${c.descricao}-${i}`} className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-gray-800 truncate">{c.descricao}</p>
-                      <p className="text-[10px] text-gray-400 truncate">
+                      <p className="text-xs text-gray-400 truncate">
                         {(c.data ?? '').slice(8, 10)}/{(c.data ?? '').slice(5, 7)} · {c.categoria} · {c.vezesMediana.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}× o típico
                         {c.parcelada ? ' · parcelada, valor cheio' : ''}
                       </p>
@@ -942,12 +921,12 @@ function LeituraCompleta({ analise: a }: { analise: AnaliseIA }) {
       {blocos.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {blocos.map(b => (
-            <Cartao key={b.titulo} titulo={b.titulo} Icon={b.Icon} corIcone={b.cor} corFundo={b.fundo}>
+            <Cartao key={b.titulo} titulo={b.titulo}>
               <ul className="space-y-2">
                 {b.itens.map(item => (
                   <li key={item.titulo}>
                     <p className="text-xs font-semibold text-gray-800 leading-snug">{item.titulo}</p>
-                    <p className="text-[11px] text-gray-500 leading-snug">{item.descricao}</p>
+                    <p className="text-xs text-gray-500 leading-snug">{item.descricao}</p>
                   </li>
                 ))}
               </ul>
@@ -956,20 +935,20 @@ function LeituraCompleta({ analise: a }: { analise: AnaliseIA }) {
         </div>
       )}
       {a.metas.length > 0 && (
-        <Cartao titulo="Metas para acompanhar" Icon={Target} corIcone="text-sky-600" corFundo="bg-sky-50">
+        <Cartao titulo="Metas para acompanhar">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {a.metas.map(meta => (
               <div key={meta.meta} className="rounded-2xl bg-gray-50 border border-gray-100 p-3 space-y-0.5">
                 <p className="text-base font-bold text-sky-600 leading-tight">{meta.alvo}</p>
                 <p className="text-xs font-semibold text-gray-800 leading-snug">{meta.meta}</p>
-                <p className="text-[10px] text-gray-400">{meta.indicador} · {meta.prazo}</p>
+                <p className="text-xs text-gray-400">{meta.indicador} · {meta.prazo}</p>
               </div>
             ))}
           </div>
         </Cartao>
       )}
       {a.perguntas.length > 0 && (
-        <Cartao titulo="Para refletir" Icon={HelpCircle} corIcone="text-indigo-600" corFundo="bg-indigo-50">
+        <Cartao titulo="Para refletir">
           <ul className="space-y-1.5">
             {a.perguntas.map(q => (
               <li key={q} className="text-xs text-gray-600 leading-snug pl-3 border-l-2 border-indigo-200">{q}</li>
@@ -988,7 +967,7 @@ export function BlocosNumeros({ metricas: m, comProximoMes = false }: { metricas
   return (
     <>
       {m.escopo !== 'casal' && (
-        <p className="text-[11px] text-amber-700 bg-amber-50 rounded-2xl px-3 py-2 leading-snug">
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-2xl px-3 py-2 leading-snug">
           <Info className="w-3 h-3 inline -mt-0.5 mr-1" />
           Visão de {m.escopo}: só os lançamentos com responsável {m.escopo} (o Conjunto fica de fora).
           O saldo do Dashboard e de Finanças é sempre do casal, por isso os números não batem com ele.
@@ -1032,7 +1011,7 @@ export function LimitesAnalise({ analise: a, metricas: m }: { analise: AnaliseIA
         <ChevronDown className="w-3.5 h-3.5 ml-auto transition-transform group-open:rotate-180" />
       </summary>
       <ul className="mt-2 space-y-1 list-disc pl-4">
-        {avisos.map(l => <li key={l} className="text-[11px] text-gray-500 leading-snug">{l}</li>)}
+        {avisos.map(l => <li key={l} className="text-xs text-gray-500 leading-snug">{l}</li>)}
       </ul>
     </details>
   )

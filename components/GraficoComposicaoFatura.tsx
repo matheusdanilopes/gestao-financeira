@@ -305,7 +305,7 @@ export default function GraficoComposicaoFatura({ mesAtual, ativo = true }: Prop
       </div>
 
       {totalUltimo > 0 && (
-        <p className="text-[11px] text-gray-400 mt-3 leading-snug">
+        <p className="text-xs text-gray-400 mt-3 leading-snug">
           Na fatura de {dados.labels[ultimo]},{' '}
           <span className={`font-semibold ${pctComprometido >= 60 ? 'text-amber-600' : 'text-gray-500'}`}>
             {pctComprometido.toFixed(0)}%

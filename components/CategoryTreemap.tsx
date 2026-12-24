@@ -308,7 +308,7 @@ export default function CategoryTreemap({ compras: comprasProp, mesAtual, loadin
         <div className="flex rounded-xl overflow-hidden border border-gray-200 dark:border-white/[0.1]">
           <button
             onClick={() => setMode('value')}
-            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold transition-colors ${
               mode === 'value'
                 ? 'bg-primary-600 text-white'
                 : 'bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
@@ -319,7 +319,7 @@ export default function CategoryTreemap({ compras: comprasProp, mesAtual, loadin
           </button>
           <button
             onClick={() => setMode('count')}
-            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold transition-colors ${
               mode === 'count'
                 ? 'bg-primary-600 text-white'
                 : 'bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
@@ -393,7 +393,7 @@ export default function CategoryTreemap({ compras: comprasProp, mesAtual, loadin
                   )}
                   {showValue && (
                     <p
-                      className="text-[9px] font-semibold text-white/80 leading-tight truncate num mt-0.5"
+                      className="text-xs font-semibold text-white/80 leading-tight truncate num mt-0.5"
                       style={{ textShadow: '0 1px 2px rgba(0,0,0,0.25)' }}
                     >
                       {mode === 'value' ? formatBRL(block.valor) : `${block.contagem}×`}
@@ -434,23 +434,23 @@ export default function CategoryTreemap({ compras: comprasProp, mesAtual, loadin
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="bg-white/70 dark:bg-white/[0.08] rounded-xl p-2.5">
-                  <p className="text-[10px] text-gray-500 dark:text-gray-500 font-semibold leading-tight">Total</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 font-semibold leading-tight">Total</p>
                   <p className="text-xs font-bold text-gray-900 dark:text-gray-100 num mt-1 whitespace-nowrap">
                     {formatBRL(selected.valor)}
                   </p>
                 </div>
                 <div className="bg-white/70 dark:bg-white/[0.08] rounded-xl p-2.5">
-                  <p className="text-[10px] text-gray-500 dark:text-gray-500 font-semibold leading-tight">Compras</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 font-semibold leading-tight">Compras</p>
                   <p className="text-xs font-bold text-gray-900 dark:text-gray-100 mt-1">{selected.contagem}×</p>
                 </div>
                 <div className="bg-white/70 dark:bg-white/[0.08] rounded-xl p-2.5">
-                  <p className="text-[10px] text-gray-500 dark:text-gray-500 font-semibold leading-tight">Ticket médio</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 font-semibold leading-tight">Ticket médio</p>
                   <p className="text-xs font-bold text-gray-900 dark:text-gray-100 num mt-1 whitespace-nowrap">
                     {formatBRL(selected.valor / selected.contagem)}
                   </p>
                 </div>
                 <div className="bg-white/70 dark:bg-white/[0.08] rounded-xl p-2.5">
-                  <p className="text-[10px] text-gray-500 dark:text-gray-500 font-semibold leading-tight">% fatura</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 font-semibold leading-tight">% fatura</p>
                   <p className="text-xs font-bold text-gray-900 dark:text-gray-100 mt-1">
                     {formatDecimal(selected.pct)}%
                   </p>

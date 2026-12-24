@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { Target, AlertOctagon, Layers, CalendarRange } from 'lucide-react'
+import { Target } from 'lucide-react'
 import RelatorioShell from '@/components/relatorios/RelatorioShell'
 import SecaoRelatorio from '@/components/relatorios/SecaoRelatorio'
 import KpisRelatorio, { type KpiRelatorio } from '@/components/relatorios/KpisRelatorio'
@@ -97,9 +97,6 @@ export default function RelatorioOrcamentoPage() {
           <SecaoRelatorio
             titulo="Aderência mês a mês"
             explicacao={RELATORIO_ORCAMENTO_EXPLICACOES.meses}
-            Icon={CalendarRange}
-            corIcone="text-amber-600"
-            corFundo="bg-amber-50"
             colunas={['Mês', 'Previsto', 'Pago', 'Desvio', 'Aderência', 'Em aberto']}
             linhas={relatorio.porMes.map(m => [
               formatarMes(m.mes), m.previsto, m.realizado, m.realizado - m.previsto,
@@ -120,7 +117,7 @@ export default function RelatorioOrcamentoPage() {
               }))}
               media={relatorio.porMes.length > 0 ? relatorio.totalPrevisto / relatorio.porMes.length : undefined}
             />
-            <p className="text-[11px] text-gray-400">
+            <p className="text-xs text-gray-400">
               Barras destacadas são meses em que o pago superou o previsto. A linha tracejada é o previsto médio.
             </p>
           </SecaoRelatorio>
@@ -128,9 +125,6 @@ export default function RelatorioOrcamentoPage() {
           <SecaoRelatorio
             titulo="Desvios por categoria"
             explicacao={RELATORIO_ORCAMENTO_EXPLICACOES.categorias}
-            Icon={Layers}
-            corIcone="text-violet-600"
-            corFundo="bg-violet-50"
             colunas={['Categoria', 'Meses', 'Previsto', 'Pago', 'Desvio', 'Desvio %']}
             linhas={relatorio.categorias.map(c => [
               c.chave, `${c.mesesPagos}`, c.previsto, c.realizado, c.desvio, formatarVariacao(c.desvioPct),
@@ -141,9 +135,6 @@ export default function RelatorioOrcamentoPage() {
           <SecaoRelatorio
             titulo="Desvios por item"
             explicacao={RELATORIO_ORCAMENTO_EXPLICACOES.itens}
-            Icon={Target}
-            corIcone="text-sky-600"
-            corFundo="bg-sky-50"
             busca
             colunas={['Item', 'Categoria', 'Meses', 'Estouros', 'Previsto', 'Pago', 'Desvio', 'Desvio %']}
             linhas={relatorio.itens.map(i => [
@@ -160,9 +151,6 @@ export default function RelatorioOrcamentoPage() {
           <SecaoRelatorio
             titulo="Itens que estouram todo mês"
             explicacao="Itens que ficaram acima do previsto na maioria dos meses em que foram pagos — sinal de valor previsto desatualizado, não de descontrole pontual."
-            Icon={AlertOctagon}
-            corIcone="text-red-500"
-            corFundo="bg-red-50"
             colunas={['Item', 'Meses pagos', 'Estouros', 'Previsto', 'Pago', 'Desvio']}
             linhas={indicadores.itensCronicos.map(i => [
               i.chave, `${i.mesesPagos}`, `${i.mesesEstourados}`, i.previsto, i.realizado, i.desvio,

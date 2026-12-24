@@ -71,7 +71,9 @@ export function useDataSync({
   const [status, setStatus] = useState<SyncStatus>('loading')
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [isOnline, setIsOnline] = useState<boolean>(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
+    // No servidor o Node também tem `navigator`, mas sem `onLine`: compara com false
+    // para não renderizar a tela como offline lá e divergir do cliente na hidratação.
+    typeof navigator === 'undefined' || navigator.onLine !== false
   )
 
   const channelRef = useRef<RealtimeChannel | null>(null)
@@ -80,7 +82,7 @@ export function useDataSync({
   const isMountedRef = useRef(true)
   const isFetchingRef = useRef(false)
   const isOnlineRef = useRef(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
+    typeof navigator === 'undefined' || navigator.onLine !== false
   )
   // Geração do fetch: descarta resultados de fetches anteriores quando um novo começa.
   // Evita que fetches "zumbi" (pendentes após timeout) atualizem o estado.
@@ -270,7 +272,7 @@ export function useDataSync({
       // Trata o caso iOS onde a rede retorna silenciosamente sem disparar
       // window.online (porque navigator.onLine permaneceu true durante a
       // falha de fetch que marcou isOnlineRef = false).
-      const browserOnline = typeof navigator !== 'undefined' ? navigator.onLine : true
+      const browserOnline = typeof navigator === 'undefined' || navigator.onLine !== false
       if (browserOnline && !isOnlineRef.current) {
         isOnlineRef.current = true
         setIsOnline(true)

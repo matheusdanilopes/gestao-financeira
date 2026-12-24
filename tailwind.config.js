@@ -39,19 +39,39 @@ module.exports = {
           dark: '#831843',
         },
       },
+      // Cinzas de TEXTO mais escuros que os do Tailwind (os de fundo e borda não
+      // mudam). Vêm de variáveis porque cada tema precisa de um valor diferente
+      // para manter contraste ≥ 4,5:1 — ver globals.css.
+      textColor: {
+        // Tons usados em valores e avisos pequenos: um passo mais escuros no claro
+        // (no escuro, globals.css já troca cada um por uma versão clara).
+        emerald: { 500: '#047857', 600: '#047857' },
+        green:   { 500: '#15803d', 600: '#15803d' },
+        red:     { 500: '#c81e1e', 600: '#c81e1e' },
+        rose:    { 600: '#be123c' },
+        amber:   { 500: '#b45309', 600: '#b45309' },
+        orange:  { 500: '#c2410c' },
+        gray: {
+          400: 'rgb(var(--text-gray-400) / <alpha-value>)',
+          500: 'rgb(var(--text-gray-500) / <alpha-value>)',
+        },
+      },
       boxShadow: {
         // Sombras em base slate (16,24,40) — leitura mais sofisticada e fria que
         // o preto puro, com camadas (contato + ambiente) para profundidade real.
-        'card':       '0 1px 2px rgba(16,24,40,0.04), 0 4px 12px rgba(16,24,40,0.05)',
-        // Card plano (estilo PicPay): sem borda, só um contato sutil com o fundo.
-        'soft':       '0 1px 2px rgba(16,24,40,0.04), 0 2px 8px rgba(16,24,40,0.04)',
+        'card':       '0 0 0 1px rgba(16,24,40,0.07)',
+        // Card plano: só uma linha fina de contorno, sem sombra.
+        'soft':       '0 0 0 1px rgba(16,24,40,0.07)',
         'card-md':    '0 2px 4px rgba(16,24,40,0.05), 0 8px 24px rgba(16,24,40,0.08)',
         'card-hover': '0 4px 8px rgba(16,24,40,0.06), 0 16px 32px rgba(16,24,40,0.10)',
         'float':      '0 8px 16px rgba(16,24,40,0.08), 0 24px 48px rgba(16,24,40,0.16)',
       },
       borderRadius: {
-        '3xl': '1.5rem',
-        '4xl': '2rem',
+        // Cantos contidos: 8px em botões e campos, 12px em cards e folhas.
+        'xl':  '0.5rem',
+        '2xl': '0.75rem',
+        '3xl': '0.75rem',
+        '4xl': '1rem',
       },
       letterSpacing: {
         'tighter-2': '-0.02em',

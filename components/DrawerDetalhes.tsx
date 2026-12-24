@@ -280,7 +280,7 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
           <h4 className="font-semibold text-gray-800 dark:text-gray-100 mb-3 flex items-baseline gap-2">
             Itens que compõem este valor
             {itensFiltrados.length < itens.length && (
-              <span className="text-xs font-normal text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-normal text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md">
                 {itensFiltrados.length} de {itens.length}
               </span>
             )}
@@ -299,7 +299,7 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <p className="font-medium text-gray-800 dark:text-gray-100 flex-1 text-sm leading-snug">{item.descricao || item.item}</p>
                       {cartaoLabel && (
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${cartaoBadgeColor}`}>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${cartaoBadgeColor}`}>
                           {cartaoLabel}
                         </span>
                       )}

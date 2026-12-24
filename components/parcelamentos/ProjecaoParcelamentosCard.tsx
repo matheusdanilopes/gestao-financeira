@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { format, startOfMonth } from 'date-fns'
-import { TrendingUp, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { InfoPopover } from '@/components/InfoPopover'
 import { buscarCartaoLabels, CARTAO_LABELS_PADRAO, type CartaoLabels } from '@/lib/cartaoLabels'
@@ -59,15 +59,12 @@ export default function ProjecaoParcelamentosCard({ mesAtual, relatorio }: Props
   return (
     <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-soft dark:border-gray-800 p-4">
       <div className="flex items-center gap-2 mb-1">
-        <div className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
-          <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100 flex-1 flex items-center gap-1.5">
           Projeção de Parcelamentos
           <InfoPopover texto="Total de parcelas previstas mês a mês, por pessoa, a partir das compras parceladas já registradas — até o último mês em que ainda houver alguma parcela em aberto. Toque duas vezes em um ponto do gráfico para ver os detalhes do mês." />
         </h2>
       </div>
-      <p className="text-xs text-gray-400 dark:text-gray-500 mb-4 ml-10">Até a última parcela em aberto · Toque duas vezes no mês para ver detalhes</p>
+      <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">Até a última parcela em aberto · Toque duas vezes no mês para ver detalhes</p>
 
       <GraficoProjecao
         mesInicio={mesAtual}
@@ -84,7 +81,7 @@ export default function ProjecaoParcelamentosCard({ mesAtual, relatorio }: Props
             const { texto, iconBg } = RESPONSAVEL_STYLE[resp]
             return (
               <div key={resp} className={`rounded-2xl p-3 ${iconBg}`}>
-                <p className={`text-[11px] font-semibold ${texto}`}>{resp} livre em</p>
+                <p className={`text-xs font-semibold ${texto}`}>{resp} livre em</p>
                 <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5">
                   {data ? formatarMes(data) : 'Já está livre'}
                 </p>

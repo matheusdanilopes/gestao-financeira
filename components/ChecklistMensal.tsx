@@ -71,12 +71,12 @@ interface ItemPlanejamento {
 
 function StatusBadge({ status }: { status: StatusVencimento }) {
   if (status === 'Paga') return (
-    <span className="inline-flex items-center text-[10px] font-semibold bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full">
+    <span className="inline-flex items-center text-xs font-semibold bg-green-100 text-green-700 px-1.5 py-0.5 rounded-md">
       Paga
     </span>
   )
   if (status === 'Atrasada') return (
-    <span className="inline-flex items-center text-[10px] font-semibold bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">
+    <span className="inline-flex items-center text-xs font-semibold bg-red-100 text-red-600 px-1.5 py-0.5 rounded-md">
       Atrasada
     </span>
   )
@@ -801,16 +801,16 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
                 {removerPrefixoCartao(item.item)}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                <span className="text-[10px] text-gray-400">{item.responsavel}</span>
+                <span className="text-xs text-gray-400">{item.responsavel}</span>
                 {tipoCartao && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-0.5 text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-md">
                     <CreditCard className="w-2.5 h-2.5" /> {labelsCartao[tipoCartao]}
                   </span>
                 )}
                 {/* Pago sem data registrada continua pago — não pode virar "Atrasada" */}
                 <StatusBadge status={item.pago ? 'Paga' : calcularStatusVencimento(item.data_pagamento, item.data_vencimento)} />
                 {item.data_vencimento && !item.data_pagamento && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400">
+                  <span className="inline-flex items-center gap-0.5 text-xs text-gray-400">
                     <Calendar className="w-2.5 h-2.5" />
                     {format(parseISO(item.data_vencimento), 'dd/MM')}
                   </span>
@@ -923,10 +923,10 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
                 </div>
               </div>
               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                <span className="inline-flex items-center gap-0.5 text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full shrink-0">
+                <span className="inline-flex items-center gap-0.5 text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-md shrink-0">
                   <CreditCard className="w-2.5 h-2.5" /> {grupo.length} cartões
                 </span>
-                <span className="text-[10px] text-gray-400 truncate">{nomesCartoes.join(' · ')}</span>
+                <span className="text-xs text-gray-400 truncate">{nomesCartoes.join(' · ')}</span>
               </div>
             </div>
 
@@ -1008,27 +1008,24 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
       {/* Resumo + Filtros */}
       <div className="bg-white rounded-3xl shadow-soft p-4">
         <div className="flex items-center gap-2 mb-3.5">
-          <div className="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center">
-            <Receipt className="w-4 h-4 text-red-600" />
-          </div>
           <span className="font-semibold text-gray-800 text-sm">Resumo de Despesas</span>
         </div>
 
         {/* Métricas — leitura, sem peso visual extra */}
         <div className="grid grid-cols-3 gap-2 mb-3.5">
-          <div className="bg-gray-50 rounded-2xl p-2.5 text-center">
-            <p className="text-[11px] font-semibold text-gray-500 mb-0.5">Previsto</p>
-            <p className="text-xs font-bold text-gray-800 break-all leading-tight num">{formatBRL(totalPrevisto)}</p>
+          <div className="bg-gray-50 rounded-2xl px-1 py-2.5 text-center">
+            <p className="text-xs font-semibold text-gray-500 mb-0.5">Previsto</p>
+            <p className="text-[13px] font-bold text-gray-800 whitespace-nowrap leading-tight num">{formatBRL(totalPrevisto)}</p>
           </div>
-          <div className="bg-primary-50 rounded-2xl p-2.5 text-center">
-            <p className="text-[11px] font-semibold text-primary-500 mb-0.5">Pago</p>
-            <p className="text-xs font-bold text-primary-700 break-all leading-tight num">{formatBRL(totalPago)}</p>
+          <div className="bg-primary-50 rounded-2xl px-1 py-2.5 text-center">
+            <p className="text-xs font-semibold text-primary-500 mb-0.5">Pago</p>
+            <p className="text-[13px] font-bold text-primary-700 whitespace-nowrap leading-tight num">{formatBRL(totalPago)}</p>
           </div>
-          <div className={`rounded-2xl p-2.5 text-center ${totalPendente <= 0.009 ? 'bg-green-50' : 'bg-red-50'}`}>
-            <p className={`text-[11px] font-semibold mb-0.5 ${totalPendente <= 0.009 ? 'text-green-500' : 'text-red-500'}`}>A pagar</p>
+          <div className={`rounded-2xl px-1 py-2.5 text-center ${totalPendente <= 0.009 ? 'bg-green-50' : 'bg-red-50'}`}>
+            <p className={`text-xs font-semibold mb-0.5 ${totalPendente <= 0.009 ? 'text-green-500' : 'text-red-500'}`}>A pagar</p>
             {totalPendente <= 0.009
               ? <p className="text-xs font-bold text-green-600 leading-tight">Quitado</p>
-              : <p className="text-xs font-bold text-red-600 break-all leading-tight num">{formatBRL(totalPendente)}</p>
+              : <p className="text-[13px] font-bold text-red-600 whitespace-nowrap leading-tight num">{formatBRL(totalPendente)}</p>
             }
           </div>
         </div>
@@ -1057,7 +1054,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
               <button
                 key={f}
                 onClick={() => setFiltroStatus(f)}
-                className={`text-xs px-3 py-1 rounded-full font-medium transition-all duration-150 active:scale-95 ${
+                className={`text-xs px-3 py-1 rounded-xl font-medium transition-all duration-150 active:scale-95 ${
                   isActive
                     ? 'bg-primary-600 text-white'
                     : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
@@ -1120,12 +1117,12 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
                 {/* Cabeçalho do grupo */}
                 <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
                       CATEGORIA_CORES_PLAN[categoria] ?? 'bg-gray-100 text-gray-500'
                     }`}>
                       {categoria}
                     </span>
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-xs text-gray-400">
                       {pendentesGrupo > 0 ? `${pendentesGrupo} pendente${pendentesGrupo > 1 ? 's' : ''}` : 'Tudo pago ✓'}
                     </span>
                   </div>
@@ -1184,7 +1181,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
             />
             <div className="flex gap-3">
               <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={() => marcarComoPago(itemSelecionado.id)} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Confirmar</button>
+              <button onClick={() => marcarComoPago(itemSelecionado.id)} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Confirmar</button>
             </div>
           </div>
         </div>
@@ -1212,13 +1209,13 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
               className="w-full border border-gray-200 rounded-xl p-3 text-lg font-semibold mb-1.5 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
               autoFocus
             />
-            <p className="text-[11px] text-gray-400 mb-4">
+            <p className="text-xs text-gray-400 mb-4">
               Ao alterar o total, os valores por cartão são recalculados
               proporcionalmente e somam exatamente esse valor.
             </p>
 
             <div className="space-y-3 mb-4">
-              <p className="text-[11px] font-semibold text-gray-500">
+              <p className="text-xs font-semibold text-gray-500">
                 Detalhamento por cartão
               </p>
               {grupoFatura.itens.map((item) => {
@@ -1238,7 +1235,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
                       className="w-full border border-gray-200 rounded-xl p-3 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
                     />
                     {Math.abs(diff) > 0.005 && (
-                      <p className={`text-[11px] mt-1 num ${diff > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
+                      <p className={`text-xs mt-1 num ${diff > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
                         {diff > 0 ? '+' : '−'}{formatBRL(Math.abs(diff))} vs. previsto
                       </p>
                     )}
@@ -1258,7 +1255,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
             />
             <div className="flex gap-3">
               <button onClick={() => { setModalAberto(null); setGrupoFatura(null); setTotalFatura('') }} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={confirmarPagarFatura} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Confirmar</button>
+              <button onClick={confirmarPagarFatura} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Confirmar</button>
             </div>
           </div>
         </div>
@@ -1350,7 +1347,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={modalAberto === 'adicionar' ? adicionarItem : editarItem} className="flex-1 py-3 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Salvar</button>
+              <button onClick={modalAberto === 'adicionar' ? adicionarItem : editarItem} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Salvar</button>
             </div>
           </div>
         </div>
@@ -1404,7 +1401,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
               <button
                 onClick={confirmarImportarMesAnterior}
                 disabled={importandoMesAnterior || previewImport.itens.length === 0}
-                className="flex-1 py-2.5 rounded-full bg-primary-600 text-white font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.97]"
+                className="flex-1 py-2.5 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.97]"
               >
                 {importandoMesAnterior ? 'Importando…' : 'Confirmar'}
               </button>
@@ -1434,7 +1431,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
             </label>
             <div className="flex gap-3">
               <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={() => excluirItem(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-full bg-red-500 text-white font-semibold hover:bg-red-600 transition-all active:scale-[0.97]">Excluir</button>
+              <button onClick={() => excluirItem(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-800 transition-all active:scale-[0.97]">Excluir</button>
             </div>
           </div>
         </div>
@@ -1460,7 +1457,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
             </p>
             <div className="flex gap-3">
               <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={() => desfazerPagamento(itemSelecionado.id)} className="flex-1 py-3 rounded-xl bg-amber-500 text-white font-semibold hover:bg-amber-600 transition-all active:scale-[0.97] shadow-sm">Desfazer</button>
+              <button onClick={() => desfazerPagamento(itemSelecionado.id)} className="flex-1 py-3 rounded-xl bg-amber-700 text-white font-semibold hover:bg-amber-800 transition-all active:scale-[0.97] shadow-sm">Desfazer</button>
             </div>
           </div>
         </div>

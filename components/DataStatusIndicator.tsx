@@ -57,7 +57,7 @@ export default memo(function DataStatusIndicator({ status, lastUpdated, onRefres
 
   if (status === 'offline') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 rounded-full shadow-sm" title="Sem conexão">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 rounded-md shadow-sm" title="Sem conexão">
         <WifiOff className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className={textoClasse}>Sem conexão</span>
       </span>
@@ -66,10 +66,10 @@ export default memo(function DataStatusIndicator({ status, lastUpdated, onRefres
 
   if (status === 'loading' && !lastUpdated) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium
                        text-gray-400 dark:text-gray-500
                        bg-gray-50 dark:bg-gray-800/60
-                       px-2.5 py-1 rounded-full" title="Atualizando…">
+                       px-2.5 py-1 rounded-md" title="Atualizando…">
         <RefreshCw className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
         <span className={textoClasse}>Atualizando…</span>
       </span>
@@ -80,10 +80,10 @@ export default memo(function DataStatusIndicator({ status, lastUpdated, onRefres
     <button
       onClick={handleRefresh}
       disabled={refreshing || !onRefresh}
-      className="inline-flex items-center gap-1.5 text-[11px] font-medium
+      className="inline-flex items-center gap-1.5 text-xs font-medium
                  text-gray-400 dark:text-gray-500
                  bg-gray-50 dark:bg-gray-800/60
-                 px-2.5 py-1 rounded-full
+                 px-2.5 py-1 rounded-md
                  hover:bg-gray-100 dark:hover:bg-gray-700/60
                  hover:text-gray-600 dark:hover:text-gray-300
                  transition-colors duration-150 disabled:cursor-default

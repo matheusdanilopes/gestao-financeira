@@ -207,7 +207,7 @@ export default function RelatorioShell({
             disabled={desabilitado}
             ocupado={gerando === 'pdf'}
             Icon={FileDown}
-            cor="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400"
+            cor="bg-red-600 text-white hover:bg-red-800 focus-visible:ring-red-400"
           >
             {gerando === 'pdf' ? 'Gerando PDF…' : 'Baixar PDF'}
           </BotaoExportar>
@@ -216,7 +216,7 @@ export default function RelatorioShell({
             disabled={desabilitado}
             ocupado={gerando === 'csv'}
             Icon={FileSpreadsheet}
-            cor="bg-green-600 text-white hover:bg-green-700 focus-visible:ring-green-400"
+            cor="bg-green-700 text-white hover:bg-green-800 focus-visible:ring-green-400"
           >
             {gerando === 'csv' ? 'Gerando CSV…' : 'Baixar CSV'}
           </BotaoExportar>
@@ -265,7 +265,7 @@ export default function RelatorioShell({
           </button>
         </div>
 
-        <p className="text-[11px] text-gray-400 text-center leading-snug px-2">
+        <p className="text-xs text-gray-400 text-center leading-snug px-2">
           &ldquo;Copiar para IA&rdquo; copia o relatório inteiro em Markdown — cole direto no ChatGPT, Claude ou Gemini
           para pedir análises. O arquivo já vai com a metodologia de cada seção.
         </p>

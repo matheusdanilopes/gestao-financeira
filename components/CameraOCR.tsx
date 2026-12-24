@@ -236,7 +236,7 @@ export function CameraOCR({ onConfirmar, onClose }: Props) {
               </div>
               {status === 'preview' && (
                 <div className="absolute bottom-4 left-0 right-0 flex justify-center pointer-events-none">
-                  <p className="text-white/80 text-xs font-medium bg-black/50 py-1.5 px-4 rounded-full tracking-tight">
+                  <p className="text-white/80 text-xs font-medium bg-black/50 py-1.5 px-4 rounded-xl tracking-tight">
                     Aponte a etiqueta e toque para capturar
                   </p>
                 </div>
@@ -328,7 +328,7 @@ export function CameraOCR({ onConfirmar, onClose }: Props) {
                   <button
                     type="button"
                     onClick={confirmar}
-                    className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-full bg-primary-600
+                    className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-primary-600
                                text-white text-sm font-bold active:bg-green-600 transition-colors active:scale-[0.98]"
                   >
                     <Check className="w-4 h-4" strokeWidth={2.5} />

@@ -319,7 +319,7 @@ export default function GraficoEvolucaoMensal({ mesAtual, ativo = true }: Props)
       </div>
 
       {showHint && (
-        <p className="flex items-center justify-center gap-5 text-[11px] text-gray-400 dark:text-gray-500 mt-3">
+        <p className="flex items-center justify-center gap-5 text-xs text-gray-400 dark:text-gray-500 mt-3">
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-5 h-0.5 rounded-full bg-current" />
             Realizado

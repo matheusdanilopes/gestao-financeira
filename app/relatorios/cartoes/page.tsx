@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { History, TrendingUp, Layers, CreditCard, PieChart } from 'lucide-react'
+import { CreditCard } from 'lucide-react'
 import RelatorioShell from '@/components/relatorios/RelatorioShell'
 import SecaoRelatorio from '@/components/relatorios/SecaoRelatorio'
 import KpisRelatorio, { type KpiRelatorio } from '@/components/relatorios/KpisRelatorio'
@@ -127,9 +127,6 @@ export default function RelatorioCartoesPage() {
           <SecaoRelatorio
             titulo={`Histórico de gastos (${janela} meses)`}
             explicacao={RELATORIO_CARTOES_EXPLICACOES.historico}
-            Icon={History}
-            corIcone="text-orange-500"
-            corFundo="bg-orange-50"
             colunas={['Mês', 'Total', 'Matheus', 'Jeniffer', 'Conjunto']}
             linhas={linhasMesGasto(relatorio.historico)}
             limiteInicial={janela > 12 ? 12 : 0}
@@ -151,9 +148,6 @@ export default function RelatorioCartoesPage() {
           <SecaoRelatorio
             titulo="Para onde foi o dinheiro"
             explicacao={RELATORIO_CARTOES_EXPLICACOES.categorias}
-            Icon={PieChart}
-            corIcone="text-sky-600"
-            corFundo="bg-sky-50"
             colunas={['Categoria', 'Compras', 'Total', 'Média por compra']}
             linhas={relatorio.porCategoria.map(c => [
               c.chave,
@@ -185,9 +179,6 @@ export default function RelatorioCartoesPage() {
           <SecaoRelatorio
             titulo="Projeção de parcelamentos (12 meses)"
             explicacao={RELATORIO_CARTOES_EXPLICACOES.projecao}
-            Icon={TrendingUp}
-            corIcone="text-violet-600"
-            corFundo="bg-violet-50"
             colunas={['Mês', 'Total', 'Matheus', 'Jeniffer', 'Conjunto']}
             linhas={linhasMesGasto(relatorio.projecao)}
             limiteInicial={0}
@@ -205,9 +196,6 @@ export default function RelatorioCartoesPage() {
           <SecaoRelatorio
             titulo="Parcelamentos em aberto"
             explicacao={RELATORIO_CARTOES_EXPLICACOES.parcelamentosAbertos}
-            Icon={Layers}
-            corIcone="text-teal-600"
-            corFundo="bg-teal-50"
             busca
             colunas={['Descrição', 'Responsável', 'Origem', 'Parcela', 'Restam', 'Parcela (R$)', 'Falta pagar', 'Término']}
             linhas={parcelamentosFiltrados.map(p => [

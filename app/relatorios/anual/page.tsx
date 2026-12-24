@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { CalendarRange, PieChart, GitCompareArrows } from 'lucide-react'
+import { CalendarRange } from 'lucide-react'
 import RelatorioShell from '@/components/relatorios/RelatorioShell'
 import SecaoRelatorio from '@/components/relatorios/SecaoRelatorio'
 import KpisRelatorio, { type KpiRelatorio } from '@/components/relatorios/KpisRelatorio'
@@ -100,9 +100,6 @@ export default function RelatorioAnualPage() {
           <SecaoRelatorio
             titulo={`Mês a mês em ${relatorio.ano}`}
             explicacao={RELATORIO_ANUAL_EXPLICACOES.meses}
-            Icon={CalendarRange}
-            corIcone="text-green-600"
-            corFundo="bg-green-50"
             colunas={['Mês', 'Receita', 'Despesa', 'Saldo', 'Aportes', 'Cartão']}
             linhas={relatorio.meses.map(m => [
               m.label, m.receitasRecebidas, m.despesasReais, m.saldo, m.aportes, m.gastoCartao,
@@ -135,9 +132,6 @@ export default function RelatorioAnualPage() {
           <SecaoRelatorio
             titulo="Despesas por categoria no ano"
             explicacao={RELATORIO_ANUAL_EXPLICACOES.categorias}
-            Icon={PieChart}
-            corIcone="text-violet-600"
-            corFundo="bg-violet-50"
             busca
             colunas={['Categoria', 'Total', 'Participação']}
             linhas={relatorio.categorias.map(c => [
@@ -153,9 +147,6 @@ export default function RelatorioAnualPage() {
 
           <SecaoRelatorio
             titulo={`${relatorio.ano} contra ${relatorio.ano - 1}`}
-            Icon={GitCompareArrows}
-            corIcone="text-sky-600"
-            corFundo="bg-sky-50"
             colunas={['Indicador', `${relatorio.ano - 1}`, `${relatorio.ano}`, 'Variação']}
             linhas={relatorio.anoAnterior
               ? [

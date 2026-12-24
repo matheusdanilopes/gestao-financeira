@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, RotateCcw } from 'lucide-react'
 import { addMonths, subMonths, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -9,48 +9,59 @@ interface MonthSelectorProps {
   onChange: (date: Date) => void
   onOpenSelector?: () => void
   className?: string
-  /** 'inverse': pílula translúcida para fundo colorido (topo do Dashboard) */
-  tone?: 'default' | 'inverse'
+  /** Versão de uma linha para o topo das telas: ‹ dez 2026 › */
+  compact?: boolean
 }
 
-export default function MonthSelector({ value, onChange, onOpenSelector, className = '', tone = 'default' }: MonthSelectorProps) {
+export default function MonthSelector({ value, onChange, onOpenSelector, className = '', compact }: MonthSelectorProps) {
   const isMesAtual = format(value, 'yyyy-MM') === format(new Date(), 'yyyy-MM')
 
-  if (tone === 'inverse') {
+  if (compact) {
+    const seta = `w-9 h-10 shrink-0 flex items-center justify-center rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100
+                  tap-scale transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 touch-manipulation`
+    const rotulo = 'text-sm font-semibold text-gray-800 whitespace-nowrap'
+    // "dezembro 2026" em vez de "dez 2026" só onde o seletor tem a linha para ele
+    const texto = format(value, onOpenSelector ? 'MMMM yyyy' : 'MMM yyyy', { locale: ptBR })
     return (
-      <div className={`inline-flex items-center gap-0.5 bg-white/15 rounded-full p-1 text-white min-w-0 max-w-full ${className}`}>
-        <button
-          onClick={(e) => { onChange(subMonths(value, 1)); e.currentTarget.blur() }}
-          className="w-8 min-[380px]:w-9 h-9 shrink-0 flex items-center justify-center rounded-full tap-scale hover:bg-white/15
-                     transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 touch-manipulation"
-          aria-label="Mês anterior"
-        >
+      <div className={`inline-flex items-center min-w-0 ${className}`}>
+        <button onClick={(e) => { onChange(subMonths(value, 1)); e.currentTarget.blur() }} className={seta} aria-label="Mês anterior">
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <button
-          onClick={onOpenSelector}
-          disabled={!onOpenSelector}
-          className="inline-flex items-center gap-1 px-1.5 min-[380px]:px-2 h-9 min-w-0 rounded-full font-semibold capitalize text-[13px] min-[380px]:text-sm
-                     hover:bg-white/15 tap-scale transition-colors focus:outline-none
-                     focus-visible:ring-2 focus-visible:ring-white/60 touch-manipulation disabled:cursor-default"
-          aria-label="Abrir seletor de período"
-        >
-          <span className="truncate">{format(value, 'MMMM yyyy', { locale: ptBR })}</span>
-          {onOpenSelector && <ChevronDown className="w-3.5 h-3.5 opacity-80 shrink-0" />}
-        </button>
-        <button
-          onClick={(e) => { onChange(addMonths(value, 1)); e.currentTarget.blur() }}
-          className="w-8 min-[380px]:w-9 h-9 shrink-0 flex items-center justify-center rounded-full tap-scale hover:bg-white/15
-                     transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 touch-manipulation"
-          aria-label="Próximo mês"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
-        {!isMesAtual && (
+        {onOpenSelector ? (
+          <button
+            onClick={onOpenSelector}
+            className={`${rotulo} inline-flex items-center gap-1 h-10 px-1.5 rounded-xl first-letter:uppercase hover:bg-gray-100
+                        transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 touch-manipulation`}
+            aria-label={`${texto}, abrir seletor de período`}
+          >
+            <span className="first-letter:uppercase inline-block">{texto}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+          </button>
+        ) : isMesAtual ? (
+          <span className={`${rotulo} num inline-block min-w-[4.25rem] text-center first-letter:uppercase`}>{texto}</span>
+        ) : (
+          // Fora do mês atual o próprio rótulo volta a ele: um botão a mais não
+          // caberia na linha do título e faria o topo mudar de altura.
           <button
             onClick={() => onChange(new Date())}
-            className="ml-0.5 mr-0.5 min-[380px]:ml-1 min-[380px]:mr-1 px-2 min-[380px]:px-2.5 h-7 shrink-0 rounded-full bg-white text-primary-700 text-[11px] font-semibold
-                       tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="h-10 inline-flex items-center gap-1 rounded-xl text-sm font-semibold num whitespace-nowrap text-primary-600
+                       hover:bg-gray-100 tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+            aria-label={`${texto}. Voltar ao mês atual`}
+            title="Voltar ao mês atual"
+          >
+            <span className="first-letter:uppercase inline-block">{texto}</span>
+            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+          </button>
+        )}
+        <button onClick={(e) => { onChange(addMonths(value, 1)); e.currentTarget.blur() }} className={seta} aria-label="Próximo mês">
+          <ChevronRight className="w-5 h-5" />
+        </button>
+        {onOpenSelector && !isMesAtual && (
+          <button
+            onClick={() => onChange(new Date())}
+            className="h-10 px-1.5 shrink-0 text-xs font-semibold text-primary-600 hover:underline
+                       focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 rounded-xl"
+            aria-label="Voltar ao mês atual"
           >
             Hoje
           </button>
@@ -93,7 +104,7 @@ export default function MonthSelector({ value, onChange, onOpenSelector, classNa
         {!isMesAtual && (
           <button
             onClick={() => onChange(new Date())}
-            className="text-[11px] text-primary-600 dark:text-primary-400
+            className="text-xs text-primary-600 dark:text-primary-400
                        hover:text-primary-700 dark:hover:text-primary-300
                        transition-colors duration-150 mt-0.5 block w-full
                        font-medium tracking-tight"

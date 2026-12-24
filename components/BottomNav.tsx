@@ -3,12 +3,13 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, Sparkles, Plus, MoreHorizontal, WifiOff, ChevronDown, ChevronRight, ShoppingBasket, FileSpreadsheet, X,
+  LayoutDashboard, Plus, MoreHorizontal, WifiOff, ChevronDown, ShoppingBasket, FileSpreadsheet, X,
 } from 'lucide-react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useCategorizacao } from '@/components/CategorizacaoProvider'
 import { useImportacaoScript } from '@/components/ImportacaoScriptProvider'
 import { useOnline } from '@/lib/useOnline'
+import { BottomSheet } from '@/components/BottomSheet'
 import ModalPortal from '@/components/ModalPortal'
 import FabQuickLaunchSheet, { medirAncora, type Ancora } from '@/components/FabQuickLaunchSheet'
 import { NAV_MODULES, type NavModuleItem, type NavModuleKey } from '@/lib/navModules'
@@ -33,8 +34,8 @@ const ROTAS_FINANCAS = ['/financas', '/contas', '/receitas', '/investimentos', '
 const ROTAS_CARTAO   = ['/compras', '/assinaturas', '/parcelamentos', '/compras-previstas']
 const ROTAS_LISTAS   = ['/wishlist', '/lista-mercado', '/listas-compras']
 const ROTAS_RELATORIOS = ['/relatorios', '/analytics']
-// União de tudo que hoje mora dentro do popover "Extras" no mobile.
-const ROTAS_EXTRAS = [...ROTAS_LISTAS, ...ROTAS_RELATORIOS, '/chat', '/configuracoes']
+// União de tudo que hoje mora dentro da folha "Mais" no mobile.
+const ROTAS_MAIS = [...ROTAS_LISTAS, ...ROTAS_RELATORIOS, '/chat', '/configuracoes']
 
 // Sucesso some sozinho depois de um tempo — erro fica visível até o usuário
 // dispensar ou visitar /importar, onde o painel completo assume.
@@ -68,38 +69,37 @@ function itemAtivo(pathname: string | null, item: NavModuleItem) {
 // Módulos com múltiplos itens que viram dropdown na barra desktop.
 const DESKTOP_GROUPS: NavModuleKey[] = ['financas', 'cartao', 'listas', 'relatorios']
 
-// Módulos exibidos no popover "Extras" do mobile (tudo que não tem botão próprio).
-const MOBILE_EXTRAS_GROUPS: NavModuleKey[] = ['listas', 'relatorios', 'ia', 'configuracoes']
+// Seções da folha "Mais" do mobile (tudo que não tem botão próprio na barra).
+const MENU_MAIS: { titulo: string; modulos: NavModuleKey[] }[] = [
+  { titulo: 'Listas', modulos: ['listas'] },
+  { titulo: 'Geral', modulos: ['relatorios', 'ia', 'configuracoes'] },
+]
 
 // ── Sub-menus mobile (popovers flutuantes, abrem pra cima) ────────────────────
 
 // Duração da saída animada dos popovers (.nav-popover-out em globals.css).
 const MENU_EXIT_MS = 170
 
-type MobileMenuKey = 'financas' | 'cartao' | 'extras'
+type MobileMenuKey = 'financas' | 'cartao' | 'mais'
 
 // Cada popover ancora perto do botão que o abre; o transform-origin aponta
 // para ele, então a animação parece "brotar" do botão.
-const POPOVER_LAYOUT: Record<MobileMenuKey, { className: string; origin: string; width: string }> = {
+const POPOVER_LAYOUT: Record<Exclude<MobileMenuKey, 'mais'>, { className: string; origin: string; width: string }> = {
   financas: { className: 'left-3',   origin: '25% 100%', width: 'w-60' },
   cartao:   { className: 'right-14', origin: '70% 100%', width: 'w-60' },
-  extras:   { className: 'right-3',  origin: '88% 100%', width: 'w-64' },
 }
 
 function ModuleItemsList({
-  items, onClose, pathname, startIndex = 0, animated = false,
+  items, onClose, pathname,
 }: {
   items: readonly NavModuleItem[]
   onClose: () => void
   pathname?: string | null
-  /** Índice inicial da cascata de entrada (para seções seguintes no Extras). */
-  startIndex?: number
-  animated?: boolean
 }) {
   return (
     <>
-      {items.map((item, i) => {
-        const { href, label, Icon, iconColor, iconBg } = item
+      {items.map(item => {
+        const { href, label, Icon } = item
         const ativo = pathname !== undefined && itemAtivo(pathname, item)
         return (
           <Link
@@ -108,26 +108,18 @@ function ModuleItemsList({
             onClick={onClose}
             prefetch={true}
             aria-current={ativo ? 'page' : undefined}
-            style={animated ? ({ '--i': startIndex + i } as React.CSSProperties) : undefined}
-            className={`group flex items-center gap-3 px-3 py-2.5 rounded-2xl
+            className={`group flex items-center gap-3 px-3 min-h-[44px] rounded-xl
                         transition-colors duration-150
                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400
-                        ${animated ? 'nav-popover-item' : ''}
                         ${ativo
                           ? 'bg-primary-50 dark:bg-primary-900/30'
                           : 'hover:bg-gray-100/80 dark:hover:bg-gray-800 active:bg-gray-100 dark:active:bg-gray-700'}`}
           >
-            <div className={`w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center shrink-0
-                             transition-transform duration-200 group-active:scale-90`}>
-              <Icon className={`w-[18px] h-[18px] ${iconColor}`} strokeWidth={1.9} />
-            </div>
-            <span className={`flex-1 text-sm font-semibold leading-tight
-                              ${ativo ? 'text-primary-700 dark:text-primary-300' : 'text-gray-700 dark:text-gray-200'}`}>
+            <Icon className={`w-5 h-5 shrink-0 ${ativo ? 'text-primary-600' : 'text-gray-500'}`} strokeWidth={1.8} />
+            <span className={`flex-1 text-[15px] font-medium leading-tight
+                              ${ativo ? 'text-primary-700 dark:text-primary-300' : 'text-gray-800'}`}>
               {label}
             </span>
-            {ativo
-              ? <span className="w-1.5 h-1.5 rounded-full bg-primary-500 shrink-0" aria-hidden="true" />
-              : <ChevronRight className="w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0" aria-hidden="true" />}
           </Link>
         )
       })}
@@ -135,47 +127,57 @@ function ModuleItemsList({
   )
 }
 
-// Extras agrupa tudo que não tem botão próprio no bottom nav — Listas &
-// Desejos, Relatórios, IA e Configurações — com cabeçalho por seção, no
-// mesmo espírito do que existia isolado em app/extras/page.tsx.
 function MobileMenuPopover({
   menu, saindo, pathname, onClose,
 }: {
-  menu: MobileMenuKey
+  menu: Exclude<MobileMenuKey, 'mais'>
   saindo: boolean
   pathname: string | null
   onClose: () => void
 }) {
   const layout = POPOVER_LAYOUT[menu]
-  const grupos = (menu === 'extras' ? MOBILE_EXTRAS_GROUPS : [menu])
-    .map(key => ({ key, mod: NAV_MODULES[key], items: NAV_MODULES[key].items.filter(i => !i.desktopOnly) }))
-    .filter(g => g.items.length > 0)
-  // Índice global de cada seção para a cascata continuar entre seções.
-  const inicios = grupos.map((_, gi) => grupos.slice(0, gi).reduce((n, g) => n + g.items.length, 0))
-
   return (
     <div
       className={`fixed z-[51] ${layout.className} ${layout.width} ${saindo ? 'nav-popover-out' : 'nav-popover'}`}
-      style={{ bottom: 'calc(76px + var(--safe-bottom))', transformOrigin: layout.origin }}
+      style={{ bottom: 'calc(72px + var(--safe-bottom))', transformOrigin: layout.origin }}
     >
-      <div className="nav-glass rounded-[28px] p-1.5 max-h-[70vh] overflow-y-auto">
-        {grupos.map(({ key, mod, items }, gi) => (
-          <div key={key} className={gi > 0 ? 'mt-1 pt-1 border-t border-gray-100/80 dark:border-gray-800' : ''}>
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 px-3 pt-2 pb-1.5">
-              <mod.Icon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
-              {mod.label}
-            </p>
-            <ModuleItemsList
-              items={items}
-              onClose={onClose}
-              pathname={pathname}
-              startIndex={inicios[gi]}
-              animated
-            />
-          </div>
-        ))}
+      <div className="nav-menu rounded-2xl p-1.5 max-h-[70vh] overflow-y-auto">
+        <ModuleItemsList items={NAV_MODULES[menu].items.filter(i => !i.desktopOnly)} onClose={onClose} pathname={pathname} />
       </div>
     </div>
+  )
+}
+
+// "Mais" reúne o que não tem botão próprio na barra, numa folha inteira.
+function MenuMais({ pathname, onClose }: { pathname: string | null; onClose: () => void }) {
+  return (
+    <BottomSheet onClose={onClose} sheetClassName="pb-[calc(0.75rem+var(--safe-bottom))] max-h-[85vh] overflow-y-auto">
+      {close => (
+        <div className="px-3 pt-2">
+          <div className="flex items-center justify-between pl-3">
+            <h2 className="text-lg font-bold text-gray-900">Mais</h2>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Fechar"
+              className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          {MENU_MAIS.map(({ titulo, modulos }, i) => (
+            <div key={titulo} className={i > 0 ? 'mt-2 pt-2 border-t border-gray-100' : ''}>
+              <p className="px-3 pt-1 pb-1 text-xs font-medium text-gray-500">{titulo}</p>
+              <ModuleItemsList
+                items={modulos.flatMap(k => NAV_MODULES[k].items).filter(item => !item.desktopOnly)}
+                onClose={close}
+                pathname={pathname}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </BottomSheet>
   )
 }
 
@@ -184,7 +186,7 @@ function MobileMenuPopover({
 function DesktopModuleDropdown({ items, onClose }: { items: readonly NavModuleItem[]; onClose: () => void }) {
   return (
     <div className="absolute left-0 top-full mt-1.5 z-[51] w-56">
-      <div className="nav-glass rounded-2xl p-1.5 animate-in">
+      <div className="nav-menu rounded-2xl p-1.5 animate-in">
         <ModuleItemsList items={items} onClose={onClose} />
       </div>
     </div>
@@ -224,11 +226,11 @@ function OfflineNavItem({
                         ${isActive ? 'bg-primary-100' : ''}`}>
         <Icon
           className={`transition-colors duration-200 w-[24px] h-[24px]
-                      ${isActive ? 'text-primary-600' : 'text-gray-400'}`}
+                      ${isActive ? 'text-primary-600' : 'text-gray-500'}`}
           strokeWidth={isActive ? 2.5 : 1.8}
         />
       </span>
-      <span className={`text-[11px] font-semibold transition-colors duration-200 leading-none
+      <span className={`text-xs font-semibold transition-colors duration-200 leading-none
                         ${isActive ? 'text-primary-600' : 'text-gray-500'}`}>
         {label}
       </span>
@@ -236,7 +238,7 @@ function OfflineNavItem({
   )
 }
 
-// ── Nav item button (Finanças / Cartão / Extras) ──────────────────────────────
+// ── Nav item button (Finanças / Cartão / Mais) ──────────────────────────────
 
 function MobileMenuButton({
   label, icon: Icon, isActive, onClick, ariaExpanded,
@@ -256,16 +258,15 @@ function MobileMenuButton({
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400
                  focus-visible:ring-offset-1 rounded-xl"
     >
-      <span className={`flex items-center justify-center w-10 h-6 rounded-full transition-colors duration-200
-                        ${isActive ? 'bg-primary-100' : ''}`}>
+      <span className={`flex items-center justify-center w-10 h-6`}>
         <Icon
           className={`transition-colors duration-200 w-[20px] h-[20px]
-                      ${isActive ? 'text-primary-600' : 'text-gray-400'}`}
+                      ${isActive ? 'text-primary-600' : 'text-gray-500'}`}
           strokeWidth={isActive ? 2.5 : 1.8}
         />
       </span>
-      <span className={`text-[10px] font-medium transition-colors duration-200 leading-none
-                        ${isActive ? 'text-primary-600' : 'text-gray-400'}`}>
+      <span className={`text-xs font-medium transition-colors duration-200 leading-none
+                        ${isActive ? 'text-primary-600' : 'text-gray-500'}`}>
         {label}
       </span>
     </button>
@@ -290,16 +291,15 @@ function MobileNavItem({
                  focus-visible:ring-offset-1 rounded-xl"
       aria-current={isActive ? 'page' : undefined}
     >
-      <span className={`flex items-center justify-center w-10 h-6 rounded-full transition-colors duration-200
-                        ${isActive ? 'bg-primary-100' : ''}`}>
+      <span className={`flex items-center justify-center w-10 h-6`}>
         <Icon
           className={`transition-colors duration-200 w-[20px] h-[20px]
-                      ${isActive ? 'text-primary-600' : 'text-gray-400'}`}
+                      ${isActive ? 'text-primary-600' : 'text-gray-500'}`}
           strokeWidth={isActive ? 2.5 : 1.8}
         />
       </span>
-      <span className={`text-[10px] font-medium transition-colors duration-200 leading-none
-                        ${isActive ? 'text-primary-600' : 'text-gray-400'}`}>
+      <span className={`text-xs font-medium transition-colors duration-200 leading-none
+                        ${isActive ? 'text-primary-600' : 'text-gray-500'}`}>
         {label}
       </span>
     </Link>
@@ -456,8 +456,8 @@ export default memo(function BottomNav() {
   // antecipa o RSC fetch antes do tap no item, tornando a navegação mais rápida.
   useEffect(() => {
     if (!isOnline || !openMenu) return
-    if (openMenu === 'extras') {
-      MOBILE_EXTRAS_GROUPS.forEach(key => {
+    if (openMenu === 'mais') {
+      MENU_MAIS.flatMap(g => g.modulos).forEach(key => {
         NAV_MODULES[key].items.forEach(item => {
           if (!item.desktopOnly) router.prefetch(item.href)
         })
@@ -510,7 +510,7 @@ export default memo(function BottomNav() {
 
   const isFinancasActive = rotaAtiva(pathname, ROTAS_FINANCAS)
   const isCartaoActive   = rotaAtiva(pathname, ROTAS_CARTAO)
-  const isExtrasActive   = rotaAtiva(pathname, ROTAS_EXTRAS)
+  const isMaisActive   = rotaAtiva(pathname, ROTAS_MAIS)
 
   return (
     <div
@@ -519,9 +519,9 @@ export default memo(function BottomNav() {
                  lg:bottom-auto lg:top-0 lg:border-b lg:border-t-0"
     >
       {categorizando && isOnline && (
-        <div className="flex items-center justify-center gap-1.5 bg-violet-50 border-b border-violet-100 py-1.5 text-xs text-violet-600 font-medium">
-          <Sparkles className="w-3 h-3 animate-pulse" />
-          Categorizando com IA…
+        <div className="flex items-center justify-center gap-1.5 bg-blue-50 border-b border-blue-100 py-1.5 text-xs text-blue-700 font-medium">
+          <span className="w-3 h-3 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin" />
+          Categorizando compras…
         </div>
       )}
 
@@ -571,7 +571,7 @@ export default memo(function BottomNav() {
               aria-label={fabSheetOpen ? 'Fechar menu' : 'Adicionar à lista'}
               aria-expanded={fabSheetOpen}
               onClick={alternarFab}
-              className="flex flex-col items-center justify-center flex-none -mt-5 group"
+              className="flex flex-col items-center justify-center flex-none -mt-8 group"
             >
               <span ref={fabRef} className={`w-14 h-14 rounded-full flex items-center justify-center
                                 fab-premium
@@ -583,7 +583,7 @@ export default memo(function BottomNav() {
                   strokeWidth={2.5}
                 />
               </span>
-              <span className="text-[10px] font-medium text-gray-400 mt-0.5 leading-none">
+              <span className="text-xs font-medium text-gray-400 mt-0.5 leading-none">
                 Adicionar
               </span>
             </button>
@@ -619,7 +619,7 @@ export default memo(function BottomNav() {
               aria-label={fabSheetOpen ? 'Fechar menu' : 'Lançamento rápido'}
               aria-expanded={fabSheetOpen}
               onClick={alternarFab}
-              className="flex flex-col items-center justify-center flex-none -mt-5 group"
+              className="flex flex-col items-center justify-center flex-none -mt-8 group"
             >
               <span ref={fabRef} className={`w-14 h-14 rounded-full flex items-center justify-center
                                 fab-premium
@@ -631,7 +631,7 @@ export default memo(function BottomNav() {
                   strokeWidth={2.5}
                 />
               </span>
-              <span className="text-[10px] font-medium text-gray-400 mt-0.5 leading-none">
+              <span className="text-xs font-medium text-gray-400 mt-0.5 leading-none">
                 Adicionar
               </span>
             </button>
@@ -645,11 +645,11 @@ export default memo(function BottomNav() {
             />
 
             <MobileMenuButton
-              label="Extras"
+              label="Mais"
               icon={MoreHorizontal}
-              isActive={isExtrasActive || openMenu === 'extras'}
-              ariaExpanded={openMenu === 'extras'}
-              onClick={() => alternarMenu('extras')}
+              isActive={isMaisActive || openMenu === 'mais'}
+              ariaExpanded={openMenu === 'mais'}
+              onClick={() => alternarMenu('mais')}
             />
           </div>
         )}
@@ -709,10 +709,11 @@ export default memo(function BottomNav() {
         )}
 
         {/* ── Menus flutuantes mobile via portal (apenas online) ─────────────── */}
-        {isOnline && openMenu && (
+        {isOnline && openMenu === 'mais' && <MenuMais pathname={pathname} onClose={fecharMenuJa} />}
+        {isOnline && openMenu && openMenu !== 'mais' && (
           <ModalPortal>
             <div
-              className={`fixed inset-0 z-[49] backdrop-blur-[3px] ${menuSaindo ? 'nav-overlay-out' : 'nav-overlay'}`}
+              className={`fixed inset-0 z-[49] ${menuSaindo ? 'nav-overlay-out' : 'nav-overlay'}`}
               style={{ background: 'rgba(15, 23, 42, 0.28)' }}
               onClick={fecharMenu}
               aria-hidden="true"

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Building2, Database } from 'lucide-react'
+import { Database } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import ResumoImovel from '@/components/imovel/ResumoImovel'
 import CenariosImovel from '@/components/imovel/CenariosImovel'
@@ -205,7 +205,6 @@ export default function ImovelPage() {
     <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
       <PageHeader
         title="Imóveis"
-        icon={Building2}
         subtitle={imovel === 'giardini'
           ? `${CONTRATO.nome} · contrato de ${CONTRATO.assinatura.split('-').reverse().join('/')}`
           : `${fin.config.nome} · financiamento Caixa`}
@@ -220,15 +219,15 @@ export default function ImovelPage() {
               role="radio"
               aria-checked={imovel === id}
               onClick={() => trocarImovel(id)}
-              className={`tap-scale text-[11px] font-semibold px-3 py-1 rounded-full transition-colors ${imovel === id
-                ? 'bg-white/90 text-primary-700'
-                : 'bg-white/10 text-white/80 hover:bg-white/20'}`}
+              className={`tap-scale text-xs font-semibold px-3 py-1.5 rounded-xl transition-colors ${imovel === id
+                ? 'bg-primary-600 text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <div className="bg-white/15 rounded-full p-1 flex gap-1" role="tablist">
+        <div className="bg-gray-100 rounded-2xl p-1 flex gap-1" role="tablist">
           {ABAS.map(([id, label]) => {
             const ativa = aba === id
             return (
@@ -237,9 +236,9 @@ export default function ImovelPage() {
                 role="tab"
                 aria-selected={ativa}
                 onClick={() => setAba(id)}
-                className={`flex-1 flex items-center justify-center py-2 px-2 rounded-full text-xs font-semibold transition-all duration-200 ease-smooth tap-scale min-h-[40px] ${ativa
+                className={`flex-1 flex items-center justify-center py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-200 ease-smooth tap-scale min-h-[36px] ${ativa
                   ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-white/80 hover:text-white hover:bg-white/10'}`}
+                  : 'text-gray-600 hover:text-gray-900'}`}
               >
                 {label}
               </button>

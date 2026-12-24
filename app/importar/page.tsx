@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import ModalPortal from '@/components/ModalPortal'
-import { Upload, CheckCircle2, XCircle, Sparkles, Clock, AlertCircle, ShieldCheck, Trash2, Code2, Copy, Check, X, FileSpreadsheet, RotateCcw, Search, Calendar, Info, ChevronDown, ChevronUp } from 'lucide-react'
+import { Upload, CheckCircle2, XCircle, Sparkles, Clock, AlertCircle, ShieldCheck, Trash2, Code2, Copy, Check, X, RotateCcw, Search, Calendar, Info, ChevronDown, ChevronUp } from 'lucide-react'
 import { useCategorizacao } from '@/components/CategorizacaoProvider'
 import { useImportacaoScript, type StatusExecucaoScript } from '@/components/ImportacaoScriptProvider'
 import { supabase } from '@/lib/supabaseClient'
@@ -543,12 +543,12 @@ export default function ImportarPage() {
       />
 
       {/* Seletor de cartão */}
-      <div className="bg-gray-100 rounded-full p-1 mb-4 flex gap-1">
+      <div className="bg-gray-100 rounded-2xl p-1 mb-4 flex gap-1">
         {(Object.keys(cartaoLabels) as TipoCartao[]).map(tipo => (
           <button
             key={tipo}
             onClick={() => { setCartaoSelecionado(tipo); setResumo(null); setErro(null) }}
-            className={`flex-1 py-2 px-3 rounded-full text-sm font-semibold transition-all active:scale-[0.97] ${
+            className={`flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] ${
               cartaoSelecionado === tipo
                 ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
@@ -604,7 +604,7 @@ export default function ImportarPage() {
               </p>
               <p className="text-xs text-gray-400 mt-0.5">ou toque para selecionar</p>
             </div>
-            <span className="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full font-mono">.csv · .ofx</span>
+            <span className="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-xl font-mono">.csv · .ofx</span>
           </div>
         )}
       </div>
@@ -626,16 +626,13 @@ export default function ImportarPage() {
       {/* Importar via Google Apps Script */}
       <section className="bg-white rounded-3xl shadow-soft p-5 mb-4" aria-labelledby="titulo-importacao-script">
         <div className="flex items-start gap-3 mb-4">
-          <div className="w-10 h-10 rounded-2xl bg-primary-50 flex items-center justify-center shrink-0">
-            <FileSpreadsheet className="w-5 h-5 text-primary-600" aria-hidden="true" />
-          </div>
           <div className="min-w-0 flex-1">
             <h2 id="titulo-importacao-script" className="text-sm font-bold text-gray-900">Importação automática</h2>
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
               Busca no e-mail a fatura em CSV do {cartaoLabels[cartaoSelecionado]} e importa direto no app, via Google Sheets.
             </p>
             {ultimaImportacao && (
-              <p className="text-[11px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
                 <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                 Última importação: {formatarDataRelativa(ultimaImportacao)}
               </p>
@@ -646,7 +643,7 @@ export default function ImportarPage() {
         <button
           onClick={dispararGoogleAppsScript}
           disabled={scriptOcupado}
-          className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-full font-semibold hover:bg-primary-700 transition-all disabled:opacity-60 active:scale-[0.98]"
+          className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-xl font-semibold hover:bg-primary-700 transition-all disabled:opacity-60 active:scale-[0.98]"
         >
           {scriptOcupado
             ? <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
@@ -670,7 +667,7 @@ export default function ImportarPage() {
                 <p className="text-xs text-blue-700 mt-0.5 leading-relaxed">
                   Buscando o CSV no e-mail e enviando para o app. Pode sair desta tela — avisamos quando terminar.
                 </p>
-                <p className="text-[11px] text-blue-600 mt-2 flex flex-wrap items-center gap-x-1.5">
+                <p className="text-xs text-blue-600 mt-2 flex flex-wrap items-center gap-x-1.5">
                   <span>Iniciada às {formatarHora(scriptExecucao?.iniciadoEm)}</span>
                   {formatarDecorrido(scriptExecucao?.iniciadoEm, agoraTick) && (
                     <span>· há {formatarDecorrido(scriptExecucao?.iniciadoEm, agoraTick)}</span>
@@ -717,7 +714,7 @@ export default function ImportarPage() {
                       </p>
                     )}
                     {fimMs && (
-                      <p className="text-[11px] text-gray-400 mt-2">
+                      <p className="text-xs text-gray-400 mt-2">
                         {resultadoScript.tom === 'erro' ? 'Encerrada' : 'Concluída'} {formatarDataRelativa(new Date(fimMs))}
                         {inicioMs && fimMs >= inicioMs ? ` · levou ${formatarDuracao(inicioMs, fimMs)}` : ''}
                       </p>
@@ -796,7 +793,7 @@ export default function ImportarPage() {
       <button
         onClick={categorizar}
         disabled={categorizando}
-        className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-full font-semibold hover:bg-primary-700 transition-all disabled:opacity-50 active:scale-[0.98] mb-4"
+        className="w-full flex items-center justify-center gap-2 bg-primary-600 text-white py-3 rounded-xl font-semibold hover:bg-primary-700 transition-all disabled:opacity-50 active:scale-[0.98] mb-4"
       >
         <Sparkles className={`w-4 h-4 ${categorizando ? 'animate-pulse' : ''}`} />
         {categorizando ? 'Categorizando com IA…' : 'Categorizar com IA'}
@@ -852,7 +849,7 @@ export default function ImportarPage() {
               <p className="text-xs text-amber-700 font-semibold mb-1.5">Meses reprocessados</p>
               <div className="flex flex-wrap gap-1">
                 {resumo.mesesSobrescritos.map(m => (
-                  <span key={m} className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-medium">
+                  <span key={m} className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md font-medium">
                     {m.substring(0, 7)}
                   </span>
                 ))}
@@ -885,7 +882,7 @@ export default function ImportarPage() {
 
           {resumo.resumoPorFatura && Object.keys(resumo.resumoPorFatura).length > 0 && (
             <div className="pt-1 space-y-2">
-              <p className="text-[11px] font-semibold text-gray-500">Verificação por fatura</p>
+              <p className="text-xs font-semibold text-gray-500">Verificação por fatura</p>
               {Object.entries(resumo.resumoPorFatura)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([fatura, stats]) => {
@@ -1002,7 +999,7 @@ export default function ImportarPage() {
                       <button
                         onClick={confirmarCorrecao}
                         disabled={corrigindo}
-                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-600 text-white py-2.5 rounded-full text-sm font-semibold hover:bg-red-700 transition-all disabled:opacity-50 active:scale-[0.97]"
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-red-800 transition-all disabled:opacity-50 active:scale-[0.97]"
                       >
                         <Trash2 className={`w-3.5 h-3.5 ${corrigindo ? 'animate-pulse' : ''}`} />
                         {corrigindo ? 'Removendo…' : 'Confirmar exclusão'}
@@ -1020,20 +1017,20 @@ export default function ImportarPage() {
                   <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => setPendingModo('conservador')}
-                      className="flex-1 flex items-center justify-center gap-1.5 bg-amber-500 text-white py-2.5 rounded-xl text-xs font-semibold hover:bg-amber-600 transition-all active:scale-[0.97]"
+                      className="flex-1 flex items-center justify-center gap-1.5 bg-amber-700 text-white py-2.5 rounded-xl text-xs font-semibold hover:bg-amber-800 transition-all active:scale-[0.97]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Mesma fatura
-                      <span className="bg-amber-400 px-1.5 py-0.5 rounded-full font-bold">{diagnostico.mesmaFatura}</span>
+                      <span className="bg-amber-400 px-1.5 py-0.5 rounded-md font-bold">{diagnostico.mesmaFatura}</span>
                     </button>
                     {diagnostico.faturasDiferentes > 0 && (
                       <button
                         onClick={() => setPendingModo('completo')}
-                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-500 text-white py-2.5 rounded-full text-xs font-semibold hover:bg-red-600 transition-all active:scale-[0.97]"
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-600 text-white py-2.5 rounded-xl text-xs font-semibold hover:bg-red-800 transition-all active:scale-[0.97]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Tudo
-                        <span className="bg-red-400 px-1.5 py-0.5 rounded-full font-bold">{diagnostico.totalPares}</span>
+                        <span className="bg-red-400 px-1.5 py-0.5 rounded-md font-bold">{diagnostico.totalPares}</span>
                       </button>
                     )}
                   </div>
@@ -1053,7 +1050,7 @@ export default function ImportarPage() {
                           <span>{p.data_b}</span>
                           <span className="text-amber-600 font-medium">({p.dias}d)</span>
                           {!p.mesmaFatura && (
-                            <span className="text-red-500 font-semibold bg-red-50 px-1.5 py-0.5 rounded-full">faturas distintas</span>
+                            <span className="text-red-500 font-semibold bg-red-50 px-1.5 py-0.5 rounded-md">faturas distintas</span>
                           )}
                         </div>
                       </div>
@@ -1135,7 +1132,7 @@ export default function ImportarPage() {
                       <button
                         onClick={aplicarCorrecaoParcelas}
                         disabled={corrigindoParcelas}
-                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-600 text-white py-2.5 rounded-full text-sm font-semibold hover:bg-red-700 transition-all disabled:opacity-50 active:scale-[0.97]"
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-red-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-red-800 transition-all disabled:opacity-50 active:scale-[0.97]"
                       >
                         <ShieldCheck className={`w-3.5 h-3.5 ${corrigindoParcelas ? 'animate-pulse' : ''}`} />
                         {corrigindoParcelas ? 'Corrigindo…' : 'Confirmar correção'}
@@ -1153,7 +1150,7 @@ export default function ImportarPage() {
                   <div className="mt-3">
                     <button
                       onClick={() => setConfirmarCorrecaoParcelas(true)}
-                      className="w-full flex items-center justify-center gap-1.5 bg-amber-500 text-white py-2.5 rounded-xl text-xs font-semibold hover:bg-amber-600 transition-all active:scale-[0.97]"
+                      className="w-full flex items-center justify-center gap-1.5 bg-amber-700 text-white py-2.5 rounded-xl text-xs font-semibold hover:bg-amber-800 transition-all active:scale-[0.97]"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       Corrigir {diagnosticoParcelas.total} registro(s)
@@ -1527,9 +1524,9 @@ export default function ImportarPage() {
                               {new Date(linha.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')}
                             </span>
                           )}
-                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${info.classes}`}>{info.label}</span>
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${info.classes}`}>{info.label}</span>
                           {linha.revertido_em && (
-                            <span className="text-[10px] text-gray-400">
+                            <span className="text-xs text-gray-400">
                               revertido em {new Date(linha.revertido_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                             </span>
                           )}
@@ -1555,7 +1552,7 @@ export default function ImportarPage() {
                       </div>
 
                       {linha.registro_conflitante && (
-                        <p className="text-[11px] text-gray-500 bg-white border border-gray-100 rounded-lg px-2 py-1">
+                        <p className="text-xs text-gray-500 bg-white border border-gray-100 rounded-lg px-2 py-1">
                           Já existe: &quot;{linha.registro_conflitante.descricao}&quot; · {formatBRL(Number(linha.registro_conflitante.valor))} · {new Date(linha.registro_conflitante.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')} · {STATUS_LABELS[linha.registro_conflitante.status] ?? linha.registro_conflitante.status.toLowerCase()}
                         </p>
                       )}
@@ -1572,7 +1569,7 @@ export default function ImportarPage() {
                           <div className="flex gap-2">
                             <button
                               onClick={() => executarAcaoLinha(linha.id, confirmarAcao.acao)}
-                              className="flex-1 bg-red-600 text-white text-xs font-semibold py-1.5 rounded-lg hover:bg-red-700 transition-all"
+                              className="flex-1 bg-red-600 text-white text-xs font-semibold py-1.5 rounded-lg hover:bg-red-800 transition-all"
                             >
                               Confirmar
                             </button>

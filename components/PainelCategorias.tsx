@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { PieChart } from 'lucide-react'
 import { InfoPopover } from '@/components/InfoPopover'
 import { GraficoOcultavel } from '@/components/ValoresOcultos'
 
@@ -77,20 +76,17 @@ export default function PainelCategorias({
   return (
     <div className="bg-white rounded-3xl shadow-soft p-4 lg:col-span-2">
       <div className="flex items-center gap-2 mb-3 flex-wrap">
-        <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center shrink-0">
-          <PieChart className="w-4 h-4 text-indigo-600" />
-        </div>
         <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
           Categorias
           <InfoPopover texto={ajudaAtual} />
         </h2>
 
-        <div className="inline-flex items-center bg-gray-100 rounded-full p-[2px] gap-[1px] ml-auto">
+        <div className="inline-flex items-center bg-gray-100 rounded-md p-[2px] gap-[1px] ml-auto">
           {ABAS.map(({ id, label }) => (
             <button
               key={id}
               onClick={() => abrir(id)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all duration-200 ${
+              className={`px-2.5 py-0.5 rounded-md text-xs font-semibold transition-all duration-200 ${
                 aba === id ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-400 hover:text-gray-600'
               }`}
             >
