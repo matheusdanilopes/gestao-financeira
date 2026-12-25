@@ -9,7 +9,7 @@ import {
 } from '@/lib/conciliacao'
 import { validarDivergenciaFatura } from '@/lib/validacaoFatura'
 import { corrigirFaturaPeloFechamentoReal } from '@/lib/faturaVirada'
-import { extrairFaturaDoArquivo, aplicarFaturaDoArquivo } from '@/lib/faturaArquivo'
+import { extrairFaturaDoArquivo, definirFaturaDoArquivo } from '@/lib/faturaArquivo'
 import { sincronizarAssinaturasMoedaEstrangeira, AssinaturaSincronizada } from '@/lib/assinaturasSync'
 import { LinhaValidacaoInsert, linhaDeTransacao, linhaDeEstorno } from '@/lib/importValidacao'
 import { capturarPrevisoes, compararPrevisoes, salvarComparacaoNoLog } from '@/lib/comparacaoPrevisao'
@@ -77,11 +77,13 @@ export async function POST(req: NextRequest) {
     const transacoesNormais = transacoes.filter(t => !t.is_estorno)
     const estornos = transacoes.filter(t => t.is_estorno)
 
-    // Fatura das linhas: quando o nome do arquivo diz qual é (ex.: "Nubank_2027-01-01.csv"),
+    // Fatura das linhas: quando o arquivo diz qual é (nome "Nubank_2027-01-01.csv" ou parcelas em andamento),
     // ela vale para todas — inclusive as já gravadas, que a conciliação move (ver
     // lib/faturaArquivo.ts). Sem isso, estimativa por data + fechamento real cadastrado.
     // Mexe só em projeto_fatura; o ajuste de responsável mexe só em responsavel — rodam juntos.
-    const faturaAutoritativa = aplicarFaturaDoArquivo(transacoes, extrairFaturaDoArquivo(file.name))
+    const faturaAutoritativa = definirFaturaDoArquivo(
+      transacoes, extrairFaturaDoArquivo(file.name), diaVencimento, ajusteFechamento
+    )
     const [origensResponsavel] = await Promise.all([
       aplicarResponsavelDeParcelaAnterior(supabase, transacoes),
       faturaAutoritativa ? Promise.resolve() : corrigirFaturaPeloFechamentoReal(supabase, transacoes, cartao),
@@ -165,7 +167,7 @@ export async function POST(req: NextRequest) {
 
     // Depois das compras normais: o contexto dos estornos é montado do banco e
     // precisa enxergar o que acabou de ser importado.
-    const resultadosEstornos = await conciliarEstornosLote(supabase, estornos)
+    const resultadosEstornos = await conciliarEstornosLote(supabase, estornos, { faturaAutoritativa })
 
     estornos.forEach((estorno, indice) => {
       const resultado = resultadosEstornos[indice]

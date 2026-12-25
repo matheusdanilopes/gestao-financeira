@@ -15,7 +15,7 @@ import {
 } from '@/lib/conciliacao'
 import { validarDivergenciaFatura } from '@/lib/validacaoFatura'
 import { corrigirFaturaPeloFechamentoReal } from '@/lib/faturaVirada'
-import { extrairFaturaDoArquivo, aplicarFaturaDoArquivo } from '@/lib/faturaArquivo'
+import { extrairFaturaDoArquivo, definirFaturaDoArquivo } from '@/lib/faturaArquivo'
 import { sincronizarAssinaturasMoedaEstrangeira, AssinaturaSincronizada } from '@/lib/assinaturasSync'
 import { LinhaValidacaoInsert, linhaDeTransacao, linhaDeEstorno } from '@/lib/importValidacao'
 import {
@@ -102,18 +102,17 @@ async function buscarNomeCartao(
 async function salvarTransacoes(
   supabase: ReturnType<typeof criarSupabaseServer>,
   transacoes: TransacaoNubank[],
-  cartao: string = 'nubank',
-  nomeCartao?: string,
-  faturaDoArquivo: string | null = null
+  cartao: string,
+  nomeCartao: string | undefined,
+  faturaAutoritativa: boolean
 ) {
   const transacoesNormais = transacoes.filter(t => !t.is_estorno)
   const estornos = transacoes.filter(t => t.is_estorno)
 
-  // Fatura das linhas: quando o arquivo diz qual é (ex.: "Nubank_2027-01-01.csv"), ela
+  // Fatura das linhas: quando o arquivo diz qual é (nome "Nubank_2027-01-01.csv" ou parcelas em andamento), ela
   // vale para todas — inclusive as já gravadas, que a conciliação move (ver
   // lib/faturaArquivo.ts). Sem isso, estimativa por data + fechamento real cadastrado.
   // Mexe só em projeto_fatura; o ajuste de responsável mexe só em responsavel — rodam juntos.
-  const faturaAutoritativa = aplicarFaturaDoArquivo(transacoes, faturaDoArquivo)
   const [origensResponsavel] = await Promise.all([
     aplicarResponsavelDeParcelaAnterior(supabase, transacoes),
     faturaAutoritativa ? Promise.resolve() : corrigirFaturaPeloFechamentoReal(supabase, transacoes, cartao),
@@ -188,7 +187,7 @@ async function salvarTransacoes(
 
   // Depois das compras normais: o contexto dos estornos é montado do banco e
   // precisa enxergar o que acabou de ser importado.
-  const resultadosEstornos = await conciliarEstornosLote(supabase, estornos)
+  const resultadosEstornos = await conciliarEstornosLote(supabase, estornos, { faturaAutoritativa })
 
   estornos.forEach((estorno, indice) => {
     const resultado = resultadosEstornos[indice]
@@ -388,7 +387,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: msg }, { status: 422 })
     }
 
-    const resultadoImportacao = await salvarTransacoes(supabase, transacoes, cartao, nomeCartao, faturaDoArquivo)
+    const faturaAutoritativa = definirFaturaDoArquivo(transacoes, faturaDoArquivo, diaVencimento, ajusteFechamento)
+    const resultadoImportacao = await salvarTransacoes(supabase, transacoes, cartao, nomeCartao, faturaAutoritativa)
 
     // purchaseDates e linhas são excluídos da resposta pública propositalmente: purchaseDates
     // só é usado pelo push (já disparado em background dentro de salvarTransacoes); linhas
