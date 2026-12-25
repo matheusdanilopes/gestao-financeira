@@ -1,4 +1,5 @@
 import { TransacaoNubank } from '@/lib/csvparser'
+import { calcularProjetoFatura } from '@/lib/fatura'
 
 /**
  * Fatura (mes_referencia 'yyyy-MM-01') indicada pelo próprio arquivo exportado.
@@ -9,11 +10,11 @@ import { TransacaoNubank } from '@/lib/csvparser'
  * por uma data de corte fixa (no mesmo dia 23/11, uma compra ficou em dezembro e
  * outra foi para janeiro) e as datas do extrato podem diferir 1 dia das do app.
  *
- * Aceita o nome do arquivo ou um valor explícito ('yyyy-MM' ou 'yyyy-MM-dd').
+ * Aceita o nome do arquivo (inclusive cópia baixada de novo, "... (1).csv") ou um valor explícito ('yyyy-MM' ou 'yyyy-MM-dd').
  */
 export function extrairFaturaDoArquivo(nomeOuFatura: string | null | undefined): string | null {
   if (!nomeOuFatura) return null
-  const m = nomeOuFatura.match(/(\d{4})-(\d{2})(?:-\d{2})?(?:\.(?:csv|ofx))?\s*$/i)
+  const m = nomeOuFatura.match(/(\d{4})-(\d{2})(?:-\d{2})?(?:\s*\(\d+\))?(?:\.(?:csv|ofx))?\s*$/i)
   if (!m) return null
   const ano = Number(m[1])
   const mes = Number(m[2])
@@ -46,5 +47,69 @@ export function aplicarFaturaDoArquivo(transacoes: TransacaoNubank[], fatura: st
     return false
   }
   for (const t of transacoes) t.projeto_fatura = fatura
+  return true
+}
+
+/** Folga, em dias, entre a virada real da fatura e a estimada pela fórmula. */
+const FOLGA_VIRADA_DIAS = 3
+
+function deslocarData(dataISO: string, dias: number, meses = 0): Date {
+  const [ano, mes, dia] = dataISO.split('-').map(Number)
+  return new Date(ano, mes - 1 + meses, dia + dias, 12)
+}
+
+/**
+ * Descobre a fatura pelo conteúdo, quando o arquivo não diz qual é (CSV ou OFX).
+ *
+ * O NuBank lança as parcelas em andamento (2/X em diante) no dia em que a fatura
+ * abre. Se todas caem numa virada e apontam para a mesma fatura, o arquivo é dela —
+ * inclusive as compras feitas na véspera e cobradas nela com a data original.
+ *
+ * Só infere com segurança: devolve null se não há parcelas em andamento, se alguma
+ * está fora da virada ou se há linhas fora do ciclo aberto por elas (ex.: lista com
+ * mais de uma fatura).
+ */
+export function inferirFaturaPelasParcelas(
+  transacoes: TransacaoNubank[],
+  diaVencimento: number,
+  ajusteFechamento: number = 0
+): string | null {
+  const datas = [...new Set(
+    transacoes.filter(t => !t.is_estorno && (t.parcela_atual ?? 0) > 1).map(t => t.data_compra)
+  )].sort()
+  if (datas.length === 0) return null
+
+  const faturaEm = (data: Date) => calcularProjetoFatura(data, diaVencimento, ajusteFechamento)
+  // Um dia além da folga: a data do próprio fechamento já pertence à fatura seguinte.
+  const faturas = new Set(datas.map(d => faturaEm(deslocarData(d, FOLGA_VIRADA_DIAS + 1))))
+  const todasNaVirada = datas.every(
+    d => faturaEm(deslocarData(d, -FOLGA_VIRADA_DIAS - 1)) !== faturaEm(deslocarData(d, FOLGA_VIRADA_DIAS + 1))
+  )
+  if (faturas.size !== 1 || !todasNaVirada) return null
+
+  const inicio = deslocarData(datas[0], -FOLGA_VIRADA_DIAS)
+  const fim = deslocarData(datas[0], FOLGA_VIRADA_DIAS, 1)
+  const cabeNoCiclo = transacoes.every(t => {
+    const data = deslocarData(t.data_compra, 0)
+    return data >= inicio && data <= fim
+  })
+  return cabeNoCiclo ? [...faturas][0] : null
+}
+
+/**
+ * Coloca as transações na fatura do arquivo: a indicada por ele (nome ou campo) ou,
+ * na falta dela, a inferida pelas parcelas em andamento. Devolve false quando nenhuma
+ * das duas serve — aí vale a estimativa por data.
+ */
+export function definirFaturaDoArquivo(
+  transacoes: TransacaoNubank[],
+  faturaIndicada: string | null,
+  diaVencimento: number,
+  ajusteFechamento: number = 0
+): boolean {
+  if (aplicarFaturaDoArquivo(transacoes, faturaIndicada)) return true
+  const inferida = inferirFaturaPelasParcelas(transacoes, diaVencimento, ajusteFechamento)
+  if (!aplicarFaturaDoArquivo(transacoes, inferida)) return false
+  console.log(`[faturaArquivo] fatura ${inferida} inferida pelas parcelas em andamento`)
   return true
 }

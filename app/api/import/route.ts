@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
 import { processarExtrato } from '@/lib/csvparser'
 import { corrigirFaturaPeloFechamentoReal } from '@/lib/faturaVirada'
-import { extrairFaturaDoArquivo, aplicarFaturaDoArquivo } from '@/lib/faturaArquivo'
+import { extrairFaturaDoArquivo, definirFaturaDoArquivo } from '@/lib/faturaArquivo'
 import { notificarImportacao } from '@/lib/pushImportacao'
 import {
   conciliarLote,
@@ -35,11 +35,13 @@ export async function POST(req: NextRequest) {
     const csvText = await file.text()
     const transacoes = processarExtrato(csvText, diaVencimento, ajusteFechamento)
 
-    // Fatura das linhas: quando o nome do arquivo diz qual é (ex.: "Nubank_2027-01-01.csv"),
+    // Fatura das linhas: quando o arquivo diz qual é (nome "Nubank_2027-01-01.csv" ou parcelas em andamento),
     // ela vale para todas — inclusive as já gravadas, que a conciliação move (ver
     // lib/faturaArquivo.ts). Sem isso, estimativa por data + fechamento real cadastrado.
     // Mexe só em projeto_fatura; o ajuste de responsável mexe só em responsavel — rodam juntos.
-    const faturaAutoritativa = aplicarFaturaDoArquivo(transacoes, extrairFaturaDoArquivo(file.name))
+    const faturaAutoritativa = definirFaturaDoArquivo(
+      transacoes, extrairFaturaDoArquivo(file.name), diaVencimento, ajusteFechamento
+    )
     const [origensResponsavel] = await Promise.all([
       aplicarResponsavelDeParcelaAnterior(supabase, transacoes),
       faturaAutoritativa ? Promise.resolve() : corrigirFaturaPeloFechamentoReal(supabase, transacoes, 'nubank'),
@@ -126,7 +128,7 @@ export async function POST(req: NextRequest) {
 
     // Depois das compras normais: o contexto dos estornos é montado do banco e
     // precisa enxergar o que acabou de ser importado.
-    const resultadosEstornos = await conciliarEstornosLote(supabase, estornos)
+    const resultadosEstornos = await conciliarEstornosLote(supabase, estornos, { faturaAutoritativa })
 
     estornos.forEach((estorno, indice) => {
       const resultado = resultadosEstornos[indice]

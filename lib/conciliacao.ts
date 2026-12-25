@@ -111,6 +111,7 @@ interface EstornoExistente {
   valor: number
   data_compra: string
   conciliacao_ref: string | null
+  projeto_fatura: string
 }
 
 interface ContextoEstorno {
@@ -124,6 +125,8 @@ interface ContextoEstorno {
   estornosPorCartao: Map<string, EstornoExistente[]>
   /** Estornos existentes já casados com alguma linha deste lote (regra 1 pra 1). */
   estornosReivindicados: Set<string>
+  /** Mesma regra das compras (ver ContextoConciliacao): a fatura do arquivo vale para os já gravados. */
+  faturaAutoritativa: boolean
 }
 
 function agruparPorCartao(itens: TransacaoNubank[]): Map<string, TransacaoNubank[]> {
@@ -268,7 +271,7 @@ async function construirContextoEstornos(
   const estornosPorCartao = new Map<string, EstornoExistente[]>()
   const estornosReivindicados = new Set<string>()
   if (estornos.length === 0) {
-    return { hashIndex: new Map(), candidatosPorCartao, estornosPorCartao, estornosReivindicados }
+    return { hashIndex: new Map(), candidatosPorCartao, estornosPorCartao, estornosReivindicados, faturaAutoritativa: false }
   }
 
   const hashIndex = await buscarHashesEmLote(supabase, estornos.map(e => e.hash_linha))
@@ -306,7 +309,7 @@ async function construirContextoEstornos(
 
     const respostaExistentes = await supabase
       .from('transacoes_nubank')
-      .select('id, descricao, valor, data_compra, conciliacao_ref')
+      .select('id, descricao, valor, data_compra, conciliacao_ref, projeto_fatura')
       .eq('cartao', cartao)
       .eq('is_estorno', true)
       .gte('data_compra', dataInicio)
@@ -319,7 +322,7 @@ async function construirContextoEstornos(
     if (erroExistentes?.message?.includes('data_compra')) {
       const legado = await supabase
         .from('transacoes_nubank')
-        .select('id, descricao, valor, data, conciliacao_ref')
+        .select('id, descricao, valor, data, conciliacao_ref, projeto_fatura')
         .eq('cartao', cartao)
         .eq('is_estorno', true)
         .gte('data', dataInicio)
@@ -332,7 +335,7 @@ async function construirContextoEstornos(
     estornosPorCartao.set(cartao, existentes ?? [])
   }
 
-  return { hashIndex, candidatosPorCartao, estornosPorCartao, estornosReivindicados }
+  return { hashIndex, candidatosPorCartao, estornosPorCartao, estornosReivindicados, faturaAutoritativa: false }
 }
 
 function diasEntre(a: string, b: string): number {
@@ -1158,7 +1161,7 @@ interface PlanoEstorno {
   pendencia: InsercaoPendente | null
   original: RegistroConflitante | null
   resultado: ResultadoEstorno
-  /** Estorno já gravado com outra descrição: completa o registro existente em vez de duplicar. */
+  /** Estorno já gravado: completa o registro existente (descrição, compra original, fatura) em vez de duplicar. */
   atualizarExistente?: { id: string; patch: Record<string, unknown> }
 }
 
@@ -1178,7 +1181,20 @@ function planejarEstorno(
   const hashMatch = contexto.hashIndex.get(estorno.hash_linha) ?? null
   if (hashMatch) {
     console.log(`[conciliacao] estorno ignorado (hash duplicado) hash=${estorno.hash_linha.slice(0, 12)} desc="${estorno.descricao}"`)
-    return { estorno, pendencia: null, original: null, resultado: { acao: 'ignorado', inseriu: false, registroConflitante: hashMatch } }
+    const moverDeFatura =
+      contexto.faturaAutoritativa &&
+      !!hashMatch.projeto_fatura &&
+      hashMatch.projeto_fatura !== estorno.projeto_fatura &&
+      !hashMatch.id.startsWith(REF_PENDENTE)
+    return {
+      estorno,
+      pendencia: null,
+      original: null,
+      resultado: { acao: 'ignorado', inseriu: false, registroConflitante: hashMatch },
+      atualizarExistente: moverDeFatura
+        ? { id: hashMatch.id, patch: { projeto_fatura: estorno.projeto_fatura } }
+        : undefined,
+    }
   }
 
   // 2. Busca a compra original pelo estabelecimento extraído da descrição do estorno
@@ -1217,6 +1233,9 @@ function planejarEstorno(
     if (estornoTemEstabelecimento(estorno.descricao) && !estornoTemEstabelecimento(existente.descricao)) {
       patch.descricao = estorno.descricao
       patch.hash_linha = estorno.hash_linha
+    }
+    if (contexto.faturaAutoritativa && existente.projeto_fatura !== estorno.projeto_fatura) {
+      patch.projeto_fatura = estorno.projeto_fatura
     }
     const vincularOriginal = !existente.conciliacao_ref && original
     if (vincularOriginal) {
@@ -1294,11 +1313,13 @@ function planejarEstorno(
  */
 export async function conciliarEstornosLote(
   supabase: SupabaseClient,
-  estornos: TransacaoNubank[]
+  estornos: TransacaoNubank[],
+  opcoes: { faturaAutoritativa?: boolean } = {}
 ): Promise<ResultadoEstorno[]> {
   if (estornos.length === 0) return []
 
   const contexto = await construirContextoEstornos(supabase, estornos)
+  contexto.faturaAutoritativa = opcoes.faturaAutoritativa ?? false
   const plano = novoPlano()
   const planos = estornos.map(estorno => planejarEstorno(estorno, contexto, plano))
 
