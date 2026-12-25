@@ -2,6 +2,7 @@ import { SupabaseClient } from '@supabase/supabase-js'
 import { TransacaoNubank } from '@/lib/csvparser'
 import { descricoesParecidas, normalizarDescricaoSemParcela } from '@/lib/descricaoSimilaridade'
 import { formatBRL } from '@/lib/format'
+import { iofComNomeTrocado, iofGanhouLoja } from '@/lib/iofDescricao'
 import { compraDoEstorno, estornoTemEstabelecimento, estornosParecidos } from '@/lib/estornoDescricao'
 
 function adicionarDias(dataISO: string, dias: number): string {
@@ -351,7 +352,12 @@ function buscarMatchNomeDataEmContexto(contexto: ContextoConciliacao, item: Tran
   return candidatos
     .filter(r => !contexto.reivindicados.has(r.id))
     .filter(r => r.data_compra >= dataInicio && r.data_compra <= dataFim)
-    .filter(r => descricoesParecidas(r.descricao, item.descricao))
+    .filter(r =>
+      descricoesParecidas(r.descricao, item.descricao) ||
+      // O nome genérico serve a qualquer loja, então valor e data precisam bater.
+      (iofComNomeTrocado(r.descricao, item.descricao) &&
+        Math.abs(r.valor - item.valor) <= 0.01 && diasEntre(r.data_compra, item.data_compra) <= 1)
+    )
     .filter(r =>
       // Dentro do período coberto pelo arquivo: candidato normal (ver coberturaPorCartao).
       !cobertura || (r.data_compra >= cobertura.inicio && r.data_compra <= cobertura.fim) ||
@@ -867,6 +873,9 @@ function planejarTransacao(
         atualizacao.data_compra = item.data_compra
         atualizacao.projeto_fatura = item.projeto_fatura
       }
+      // Só a descrição: o hash antigo continua reconhecendo o extrato da fatura aberta.
+      const ganhouLoja = iofGanhouLoja(match.descricao, item.descricao)
+      if (ganhouLoja) atualizacao.descricao = item.descricao
 
       console.log(
         `[conciliacao] conciliado (match nome+data+valor, origem=${origem}) desc="${item.descricao}" data=${item.data_compra} valor=${item.valor}` +
@@ -884,6 +893,7 @@ function planejarTransacao(
         status: 'CONCILIADO',
         valor: item.valor,
         valor_final: item.valor,
+        ...(ganhouLoja ? { descricao: item.descricao } : {}),
         ...(faturaMudou ? { data_compra: item.data_compra, projeto_fatura: item.projeto_fatura } : {}),
       })
 
@@ -900,7 +910,7 @@ function planejarTransacao(
       // relatório, mas sem gastar um round-trip para reescrever os mesmos valores.
       // A tabela não tem trigger nem coluna de atualização, então o estado final é
       // idêntico com ou sem esse UPDATE.
-      const jaEstaAssim = !faturaMudou && match.status === 'CONCILIADO' && match.valor === item.valor && match.valor_final === item.valor
+      const jaEstaAssim = !faturaMudou && !ganhouLoja && match.status === 'CONCILIADO' && match.valor === item.valor && match.valor_final === item.valor
       if (jaEstaAssim) return { tipo: 'final', resultado }
 
       return { tipo: 'atualizar', alvo: match.id, patch: atualizacao, resultado }
