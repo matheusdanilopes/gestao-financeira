@@ -36,7 +36,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Erro ao criar item na Wishlist' }, { status: 500 })
   }
 
-  await supabase.from('listas_compras_itens').delete().eq('id', item_id)
+  const { error: delErr } = await supabase.from('listas_compras_itens').delete().eq('id', item_id)
+  if (delErr) {
+    // Desfaz a cópia: sem isto o item ficaria na lista e na Wishlist
+    await supabase.from('wishlist_items').delete().eq('id', wItem.id)
+    return NextResponse.json({ error: 'Erro ao remover o item da lista' }, { status: 500 })
+  }
 
   return NextResponse.json({ success: true, wishlist_id: wItem.id })
 }

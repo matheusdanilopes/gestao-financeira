@@ -227,8 +227,8 @@ body.theme-transition {
 .dark .hover\:bg-orange-100:hover  { background-color: #7c2d12 !important; }
 .dark .active\:bg-orange-100:active { background-color: #7c2d12 !important; }
 
-/* Inputs */
-.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+/* Inputs — .campo-embutido: input sem caixa própria, dentro de outro painel */
+.dark input:not(.campo-embutido):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
 .dark select,
 .dark textarea {
   background-color: var(--color-surface-2) !important;

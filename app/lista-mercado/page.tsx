@@ -6,7 +6,11 @@ import {
   ShoppingBasket, Plus, Minus, Check, Pencil, ChevronDown, ChevronUp,
   WifiOff, RefreshCw, AlertCircle, AlertTriangle, History, Camera, LayoutGrid, Undo2, Search, X,
 } from 'lucide-react'
-import ModalPortal from '@/components/ModalPortal'
+import { BTN_CANCELAR } from '@/lib/estilosUi'
+import { BottomSheet } from '@/components/BottomSheet'
+import { useToast } from '@/components/ToastProvider'
+import EmptyState from '@/components/EmptyState'
+import { BotaoExcluirMouse } from '@/components/BotaoExcluir'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { CameraOCR } from '@/components/CameraOCR'
 import { useListaMercado, type ItemMercado, type ResultadoAdicionar } from '@/lib/useListaMercado'
@@ -148,6 +152,25 @@ function useConfirmacaoValor(alerta: string | null) {
   return { avisoVisivel: pendente ? alerta : null, pendente, tentar }
 }
 
+// Altura do teclado virtual, para o sheet subir junto com o campo em foco
+function useKeyboardOffset() {
+  const [offset, setOffset] = useState(0)
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    function update() {
+      if (viewport) setOffset(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop))
+    }
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [])
+  return offset
+}
+
 function Stepper({ valor, onChange }: { valor: number; onChange: (v: number) => void }) {
   return (
     <div className="flex items-center gap-4">
@@ -191,7 +214,7 @@ function BottomSheetPreco({
   const inputRef = useRef<HTMLInputElement>(null)
   const [valor, setValor] = useState(formatarMoedaInput(item.preco_unit))
   const [qtd, setQtd] = useState(item.quantidade)
-  const [keyboardOffset, setKeyboardOffset] = useState(0)
+  const keyboardOffset = useKeyboardOffset()
   const [cameraAberta, setCameraAberta] = useState(false)
 
   const precoNum = valor.trim() ? parseMoeda(valor) : null
@@ -200,21 +223,6 @@ function BottomSheetPreco({
   useEffect(() => {
     const t = setTimeout(() => inputRef.current?.focus(), 150)
     return () => clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!vv) return
-    const viewport = vv
-    function update() {
-      setKeyboardOffset(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop))
-    }
-    viewport.addEventListener('resize', update)
-    viewport.addEventListener('scroll', update)
-    return () => {
-      viewport.removeEventListener('resize', update)
-      viewport.removeEventListener('scroll', update)
-    }
   }, [])
 
   function handleConfirmar() {
@@ -231,77 +239,68 @@ function BottomSheetPreco({
 
   return (
     <>
-      <ModalPortal>
-        <div
-          className="fixed inset-0 z-[200] flex items-end modal-overlay"
-          style={{ background: 'rgba(0,0,0,0.45)', paddingBottom: keyboardOffset }}
-          onClick={e => e.target === e.currentTarget && onClose()}
-        >
-          <div className="w-full bg-white rounded-t-3xl shadow-2xl px-5 pt-2 pb-6 modal-sheet">
-            <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
-            <p className="text-xs text-gray-500 mb-0.5 font-semibold">Preço unitário de</p>
-            <p className="text-base font-bold text-gray-900 mb-4 truncate">{item.nome}</p>
+      <BottomSheet sheetClassName="px-5 pt-2 pb-6" overlayStyle={{ paddingBottom: keyboardOffset }} onClose={onClose}>
+        <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
+        <p className="text-xs text-gray-500 mb-0.5 font-semibold">Preço unitário de</p>
+        <p className="text-base font-bold text-gray-900 mb-4 truncate">{item.nome}</p>
 
-            <form onSubmit={e => { e.preventDefault(); handleConfirmar() }}>
-              <div className="mb-4">
-                <label className="block text-xs font-semibold text-gray-500 mb-2">Quantidade</label>
-                <Stepper valor={qtd} onChange={setQtd} />
-              </div>
-              <UltimoPreco anterior={anterior} onUsar={p => setValor(formatarMoedaInput(p))} />
-              <div className="relative mb-3">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-semibold">R$</span>
-                <input
-                  ref={inputRef}
-                  type="text"
-                  inputMode="decimal"
-                  value={valor}
-                  onChange={e => setValor(mascaraMoeda(e.target.value))}
-                  onKeyDown={e => e.key === 'Escape' && onClose()}
-                  placeholder="0,00"
-                  enterKeyHint="done"
-                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900
-                             placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
-                />
-              </div>
-
-              <AvisoValor mensagem={confirmacao.avisoVisivel} />
-
-              {isOnline && (
-                <button
-                  type="button"
-                  onClick={() => setCameraAberta(true)}
-                  className="w-full flex items-center justify-center gap-2 py-3 mb-4 rounded-2xl border-dashed bg-primary-50 text-primary-600 active:bg-primary-100 transition-colors active:scale-[0.99]"
-                >
-                  <Camera className="w-4 h-4" strokeWidth={2} />
-                  <span className="text-sm font-semibold">Ler preço com câmera</span>
-                </button>
-              )}
-
-              <div className="flex gap-3">
-                {item.preco_unit != null && (
-                  <button
-                    type="button"
-                    onClick={() => { onConfirmar(null, qtd); onClose() }}
-                    className="px-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-500
-                               hover:bg-gray-50 transition-colors active:scale-[0.97]"
-                  >
-                    Remover
-                  </button>
-                )}
-                <button type="button" onClick={onClose}
-                  className="flex-1 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97]">
-                  Cancelar
-                </button>
-                <button type="submit"
-                  className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold transition-colors active:scale-[0.97]
-                              ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}>
-                  {confirmacao.pendente ? 'Confirmar mesmo assim' : 'Confirmar'}
-                </button>
-              </div>
-            </form>
+        <form onSubmit={e => { e.preventDefault(); handleConfirmar() }}>
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-gray-500 mb-2">Quantidade</label>
+            <Stepper valor={qtd} onChange={setQtd} />
           </div>
-        </div>
-      </ModalPortal>
+          <UltimoPreco anterior={anterior} onUsar={p => setValor(formatarMoedaInput(p))} />
+          <div className="relative mb-3">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-semibold">R$</span>
+            <input
+              ref={inputRef}
+              type="text"
+              inputMode="decimal"
+              value={valor}
+              onChange={e => setValor(mascaraMoeda(e.target.value))}
+              placeholder="0,00"
+              enterKeyHint="done"
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900
+                         placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
+            />
+          </div>
+
+          <AvisoValor mensagem={confirmacao.avisoVisivel} />
+
+          {isOnline && (
+            <button
+              type="button"
+              onClick={() => setCameraAberta(true)}
+              className="w-full flex items-center justify-center gap-2 py-3 mb-4 rounded-2xl border-dashed bg-primary-50 text-primary-600 active:bg-primary-100 transition-colors active:scale-[0.99]"
+            >
+              <Camera className="w-4 h-4" strokeWidth={2} />
+              <span className="text-sm font-semibold">Ler preço com câmera</span>
+            </button>
+          )}
+
+          <div className="flex gap-3">
+            {item.preco_unit != null && (
+              <button
+                type="button"
+                onClick={() => { onConfirmar(null, qtd); onClose() }}
+                className="px-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-500
+                           hover:bg-gray-50 transition-colors active:scale-[0.97]"
+              >
+                Remover
+              </button>
+            )}
+            <button type="button" onClick={onClose}
+              className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button type="submit"
+              className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold transition-colors active:scale-[0.97]
+                          ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}>
+              {confirmacao.pendente ? 'Confirmar mesmo assim' : 'Confirmar'}
+            </button>
+          </div>
+        </form>
+      </BottomSheet>
 
       {cameraAberta && (
         <CameraOCR
@@ -332,23 +331,8 @@ function BottomSheetConfirmarCompra({
   const precoInputRef = useRef<HTMLInputElement>(null)
   const [qtd, setQtd] = useState(item.quantidade)
   const [preco, setPreco] = useState(formatarMoedaInput(item.preco_unit))
-  const [keyboardOffset, setKeyboardOffset] = useState(0)
+  const keyboardOffset = useKeyboardOffset()
   const [cameraAberta, setCameraAberta] = useState(false)
-
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!vv) return
-    const viewport = vv
-    function update() {
-      setKeyboardOffset(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop))
-    }
-    viewport.addEventListener('resize', update)
-    viewport.addEventListener('scroll', update)
-    return () => {
-      viewport.removeEventListener('resize', update)
-      viewport.removeEventListener('scroll', update)
-    }
-  }, [])
 
   const precoNum = preco.trim() ? parseMoeda(preco) : null
   const subtotal = precoNum != null && !isNaN(precoNum) ? qtd * precoNum : null
@@ -368,98 +352,89 @@ function BottomSheetConfirmarCompra({
 
   return (
     <>
-      <ModalPortal>
-        <div
-          className="fixed inset-0 z-[200] flex items-end modal-overlay"
-          style={{ background: 'rgba(0,0,0,0.45)', paddingBottom: keyboardOffset }}
-          onClick={e => e.target === e.currentTarget && onClose()}
-        >
-          <div className="w-full bg-white rounded-t-3xl shadow-2xl px-5 pt-2 pb-6 modal-sheet">
-            <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
+      <BottomSheet sheetClassName="px-5 pt-2 pb-6" overlayStyle={{ paddingBottom: keyboardOffset }} onClose={onClose}>
+        <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
 
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center flex-none">
-                <Check className="w-5 h-5 text-green-500" strokeWidth={2.5} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-gray-500 font-semibold">Conferir antes de marcar</p>
-                <p className="text-base font-bold text-gray-900 truncate">{item.nome}</p>
-              </div>
-            </div>
-
-            {/* Quantidade */}
-            <div className="mb-4">
-              <label className="block text-xs font-semibold text-gray-500 mb-2">Quantidade</label>
-              <Stepper valor={qtd} onChange={setQtd} />
-            </div>
-
-            {/* Preço unitário */}
-            <div className="mb-4">
-              <label className="block text-xs font-semibold text-gray-500 mb-2">Preço unitário</label>
-              <UltimoPreco anterior={anterior} onUsar={p => setPreco(formatarMoedaInput(p))} />
-              <div className="relative mb-2">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-semibold">R$</span>
-                <input
-                  ref={precoInputRef}
-                  type="text"
-                  inputMode="decimal"
-                  value={preco}
-                  onChange={e => setPreco(mascaraMoeda(e.target.value))}
-                  onKeyDown={e => {
-                    if (e.key === 'Escape') onClose()
-                    if (e.key === 'Enter') { e.preventDefault(); handleComprado() }
-                  }}
-                  placeholder="0,00"
-                  enterKeyHint="done"
-                  className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900
-                             placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent"
-                />
-              </div>
-              {isOnline && (
-                <button
-                  type="button"
-                  onClick={() => setCameraAberta(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-dashed bg-green-50 text-green-700 active:bg-green-100 transition-colors active:scale-[0.99]"
-                >
-                  <Camera className="w-4 h-4" strokeWidth={2} />
-                  <span className="text-sm font-semibold">Ler preço com câmera</span>
-                </button>
-              )}
-            </div>
-
-            {/* Subtotal */}
-            {subtotal != null && (
-              <div className="mb-4 px-4 py-3.5 rounded-2xl bg-green-50 flex items-center justify-between">
-                <span className="text-sm text-green-700 font-semibold">Total do item</span>
-                <span className="text-lg font-bold text-green-700 num">{formatBRL(subtotal)}</span>
-              </div>
-            )}
-
-            <AvisoValor mensagem={confirmacao.avisoVisivel} />
-
-            {/* Ações */}
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleComprado}
-                className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold transition-colors active:scale-[0.97]
-                            flex items-center justify-center gap-2
-                            ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}
-              >
-                <Check className="w-4 h-4" strokeWidth={2.5} />
-                {confirmacao.pendente ? 'Confirmar mesmo assim' : 'Comprado'}
-              </button>
-            </div>
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center flex-none">
+            <Check className="w-5 h-5 text-green-500" strokeWidth={2.5} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs text-gray-500 font-semibold">Conferir antes de marcar</p>
+            <p className="text-base font-bold text-gray-900 truncate">{item.nome}</p>
           </div>
         </div>
-      </ModalPortal>
+
+        {/* Quantidade */}
+        <div className="mb-4">
+          <label className="block text-xs font-semibold text-gray-500 mb-2">Quantidade</label>
+          <Stepper valor={qtd} onChange={setQtd} />
+        </div>
+
+        {/* Preço unitário */}
+        <div className="mb-4">
+          <label className="block text-xs font-semibold text-gray-500 mb-2">Preço unitário</label>
+          <UltimoPreco anterior={anterior} onUsar={p => setPreco(formatarMoedaInput(p))} />
+          <div className="relative mb-2">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-semibold">R$</span>
+            <input
+              ref={precoInputRef}
+              type="text"
+              inputMode="decimal"
+              value={preco}
+              onChange={e => setPreco(mascaraMoeda(e.target.value))}
+              onKeyDown={e => {
+                if (e.key === 'Enter') { e.preventDefault(); handleComprado() }
+              }}
+              placeholder="0,00"
+              enterKeyHint="done"
+              className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900
+                         placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent"
+            />
+          </div>
+          {isOnline && (
+            <button
+              type="button"
+              onClick={() => setCameraAberta(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-dashed bg-green-50 text-green-700 active:bg-green-100 transition-colors active:scale-[0.99]"
+            >
+              <Camera className="w-4 h-4" strokeWidth={2} />
+              <span className="text-sm font-semibold">Ler preço com câmera</span>
+            </button>
+          )}
+        </div>
+
+        {/* Subtotal */}
+        {subtotal != null && (
+          <div className="mb-4 px-4 py-3.5 rounded-2xl bg-green-50 flex items-center justify-between">
+            <span className="text-sm text-green-700 font-semibold">Total do item</span>
+            <span className="text-lg font-bold text-green-700 num">{formatBRL(subtotal)}</span>
+          </div>
+        )}
+
+        <AvisoValor mensagem={confirmacao.avisoVisivel} />
+
+        {/* Ações */}
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className={BTN_CANCELAR}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleComprado}
+            className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold transition-colors active:scale-[0.97]
+                        flex items-center justify-center gap-2
+                        ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}
+          >
+            <Check className="w-4 h-4" strokeWidth={2.5} />
+            {confirmacao.pendente ? 'Confirmar mesmo assim' : 'Comprado'}
+          </button>
+        </div>
+      </BottomSheet>
 
       {cameraAberta && (
         <CameraOCR
@@ -490,26 +465,11 @@ function BottomSheetFinalizarCompra({
   const [valor, setValor] = useState(
     totalCalculado > 0 ? formatarMoedaInput(totalCalculado) : ''
   )
-  const [keyboardOffset, setKeyboardOffset] = useState(0)
+  const keyboardOffset = useKeyboardOffset()
 
   useEffect(() => {
     const t = setTimeout(() => inputRef.current?.focus(), 150)
     return () => clearTimeout(t)
-  }, [])
-
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!vv) return
-    const viewport = vv
-    function update() {
-      setKeyboardOffset(Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop))
-    }
-    viewport.addEventListener('resize', update)
-    viewport.addEventListener('scroll', update)
-    return () => {
-      viewport.removeEventListener('resize', update)
-      viewport.removeEventListener('scroll', update)
-    }
   }, [])
 
   const valorNum = parseMoeda(valor)
@@ -525,104 +485,95 @@ function BottomSheetFinalizarCompra({
   }
 
   return (
-    <ModalPortal>
-      <div
-        className="fixed inset-0 z-[200] flex items-end modal-overlay"
-        style={{ background: 'rgba(0,0,0,0.45)', paddingBottom: keyboardOffset }}
-        onClick={e => e.target === e.currentTarget && onClose()}
-      >
-        <div className="w-full bg-white rounded-t-3xl shadow-2xl px-5 pt-2 pb-6 modal-sheet">
-          <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
+    <BottomSheet sheetClassName="px-5 pt-2 pb-6" overlayStyle={{ paddingBottom: keyboardOffset }} onClose={onClose}>
+      <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
 
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center flex-none">
-              <ShoppingBasket className="w-5 h-5 text-emerald-600" strokeWidth={1.8} />
-            </div>
-            <div>
-              <p className="text-base font-bold text-gray-900">Finalizar Compra</p>
-              <p className="text-xs text-gray-400">
-                {comprados.length} {comprados.length === 1 ? 'item comprado' : 'itens comprados'}
-              </p>
-            </div>
-          </div>
-
-          {/* Resumo de itens */}
-          {comprados.length > 0 && (
-            <div className="mb-4 max-h-36 overflow-y-auto rounded-2xl border border-gray-100 divide-y divide-gray-50">
-              {comprados.slice(0, 8).map(item => (
-                <div key={item.id} className="flex items-center justify-between px-3.5 py-2.5">
-                  <span className="text-sm text-gray-700 truncate flex-1 mr-2">{item.nome}</span>
-                  <span className="text-xs text-gray-400 flex-none num">
-                    {item.quantidade}× {item.preco_unit != null ? formatBRL(item.preco_unit) : '—'}
-                  </span>
-                </div>
-              ))}
-              {comprados.length > 8 && (
-                <div className="px-3.5 py-2 text-xs text-gray-400 text-center">
-                  +{comprados.length - 8} itens
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Valor total pago */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-gray-500 mb-2">Valor total pago</label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-semibold">R$</span>
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode="decimal"
-                value={valor}
-                onChange={e => setValor(mascaraMoeda(e.target.value))}
-                onKeyDown={e => {
-                  if (e.key === 'Escape') onClose()
-                  if (e.key === 'Enter') { e.preventDefault(); handleSalvar() }
-                }}
-                placeholder="0,00"
-                enterKeyHint="done"
-                className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900
-                           placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent"
-              />
-            </div>
-            {totalCalculado > 0 && (
-              <p className="text-xs text-gray-400 mt-1.5 num">
-                Estimado pela lista: {formatBRL(totalCalculado)}
-              </p>
-            )}
-          </div>
-
-          <AvisoValor mensagem={confirmacao.avisoVisivel} />
-
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97]"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={!valido || salvando}
-              onClick={handleSalvar}
-              className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold
-                          disabled:opacity-50 transition-colors active:scale-[0.97]
-                          flex items-center justify-center gap-2
-                          ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}
-            >
-              {salvando ? (
-                <RefreshCw className="w-4 h-4 animate-spin" />
-              ) : (
-                <Check className="w-4 h-4" strokeWidth={2.5} />
-              )}
-              {confirmacao.pendente ? 'Salvar mesmo assim' : 'Salvar no Histórico'}
-            </button>
-          </div>
+      <div className="flex items-center gap-3 mb-5">
+        <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center flex-none">
+          <ShoppingBasket className="w-5 h-5 text-emerald-600" strokeWidth={1.8} />
+        </div>
+        <div>
+          <p className="text-base font-bold text-gray-900">Finalizar Compra</p>
+          <p className="text-xs text-gray-400">
+            {comprados.length} {comprados.length === 1 ? 'item comprado' : 'itens comprados'}
+          </p>
         </div>
       </div>
-    </ModalPortal>
+
+      {/* Resumo de itens */}
+      {comprados.length > 0 && (
+        <div className="mb-4 max-h-36 overflow-y-auto rounded-2xl border border-gray-100 divide-y divide-gray-50">
+          {comprados.slice(0, 8).map(item => (
+            <div key={item.id} className="flex items-center justify-between px-3.5 py-2.5">
+              <span className="text-sm text-gray-700 truncate flex-1 mr-2">{item.nome}</span>
+              <span className="text-xs text-gray-400 flex-none num">
+                {item.quantidade}× {item.preco_unit != null ? formatBRL(item.preco_unit) : '—'}
+              </span>
+            </div>
+          ))}
+          {comprados.length > 8 && (
+            <div className="px-3.5 py-2 text-xs text-gray-400 text-center">
+              +{comprados.length - 8} itens
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Valor total pago */}
+      <div className="mb-4">
+        <label className="block text-xs font-semibold text-gray-500 mb-2">Valor total pago</label>
+        <div className="relative">
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-semibold">R$</span>
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode="decimal"
+            value={valor}
+            onChange={e => setValor(mascaraMoeda(e.target.value))}
+            onKeyDown={e => {
+              if (e.key === 'Enter') { e.preventDefault(); handleSalvar() }
+            }}
+            placeholder="0,00"
+            enterKeyHint="done"
+            className="w-full pl-10 pr-4 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-900
+                       placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent"
+          />
+        </div>
+        {totalCalculado > 0 && (
+          <p className="text-xs text-gray-400 mt-1.5 num">
+            Estimado pela lista: {formatBRL(totalCalculado)}
+          </p>
+        )}
+      </div>
+
+      <AvisoValor mensagem={confirmacao.avisoVisivel} />
+
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className={BTN_CANCELAR}
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={!valido || salvando}
+          onClick={handleSalvar}
+          className={`flex-1 py-3.5 rounded-xl text-white text-sm font-semibold
+                      disabled:opacity-50 transition-colors active:scale-[0.97]
+                      flex items-center justify-center gap-2
+                      ${confirmacao.pendente ? 'bg-amber-500 hover:bg-amber-600' : 'bg-primary-600 hover:bg-primary-700'}`}
+        >
+          {salvando ? (
+            <RefreshCw className="w-4 h-4 animate-spin" />
+          ) : (
+            <Check className="w-4 h-4" strokeWidth={2.5} />
+          )}
+          {confirmacao.pendente ? 'Salvar mesmo assim' : 'Salvar no Histórico'}
+        </button>
+      </div>
+    </BottomSheet>
   )
 }
 
@@ -656,70 +607,62 @@ function BottomSheetPendingOps({
   }
 
   return (
-    <ModalPortal>
-      <div
-        className="fixed inset-0 z-[200] flex items-end modal-overlay"
-        style={{ background: 'rgba(0,0,0,0.45)' }}
-        onClick={e => e.target === e.currentTarget && onClose()}
-      >
-        <div className="w-full bg-white rounded-t-3xl shadow-2xl px-5 pt-2 pb-8 modal-sheet">
-          <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
+    <BottomSheet sheetClassName="px-5 pt-2 pb-8" onClose={onClose}>
+      <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
 
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center flex-none">
-              <RefreshCw className="w-5 h-5 text-amber-500" strokeWidth={2} />
-            </div>
-            <div>
-              <p className="text-base font-bold text-gray-900">Operações pendentes</p>
-              <p className="text-xs text-gray-400">
-                {ops.length} {ops.length === 1 ? 'ação aguardando sync' : 'ações aguardando sync'}
-              </p>
-            </div>
-          </div>
-
-          <div className="mb-4 rounded-2xl border border-gray-100 divide-y divide-gray-50 overflow-hidden">
-            {ops.map(op => (
-              <div key={op.opId} className="flex items-center gap-3 px-3.5 py-3">
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-md flex-none
-                  ${op.type === 'create' ? 'bg-green-50 text-green-600' :
-                    op.type === 'delete' ? 'bg-red-50 text-red-500' :
-                    'bg-blue-50 text-blue-600'}`}>
-                  {OP_LABEL[op.type]}
-                </span>
-                <span className="text-sm text-gray-700 truncate flex-1">{resolveNome(op)}</span>
-                {op.retries > 0 && (
-                  <span className="text-xs text-gray-400 flex-none num">{op.retries} tentativa{op.retries > 1 ? 's' : ''}</span>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <p className="text-xs text-gray-400 mb-5 text-center leading-relaxed">
-            Essas ações ainda não foram salvas no servidor. Tente sincronizar ou descarte-as.
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center flex-none">
+          <RefreshCw className="w-5 h-5 text-amber-500" strokeWidth={2} />
+        </div>
+        <div>
+          <p className="text-base font-bold text-gray-900">Operações pendentes</p>
+          <p className="text-xs text-gray-400">
+            {ops.length} {ops.length === 1 ? 'ação aguardando sync' : 'ações aguardando sync'}
           </p>
-
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => { onClear(); onClose() }}
-              className="flex-1 py-3.5 rounded-2xl border border-red-200 text-sm font-semibold text-red-500
-                         hover:bg-red-50 transition-colors active:scale-[0.97]"
-            >
-              Descartar
-            </button>
-            <button
-              type="button"
-              onClick={() => { onSync(); onClose() }}
-              className="flex-1 py-3.5 rounded-2xl bg-amber-500 text-white text-sm font-semibold
-                         hover:bg-amber-600 transition-colors active:scale-[0.97] flex items-center justify-center gap-2"
-            >
-              <RefreshCw className="w-4 h-4" strokeWidth={2.5} />
-              Sincronizar agora
-            </button>
-          </div>
         </div>
       </div>
-    </ModalPortal>
+
+      <div className="mb-4 rounded-2xl border border-gray-100 divide-y divide-gray-50 overflow-hidden">
+        {ops.map(op => (
+          <div key={op.opId} className="flex items-center gap-3 px-3.5 py-3">
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-md flex-none
+              ${op.type === 'create' ? 'bg-green-50 text-green-600' :
+                op.type === 'delete' ? 'bg-red-50 text-red-500' :
+                'bg-blue-50 text-blue-600'}`}>
+              {OP_LABEL[op.type]}
+            </span>
+            <span className="text-sm text-gray-700 truncate flex-1">{resolveNome(op)}</span>
+            {op.retries > 0 && (
+              <span className="text-xs text-gray-400 flex-none num">{op.retries} tentativa{op.retries > 1 ? 's' : ''}</span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <p className="text-xs text-gray-400 mb-5 text-center leading-relaxed">
+        Essas ações ainda não foram salvas no servidor. Tente sincronizar ou descarte-as.
+      </p>
+
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => { onClear(); onClose() }}
+          className="flex-1 py-3.5 rounded-2xl border border-red-200 text-sm font-semibold text-red-500
+                     hover:bg-red-50 transition-colors active:scale-[0.97]"
+        >
+          Descartar
+        </button>
+        <button
+          type="button"
+          onClick={() => { onSync(); onClose() }}
+          className="flex-1 py-3.5 rounded-2xl bg-amber-500 text-white text-sm font-semibold
+                     hover:bg-amber-600 transition-colors active:scale-[0.97] flex items-center justify-center gap-2"
+        >
+          <RefreshCw className="w-4 h-4" strokeWidth={2.5} />
+          Sincronizar agora
+        </button>
+      </div>
+    </BottomSheet>
   )
 }
 
@@ -736,44 +679,36 @@ function BottomSheetSetor({
 }) {
   const atual = setorDoItem(item)
   return (
-    <ModalPortal>
-      <div
-        className="fixed inset-0 z-[200] flex items-end modal-overlay"
-        style={{ background: 'rgba(0,0,0,0.45)' }}
-        onClick={e => e.target === e.currentTarget && onClose()}
-      >
-        <div className="w-full bg-white rounded-t-3xl shadow-2xl px-5 pt-2 pb-8 modal-sheet">
-          <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-primary-50 flex items-center justify-center flex-none">
-              <LayoutGrid className="w-5 h-5 text-primary-600" strokeWidth={1.8} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-base font-bold text-gray-900">Setor do mercado</p>
-              <p className="text-xs text-gray-400 truncate">{item.nome}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {SETORES.map(setor => (
-              <button
-                key={setor}
-                type="button"
-                onClick={() => { onEscolher(setor); onClose() }}
-                aria-pressed={setor === atual}
-                className={`flex items-center gap-2 px-3 py-3 rounded-2xl border text-sm font-semibold text-left
-                            transition-all active:scale-[0.97]
-                            ${setor === atual
-                              ? 'border-primary-400 bg-primary-50 text-primary-700'
-                              : 'border-gray-100 text-gray-700 hover:bg-gray-50'}`}
-              >
-                <span aria-hidden className="text-base">{SETOR_EMOJI[setor]}</span>
-                <span className="truncate">{setor}</span>
-              </button>
-            ))}
-          </div>
+    <BottomSheet sheetClassName="px-5 pt-2 pb-8" onClose={onClose}>
+      <div className="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-5" />
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-10 h-10 rounded-full bg-primary-50 flex items-center justify-center flex-none">
+          <LayoutGrid className="w-5 h-5 text-primary-600" strokeWidth={1.8} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-base font-bold text-gray-900">Setor do mercado</p>
+          <p className="text-xs text-gray-400 truncate">{item.nome}</p>
         </div>
       </div>
-    </ModalPortal>
+      <div className="grid grid-cols-2 gap-2">
+        {SETORES.map(setor => (
+          <button
+            key={setor}
+            type="button"
+            onClick={() => { onEscolher(setor); onClose() }}
+            aria-pressed={setor === atual}
+            className={`flex items-center gap-2 px-3 py-3 rounded-2xl border text-sm font-semibold text-left
+                        transition-all active:scale-[0.97]
+                        ${setor === atual
+                          ? 'border-primary-400 bg-primary-50 text-primary-700'
+                          : 'border-gray-100 text-gray-700 hover:bg-gray-50'}`}
+          >
+            <span aria-hidden className="text-base">{SETOR_EMOJI[setor]}</span>
+            <span className="truncate">{setor}</span>
+          </button>
+        ))}
+      </div>
+    </BottomSheet>
   )
 }
 
@@ -993,6 +928,10 @@ function ItemRow({
               </>
             )}
           </button>
+        )}
+
+        {!editandoNome && (
+          <BotaoExcluirMouse label={`Excluir ${item.nome}`} onClick={() => onExcluir(item.id)} />
         )}
       </div>
     </SwipeableItem>
@@ -1393,7 +1332,7 @@ export default function ListaMercadoPage() {
   const [ordemComprados, setOrdemComprados] = useState<OrdemComprados>('recentes')
   // Quando cada item foi marcado nesta sessão — base da ordem "Recentes"
   const [marcadoEm, setMarcadoEm] = useState<Record<string, number>>({})
-  const [successToast, setSuccessToast] = useState(false)
+  const showToast = useToast()
   const [itemSetor, setItemSetor] = useState<ItemMercado | null>(null)
   const [agruparSetor, setAgruparSetor] = useState(false)
 
@@ -1516,17 +1455,26 @@ export default function ListaMercadoPage() {
     setSalvandoHistorico(true)
     try {
       await salvarHistorico(itens, valorTotal)
-      await limparComprados(itens)
-      setBuscaComprados('')
-      setSoSemPreco(false)
-      setMarcadoEm({})
-      setFinalizandoCompra(false)
-      setSuccessToast(true)
-      setTimeout(() => setSuccessToast(false), 3500)
     } catch {
-      // silently fail — user can retry
+      showToast('Não foi possível salvar a compra no histórico. Tente novamente.', 'erro')
+      return
     } finally {
       setSalvandoHistorico(false)
+    }
+
+    // Daqui em diante a compra já está no histórico: fecha o sheet antes de limpar
+    // a lista, para uma falha na limpeza não levar a salvar a mesma compra de novo.
+    setFinalizandoCompra(false)
+    setBuscaComprados('')
+    setSoSemPreco(false)
+    setMarcadoEm({})
+    try {
+      await limparComprados(itens)
+      showToast('Compra salva no histórico!', 'ok', {
+        acao: { label: 'Ver', onClick: () => router.push('/lista-mercado/historico') },
+      })
+    } catch {
+      showToast('Compra salva, mas os itens comprados continuam na lista. Exclua-os manualmente.', 'erro')
     }
   }
 
@@ -1608,22 +1556,14 @@ export default function ListaMercadoPage() {
 
       {/* Lista */}
       {itens.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center px-8">
-          <div className={`w-16 h-16 rounded-3xl flex items-center justify-center mb-4 ${!isOnline ? 'bg-amber-50' : 'bg-green-50'}`}>
-            {!isOnline
-              ? <WifiOff className="w-7 h-7 text-amber-300" strokeWidth={1.5} />
-              : <ShoppingBasket className="w-7 h-7 text-green-300" strokeWidth={1.5} />
-            }
-          </div>
-          <p className="text-sm font-semibold text-gray-700 mb-1.5">
-            {!isOnline ? 'Sem dados salvos offline' : 'Lista vazia'}
-          </p>
-          <p className="text-xs text-gray-400 leading-relaxed max-w-[220px]">
-            {!isOnline
-              ? 'Abra o app online ao menos uma vez para carregar sua lista'
-              : 'Adicione os itens que precisam ser comprados'}
-          </p>
-        </div>
+        <EmptyState
+          icon={isOnline ? ShoppingBasket : WifiOff}
+          iconClassName={isOnline ? 'text-green-500' : 'text-amber-500'}
+          title={isOnline ? 'Lista vazia' : 'Sem dados salvos offline'}
+          description={isOnline
+            ? 'Adicione os itens que precisam ser comprados'
+            : 'Abra o app online ao menos uma vez para carregar sua lista'}
+        />
       ) : (
         <div className="bg-white mt-2 rounded-2xl mx-4 overflow-hidden shadow-soft">
           {/* Pendentes (agrupados por setor ou em lista única) */}
@@ -1779,27 +1719,9 @@ export default function ListaMercadoPage() {
         />
       )}
 
-      {/* Toast de sucesso ao salvar histórico */}
-      {successToast && (
-        <div className="fixed bottom-24 left-4 right-4 z-[300] max-w-md mx-auto toast-enter">
-          <div className="flex items-center gap-3 bg-emerald-700 text-white rounded-2xl px-4 py-3.5 shadow-float">
-            <div className="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center flex-none">
-              <Check className="w-4 h-4" strokeWidth={2.5} />
-            </div>
-            <p className="flex-1 text-sm font-semibold">Compra salva no histórico!</p>
-            <button
-              type="button"
-              onClick={() => router.push('/lista-mercado/historico')}
-              className="text-xs font-bold text-emerald-200 hover:text-white py-1 px-2.5 rounded-lg bg-white/15 hover:bg-white/25 transition-colors"
-            >
-              Ver
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Desfazer — fica logo acima da barra de subtotal, ao alcance do polegar */}
-      {undo && !successToast && (
+      {undo && (
         <div
           key={undo.id}
           className="fixed left-3 right-3 z-[60] max-w-md mx-auto toast-enter"

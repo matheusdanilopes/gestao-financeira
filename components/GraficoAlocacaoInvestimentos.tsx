@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Doughnut } from 'react-chartjs-2'
 import { Chart as ChartJS, ArcElement, Tooltip } from 'chart.js'
@@ -155,9 +156,9 @@ export default function GraficoAlocacaoInvestimentos({ mesAtual, ativo = true }:
       <div className="h-40 flex flex-col items-center justify-center gap-2 text-gray-400 text-center px-4">
         <PiggyBank className="w-8 h-8 opacity-30" />
         <span className="text-sm">Nenhum investimento configurado neste mês</span>
-        <a href="/investimentos" className="text-xs text-violet-500 underline">
+        <Link href="/investimentos" className="text-xs text-violet-500 underline">
           Configurar investimentos
-        </a>
+        </Link>
       </div>
     )
   }

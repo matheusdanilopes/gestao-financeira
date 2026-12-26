@@ -1,7 +1,13 @@
 'use client'
 
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
-import ModalPortal from '@/components/ModalPortal'
+import EmptyState from '@/components/EmptyState'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ConfirmSheet } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import BotaoExcluir from '@/components/BotaoExcluir'
+import { substituirRegistros, mensagemErroSubstituicao } from '@/lib/substituirRegistros'
+import { BTN_CANCELAR, BTN_PRIMARIO, CAMPO, CAMPO_VALOR, LABEL } from '@/lib/estilosUi'
 import { supabase } from '@/lib/supabaseClient'
 import { format, startOfMonth, subMonths } from 'date-fns'
 import { useGlobalSync } from '@/lib/useGlobalSync'
@@ -80,7 +86,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
   const [previewImport, setPreviewImport] = useState<{ itens: Investimento[]; mesOrigem: string } | null>(null)
   const [importando, setImportando] = useState(false)
 
-  const [toast, setToast] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null)
+  const showToast = useToast()
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set())
   const [newItemId, setNewItemId] = useState<string | null>(null)
   const pendingNewRef = useRef<string | null>(null)
@@ -142,11 +148,6 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
         setFormData(f => ({ ...f, percentual: formatDecimal(val / saldo * 100, 2) }))
     }
   }, [saldo])
-
-  function showToast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
-    setToast({ msg, tipo })
-    setTimeout(() => setToast(null), 3000)
-  }
 
   function totalAportado(id: string) {
     return (aportes[id] || []).reduce((acc, a) => acc + a.valor, 0)
@@ -353,7 +354,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
   async function salvarAporte() {
     if (!modalAporte) return
     const valor = parseMoeda(formAporte.valor)
-    if (isNaN(valor) || valor <= 0) return
+    if (isNaN(valor) || valor <= 0) { showToast('Informe um valor válido', 'erro'); return }
     const saldoAtualInformado = parseMoeda(formAporte.saldo_atual)
     const saldoAtualValido = !isNaN(saldoAtualInformado) && saldoAtualInformado >= 0
 
@@ -400,25 +401,18 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
     const mesAtualStr = format(startOfMonth(mesSelecionado), 'yyyy-MM-dd')
     try {
       // 1. Busca IDs dos investimentos existentes no mês atual
-      const { data: existentes } = await supabase
+      const { data: existentes, error: erroExistentes } = await supabase
         .from('investimentos')
         .select('id')
         .eq('mes_referencia', mesAtualStr)
+      if (erroExistentes) throw erroExistentes
       const idsExistentes = (existentes || []).map(i => i.id)
 
-      // 2. Insere os investimentos do mês anterior primeiro — se falhar, os dados existentes são preservados
+      // 2. Troca os investimentos existentes pelos do mês anterior
       const novos = previewImport.itens.map(i => ({
         descricao: i.descricao, percentual: i.percentual, mes_referencia: mesAtualStr,
       }))
-      if (novos.length > 0) {
-        const { error: insertError } = await supabase.from('investimentos').insert(novos)
-        if (insertError) throw insertError
-      }
-
-      // 3. Só apaga os existentes após o insert ser bem-sucedido
-      if (idsExistentes.length > 0) {
-        await supabase.from('investimentos').delete().in('id', idsExistentes)
-      }
+      await substituirRegistros('investimentos', novos, idsExistentes)
 
       log('importar', 'investimentos', `Importados ${novos.length} investimento(s) de ${previewImport.mesOrigem}`)
       fecharModal()
@@ -427,7 +421,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
       showToast(`${novos.length} investimento(s) importado(s)!`)
     } catch (e) {
       console.error('Erro ao importar investimentos:', e)
-      showToast('Erro ao importar. Os dados existentes foram preservados.', 'erro')
+      showToast(mensagemErroSubstituicao(e), 'erro')
     } finally {
       setImportando(false)
     }
@@ -449,15 +443,6 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
 
   return (
     <div className="space-y-3">
-
-      {/* Toast */}
-      {toast && (
-        <div className={`toast-enter fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium shadow-float ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
-        }`}>
-          {toast.msg}
-        </div>
-      )}
 
       {/* Resumo */}
       <div className="bg-white rounded-3xl shadow-soft p-4">
@@ -553,19 +538,12 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
       {/* Lista */}
       <div className="bg-white rounded-3xl shadow-soft overflow-hidden divide-y divide-gray-100">
         {itensFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3">
-            <div className="w-12 h-12 rounded-full bg-violet-50 flex items-center justify-center">
-              <PiggyBank className="w-6 h-6 text-violet-300" strokeWidth={1.5} />
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-gray-500">
-                {filtroStatus ? 'Nenhum item neste filtro' : 'Nenhum investimento cadastrado'}
-              </p>
-              {!filtroStatus && (
-                <p className="text-xs text-gray-400 mt-0.5">Toque em + Adicionar para começar</p>
-              )}
-            </div>
-          </div>
+          <EmptyState
+            icon={PiggyBank}
+            iconClassName="text-violet-500"
+            title={filtroStatus ? 'Nenhum item neste filtro' : 'Nenhum investimento cadastrado'}
+            description={filtroStatus ? undefined : 'Toque em + Adicionar para começar'}
+          />
         ) : (
           itensFiltrados.map((item) => {
             const meta = saldo > 0 ? saldo * item.percentual / 100 : 0
@@ -661,345 +639,317 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
 
       {/* ── Modal: registrar aporte ── */}
       {modalAporte && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <div className="flex items-start justify-between mb-1">
-              <h3 className="text-lg font-bold">Registrar Aporte</h3>
-              <button onClick={() => setModalAporte(null)} className="p-1 text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
+        <BottomSheet variante="dialogo" onClose={() => setModalAporte(null)}>
+          <div className="flex items-start justify-between mb-1">
+            <h3 className="text-lg font-bold">Registrar Aporte</h3>
+            <button onClick={() => setModalAporte(null)} className="p-1 text-gray-400 hover:text-gray-600">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <p className="text-sm text-gray-500 mb-4">{modalAporte.descricao}</p>
+
+          {investimentoVaiParaBalao(modalAporte.descricao) && (
+            <Link href="/imovel?aba=baloes" className="flex items-start gap-2 bg-orange-50 rounded-xl px-3 py-2 mb-3 text-xs text-orange-800">
+              <Target className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Este aporte entra como <strong>valor planejado</strong> do próximo balão do apartamento que ainda não está 100% planejado. <u>Ver balões</u></span>
+            </Link>
+          )}
+
+          {/* Progresso atual */}
+          {(() => {
+            const meta = saldo > 0 ? saldo * modalAporte.percentual / 100 : 0
+            const aportado = totalAportado(modalAporte.id)
+            const restante = Math.max(0, meta - aportado)
+            return (
+              <div className="bg-violet-50 rounded-xl px-3 py-2 mb-4 text-xs text-gray-600 flex justify-between">
+                <span>Aportado: <strong className="text-violet-700">{formatBRL(aportado)}</strong></span>
+                <span>Meta: <strong>{formatBRL(meta)}</strong></span>
+                <span>Falta: <strong className="text-gray-800">{formatBRL(restante)}</strong></span>
+              </div>
+            )
+          })()}
+
+          <div className="space-y-4">
+            <div>
+              <label className={LABEL}>Valor do aporte (R$)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO_VALOR}
+                placeholder="0,00"
+                value={formAporte.valor}
+                onChange={(e) => setFormAporte(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
+                autoFocus
+              />
             </div>
-            <p className="text-sm text-gray-500 mb-4">{modalAporte.descricao}</p>
-
-            {investimentoVaiParaBalao(modalAporte.descricao) && (
-              <Link href="/imovel?aba=baloes" className="flex items-start gap-2 bg-orange-50 rounded-xl px-3 py-2 mb-3 text-xs text-orange-800">
-                <Target className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>Este aporte entra como <strong>valor planejado</strong> do próximo balão do apartamento que ainda não está 100% planejado. <u>Ver balões</u></span>
-              </Link>
-            )}
-
-            {/* Progresso atual */}
-            {(() => {
-              const meta = saldo > 0 ? saldo * modalAporte.percentual / 100 : 0
-              const aportado = totalAportado(modalAporte.id)
-              const restante = Math.max(0, meta - aportado)
-              return (
-                <div className="bg-violet-50 rounded-xl px-3 py-2 mb-4 text-xs text-gray-600 flex justify-between">
-                  <span>Aportado: <strong className="text-violet-700">{formatBRL(aportado)}</strong></span>
-                  <span>Meta: <strong>{formatBRL(meta)}</strong></span>
-                  <span>Falta: <strong className="text-gray-800">{formatBRL(restante)}</strong></span>
-                </div>
-              )
-            })()}
-
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Valor do aporte (R$)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-xl p-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  placeholder="0,00"
-                  value={formAporte.valor}
-                  onChange={(e) => setFormAporte(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
-                  autoFocus
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Data do aporte</label>
-                <input
-                  type="date"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  value={formAporte.data_aporte}
-                  onChange={(e) => setFormAporte(f => ({ ...f, data_aporte: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Saldo atual (R$) — apenas consulta</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  placeholder="Ex: 1.500,00"
-                  value={formAporte.saldo_atual}
-                  onChange={(e) => setFormAporte(f => ({ ...f, saldo_atual: mascaraMoeda(e.target.value) }))}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Observação (opcional)</label>
-                <input
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  placeholder="Ex: Aporte parcial, aguardando próximo salário…"
-                  value={formAporte.observacao}
-                  onChange={(e) => setFormAporte(f => ({ ...f, observacao: e.target.value }))}
-                />
-              </div>
+            <div>
+              <label className={LABEL}>Data do aporte</label>
+              <input
+                type="date"
+                className={CAMPO}
+                value={formAporte.data_aporte}
+                onChange={(e) => setFormAporte(f => ({ ...f, data_aporte: e.target.value }))}
+              />
             </div>
-            <div className="flex gap-3 mt-6">
-              <button onClick={() => setModalAporte(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button onClick={salvarAporte} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
-                Confirmar
-              </button>
+            <div>
+              <label className={LABEL}>Saldo atual (R$) — apenas consulta</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO}
+                placeholder="Ex: 1.500,00"
+                value={formAporte.saldo_atual}
+                onChange={(e) => setFormAporte(f => ({ ...f, saldo_atual: mascaraMoeda(e.target.value) }))}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Observação (opcional)</label>
+              <input
+                className={CAMPO}
+                placeholder="Ex: Aporte parcial, aguardando próximo salário…"
+                value={formAporte.observacao}
+                onChange={(e) => setFormAporte(f => ({ ...f, observacao: e.target.value }))}
+              />
             </div>
           </div>
-        </div>
-        </ModalPortal>
+          <div className="flex gap-3 mt-6">
+            <button onClick={() => setModalAporte(null)} className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button onClick={salvarAporte} className={BTN_PRIMARIO}>
+              Confirmar
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* ── Modal: histórico de aportes ── */}
       {modalHistorico && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <div className="flex items-start justify-between mb-1">
-              <h3 className="text-lg font-bold">Histórico de Aportes</h3>
-              <button onClick={() => { setModalHistorico(null); setAportePendingDelete(null) }} className="p-1 text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-sm text-gray-500 mb-4">{modalHistorico.descricao}</p>
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {(aportes[modalHistorico.id] || []).map((a) => (
-                <div key={a.id} className={`rounded-xl overflow-hidden transition-all ${
-                  aportePendingDelete === a.id ? 'ring-2 ring-red-300' : ''
-                }`}>
-                  <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800">{formatBRL(a.valor)}</p>
-                      <p className="text-xs text-gray-400">
-                        {format(new Date(a.data_aporte + 'T12:00:00'), "dd 'de' MMMM", { locale: ptBR })}
-                        {a.observacao && <span className="ml-1">· {a.observacao}</span>}
-                      </p>
-                      {a.saldo_atual !== null && (
-                        <p className="text-xs text-gray-500">Saldo atual no aporte: {formatBRL(a.saldo_atual)}</p>
-                      )}
-                    </div>
-                    {aportePendingDelete === a.id ? (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          onClick={() => setAportePendingDelete(null)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          onClick={() => { excluirAporte(a); setAportePendingDelete(null) }}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
-                        >
-                          Excluir
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setAportePendingDelete(a.id)}
-                        className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="border-t mt-3 pt-3 flex justify-between text-sm font-medium text-gray-600">
-              <span>Total aportado</span>
-              <span className="text-violet-700 font-bold">
-                {formatBRL(totalAportado(modalHistorico.id))}
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                setModalHistorico(null)
-                setModalAporte(modalHistorico)
-                setFormAporte({
-                  valor: '',
-                  saldo_atual: formatarMoedaInput(ultimoSaldoAtual(modalHistorico.id)),
-                  data_aporte: format(new Date(), 'yyyy-MM-dd'),
-                  observacao: '',
-                })
-              }}
-              className="w-full mt-4 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
-            >
-              <CirclePlus className="w-4 h-4" />
-              Novo aporte
+        <BottomSheet variante="dialogo" onClose={() => { setModalHistorico(null); setAportePendingDelete(null) }}>
+          <div className="flex items-start justify-between mb-1">
+            <h3 className="text-lg font-bold">Histórico de Aportes</h3>
+            <button onClick={() => { setModalHistorico(null); setAportePendingDelete(null) }} className="p-1 text-gray-400 hover:text-gray-600">
+              <X className="w-5 h-5" />
             </button>
           </div>
-        </div>
-        </ModalPortal>
+          <p className="text-sm text-gray-500 mb-4">{modalHistorico.descricao}</p>
+          <div className="space-y-2 max-h-72 overflow-y-auto">
+            {(aportes[modalHistorico.id] || []).map((a) => (
+              <div key={a.id} className={`rounded-xl overflow-hidden transition-all ${
+                aportePendingDelete === a.id ? 'ring-2 ring-red-300' : ''
+              }`}>
+                <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-800">{formatBRL(a.valor)}</p>
+                    <p className="text-xs text-gray-400">
+                      {format(new Date(a.data_aporte + 'T12:00:00'), "dd 'de' MMMM", { locale: ptBR })}
+                      {a.observacao && <span className="ml-1">· {a.observacao}</span>}
+                    </p>
+                    {a.saldo_atual !== null && (
+                      <p className="text-xs text-gray-500">Saldo atual no aporte: {formatBRL(a.saldo_atual)}</p>
+                    )}
+                  </div>
+                  {aportePendingDelete === a.id ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setAportePendingDelete(null)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        onClick={() => { excluirAporte(a); setAportePendingDelete(null) }}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setAportePendingDelete(a.id)}
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="border-t mt-3 pt-3 flex justify-between text-sm font-medium text-gray-600">
+            <span>Total aportado</span>
+            <span className="text-violet-700 font-bold">
+              {formatBRL(totalAportado(modalHistorico.id))}
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              setModalHistorico(null)
+              setModalAporte(modalHistorico)
+              setFormAporte({
+                valor: '',
+                saldo_atual: formatarMoedaInput(ultimoSaldoAtual(modalHistorico.id)),
+                data_aporte: format(new Date(), 'yyyy-MM-dd'),
+                observacao: '',
+              })
+            }}
+            className="w-full mt-4 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
+          >
+            <CirclePlus className="w-4 h-4" />
+            Novo aporte
+          </button>
+        </BottomSheet>
       )}
 
       {/* ── Modal: adicionar / editar investimento ── */}
       {(modalAberto === 'adicionar' || modalAberto === 'editar') && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <h3 className="text-lg font-bold mb-5">
-              {modalAberto === 'adicionar' ? 'Novo Investimento' : 'Editar Investimento'}
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Descrição</label>
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  placeholder="Ex: Tesouro Direto, Renda Fixa…"
-                  value={formData.descricao}
-                  onChange={(e) => setFormData(f => ({ ...f, descricao: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">
-                  Percentual do saldo (%)
-                  <span className="ml-1 text-gray-400 font-normal">
-                    — disponível: {formatDecimal(percentualDisponivel(itemSelecionado?.id), 2)}%
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  placeholder="Ex: 20"
-                  value={formData.percentual}
-                  onChange={(e) => handlePercentualChange(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">
-                  Valor em R$
-                  <span className="ml-1 text-gray-400 font-normal">— saldo: {formatBRL(saldo)}</span>
-                </label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                  placeholder="0,00"
-                  value={formData.valor}
-                  onChange={(e) => handleValorChange(e.target.value)}
-                />
-              </div>
-              <div className="bg-gray-50 rounded-xl p-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={aplicarFuturos}
-                    onChange={(e) => setAplicarFuturos(e.target.checked)}
-                    className="w-4 h-4 rounded accent-violet-600"
-                  />
-                  {modalAberto === 'adicionar' ? 'Repetir nos meses futuros' : 'Aplicar também aos meses futuros'}
-                </label>
-                {modalAberto === 'adicionar' ? (
-                  aplicarFuturos && (
-                    <div className="mt-2">
-                      <label className="text-xs font-medium text-gray-600 mb-1 block">Por quantos meses</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={MESES_FUTUROS_MAXIMO}
-                        value={quantidadeMesesFuturos}
-                        onChange={(e) => setQuantidadeMesesFuturos(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
-                      />
-                    </div>
-                  )
-                ) : (
-                  <p className="text-xs text-gray-400 mt-1">
-                    Aplica às ocorrências futuras deste investimento apenas os campos que você alterou aqui.
-                  </p>
-                )}
-              </div>
+        <BottomSheet variante="dialogo" onClose={fecharModal}>
+          <h3 className="text-lg font-bold mb-5">
+            {modalAberto === 'adicionar' ? 'Novo Investimento' : 'Editar Investimento'}
+          </h3>
+          <div className="space-y-4">
+            <div>
+              <label className={LABEL}>Descrição</label>
+              <input
+                type="text"
+                className={CAMPO}
+                placeholder="Ex: Tesouro Direto, Renda Fixa…"
+                value={formData.descricao}
+                onChange={(e) => setFormData(f => ({ ...f, descricao: e.target.value }))}
+              />
             </div>
-            <div className="flex gap-3 mt-6">
-              <button onClick={fecharModal} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button onClick={salvar} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
-                Salvar
-              </button>
+            <div>
+              <label className={LABEL}>
+                Percentual do saldo (%)
+                <span className="ml-1 text-gray-400 font-normal">
+                  — disponível: {formatDecimal(percentualDisponivel(itemSelecionado?.id), 2)}%
+                </span>
+              </label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO}
+                placeholder="Ex: 20"
+                value={formData.percentual}
+                onChange={(e) => handlePercentualChange(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>
+                Valor em R$
+                <span className="ml-1 text-gray-400 font-normal">— saldo: {formatBRL(saldo)}</span>
+              </label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO}
+                placeholder="0,00"
+                value={formData.valor}
+                onChange={(e) => handleValorChange(e.target.value)}
+              />
+            </div>
+            <div className="bg-gray-50 rounded-xl p-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aplicarFuturos}
+                  onChange={(e) => setAplicarFuturos(e.target.checked)}
+                  className="w-4 h-4 rounded accent-violet-600"
+                />
+                {modalAberto === 'adicionar' ? 'Repetir nos meses futuros' : 'Aplicar também aos meses futuros'}
+              </label>
+              {modalAberto === 'adicionar' ? (
+                aplicarFuturos && (
+                  <div className="mt-2">
+                    <label className={LABEL}>Por quantos meses</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={MESES_FUTUROS_MAXIMO}
+                      value={quantidadeMesesFuturos}
+                      onChange={(e) => setQuantidadeMesesFuturos(e.target.value)}
+                      className={CAMPO}
+                    />
+                  </div>
+                )
+              ) : (
+                <p className="text-xs text-gray-400 mt-1">
+                  Aplica às ocorrências futuras deste investimento apenas os campos que você alterou aqui.
+                </p>
+              )}
             </div>
           </div>
-        </div>
-        </ModalPortal>
+          {modalAberto === 'editar' && (
+            <BotaoExcluir onClick={() => { setAplicarFuturos(false); setModalAberto('excluir') }}>Excluir investimento</BotaoExcluir>
+          )}
+          <div className="flex gap-3 mt-6">
+            <button onClick={fecharModal} className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button onClick={salvar} className={BTN_PRIMARIO}>
+              Salvar
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* ── Modal: excluir investimento ── */}
       {modalAberto === 'excluir' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <h3 className="text-lg font-bold mb-2">Excluir investimento</h3>
-            <p className="text-sm text-gray-500 mb-2">
-              Tem certeza que deseja excluir{' '}
-              <span className="font-semibold text-gray-800">&quot;{itemSelecionado.descricao}&quot;</span>?
-            </p>
-            <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2 mb-4">
-              Todos os aportes registrados também serão excluídos.
-            </p>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer bg-gray-50 rounded-xl p-3 mb-6">
-              <input
-                type="checkbox"
-                checked={aplicarFuturos}
-                onChange={(e) => setAplicarFuturos(e.target.checked)}
-                className="w-4 h-4 rounded accent-red-500"
-              />
-              Excluir também dos meses futuros
-            </label>
-            <div className="flex gap-3">
-              <button onClick={fecharModal} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button onClick={() => excluir(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold">
-                Excluir
-              </button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
+        <ConfirmSheet
+          titulo="Excluir investimento?"
+          descricao={<><span className="font-semibold text-gray-800">&quot;{itemSelecionado.descricao}&quot;</span> e todos os aportes registrados serão removidos.</>}
+          onFechar={fecharModal}
+          onConfirmar={() => excluir(itemSelecionado.id, aplicarFuturos)}
+        >
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer bg-gray-50 rounded-xl p-3">
+            <input
+              type="checkbox"
+              checked={aplicarFuturos}
+              onChange={(e) => setAplicarFuturos(e.target.checked)}
+              className="w-4 h-4 rounded accent-red-500"
+            />
+            Excluir também dos meses futuros
+          </label>
+        </ConfirmSheet>
       )}
 
       {/* ── Modal: importar mês anterior ── */}
       {modalAberto === 'importar' && previewImport && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <h3 className="text-lg font-bold mb-1">Importar mês anterior</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Investimentos de <span className="font-semibold capitalize">{previewImport.mesOrigem}</span>
-            </p>
-            {previewImport.itens.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">Nenhum investimento no mês anterior</p>
-            ) : (
-              <div className="space-y-2 mb-4 max-h-48 overflow-y-auto">
-                {previewImport.itens.map((i) => (
-                  <div key={i.id} className="flex justify-between text-sm bg-gray-50 rounded-xl px-3 py-2">
-                    <span className="text-gray-700">{i.descricao}</span>
-                    <span className="text-violet-700 font-medium">
-                      {formatDecimal(i.percentual, 2)}% ·{formatBRL(saldo > 0 ? saldo * i.percentual / 100 : 0)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2 mb-4">
-              Os investimentos do mês atual e seus aportes serão substituídos.
-            </p>
-            <div className="flex gap-3">
-              <button onClick={fecharModal} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button
-                onClick={confirmarImportar}
-                disabled={importando || previewImport.itens.length === 0}
-                className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold disabled:opacity-50"
-              >
-                {importando ? 'Importando…' : 'Confirmar'}
-              </button>
+        <BottomSheet variante="dialogo" onClose={fecharModal}>
+          <h3 className="text-lg font-bold mb-1">Importar mês anterior</h3>
+          <p className="text-sm text-gray-500 mb-4">
+            Investimentos de <span className="font-semibold capitalize">{previewImport.mesOrigem}</span>
+          </p>
+          {previewImport.itens.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-4">Nenhum investimento no mês anterior</p>
+          ) : (
+            <div className="space-y-2 mb-4 max-h-48 overflow-y-auto">
+              {previewImport.itens.map((i) => (
+                <div key={i.id} className="flex justify-between text-sm bg-gray-50 rounded-xl px-3 py-2">
+                  <span className="text-gray-700">{i.descricao}</span>
+                  <span className="text-violet-700 font-medium">
+                    {formatDecimal(i.percentual, 2)}% ·{formatBRL(saldo > 0 ? saldo * i.percentual / 100 : 0)}
+                  </span>
+                </div>
+              ))}
             </div>
+          )}
+          <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2 mb-4">
+            Os investimentos do mês atual e seus aportes serão substituídos.
+          </p>
+          <div className="flex gap-3">
+            <button onClick={fecharModal} className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button
+              onClick={confirmarImportar}
+              disabled={importando || previewImport.itens.length === 0}
+              className={BTN_PRIMARIO}
+            >
+              {importando ? 'Importando…' : 'Confirmar'}
+            </button>
           </div>
-        </div>
-        </ModalPortal>
+        </BottomSheet>
       )}
     </div>
   )

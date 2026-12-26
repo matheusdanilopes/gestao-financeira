@@ -54,9 +54,15 @@ export function useHistoricoCompras() {
   }, [])
 
   const excluir = useCallback(async (id: string) => {
+    const removido = historico.find(r => r.id === id)
     setHistorico(prev => prev.filter(r => r.id !== id))
-    await supabase.from('historico_compras').delete().eq('id', id)
-  }, [])
+    const { error: dbErr } = await supabase.from('historico_compras').delete().eq('id', id)
+    if (!dbErr) return
+    if (removido) {
+      setHistorico(prev => [...prev, removido].sort((a, b) => b.data_hora.localeCompare(a.data_hora)))
+    }
+    throw dbErr
+  }, [historico])
 
   const salvar = useCallback(async (
     itens: ItemMercado[],

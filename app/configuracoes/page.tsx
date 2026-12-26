@@ -10,6 +10,9 @@ import {
   Tags, Plus, Pencil, Trash2, Check, CreditCard, CalendarDays, X, Bell, Search,
   User, Mail, Lock, Eye, EyeOff, Mic, Send, Target,
 } from 'lucide-react'
+import { useConfirmar } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import EmptyState from '@/components/EmptyState'
 import FilterSelect from '@/components/FilterSelect'
 import { mascaraMoeda, formatarMoedaInput, parseMoeda } from '@/lib/format'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -264,7 +267,8 @@ function ConfiguracoesContent() {
   const [diaVencimentoC2, setDiaVencimentoC2] = useState(10)
   const [ajusteFechamentoC2, setAjusteFechamentoC2] = useState(0)
   const [salvando, setSalvando] = useState(false)
-  const [mensagem, setMensagem] = useState('')
+  const showToast = useToast()
+  const confirmar = useConfirmar()
 
   // --- Faturas ---
   const [cartaoFaturas, setCartaoFaturas] = useState<CartaoFaturas>('nubank')
@@ -473,7 +477,6 @@ function ConfiguracoesContent() {
 
   async function salvar() {
     setSalvando(true)
-    setMensagem('')
     const res = await fetch('/api/configuracoes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -490,10 +493,9 @@ function ConfiguracoesContent() {
     })
     const data = await res.json()
     if (data.ok) {
-      setMensagem('Configurações salvas com sucesso!')
-      setTimeout(() => setMensagem(''), 3000)
+      showToast('Configurações salvas com sucesso!')
     } else {
-      setMensagem('Erro ao salvar: ' + (data.error || 'desconhecido'))
+      showToast('Erro ao salvar: ' + (data.error || 'desconhecido'), 'erro')
     }
     setSalvando(false)
   }
@@ -511,7 +513,7 @@ function ConfiguracoesContent() {
       setEditandoFatura(null)
       setNovaDataFechamento('')
     } else {
-      setMensagem('Erro: ' + (data.error || 'desconhecido'))
+      showToast('Erro: ' + (data.error || 'desconhecido'), 'erro')
     }
     setSalvandoFatura(false)
   }
@@ -526,8 +528,9 @@ function ConfiguracoesContent() {
     const data = await res.json()
     if (data.ok) {
       await carregarFaturas()
+      showToast('Data de fechamento removida')
     } else {
-      setMensagem('Erro: ' + (data.error || 'desconhecido'))
+      showToast('Erro: ' + (data.error || 'desconhecido'), 'erro')
     }
     setSalvandoFatura(false)
   }
@@ -547,10 +550,9 @@ function ConfiguracoesContent() {
 
     if (data.ok) {
       setCategorias(categoriasNormalizadas)
-      setMensagem('Categorias atualizadas com sucesso!')
-      setTimeout(() => setMensagem(''), 3000)
+      showToast('Categorias atualizadas com sucesso!')
     } else {
-      setMensagem('Erro ao salvar categorias: ' + (data.error || 'desconhecido'))
+      showToast('Erro ao salvar categorias: ' + (data.error || 'desconhecido'), 'erro')
     }
 
     setCategoriasSalvando(false)
@@ -560,7 +562,7 @@ function ConfiguracoesContent() {
     const nome = novaCategoria.trim()
     if (!nome) return
     if (categorias.includes(nome)) {
-      setMensagem('Essa categoria já existe.')
+      showToast('Essa categoria já existe.', 'erro')
       return
     }
     setNovaCategoria('')
@@ -570,7 +572,7 @@ function ConfiguracoesContent() {
   async function removerCategoria(categoria: string) {
     const emUso = categoriasUso[categoria] ?? 0
     if (emUso > 0) {
-      setMensagem(`A categoria "${categoria}" está em uso em ${emUso} compra(s) e não pode ser removida.`)
+      showToast(`A categoria "${categoria}" está em uso em ${emUso} compra(s) e não pode ser removida.`, 'erro')
       return
     }
     await salvarCategorias(categorias.filter(c => c !== categoria))
@@ -584,7 +586,7 @@ function ConfiguracoesContent() {
       return
     }
     if (categorias.includes(novoNome)) {
-      setMensagem('Já existe uma categoria com esse nome.')
+      showToast('Já existe uma categoria com esse nome.', 'erro')
       return
     }
 
@@ -604,7 +606,7 @@ function ConfiguracoesContent() {
       ])
 
       if (erroCompras || erroAssinaturas) {
-        setMensagem('Erro ao renomear categoria: ' + (erroCompras?.message ?? erroAssinaturas?.message))
+        showToast('Erro ao renomear categoria: ' + (erroCompras?.message ?? erroAssinaturas?.message), 'erro')
         setCategoriasSalvando(false)
         return
       }
@@ -631,12 +633,11 @@ function ConfiguracoesContent() {
           return novo
         })
       }
-      setMensagem('Categoria atualizada com sucesso!')
-      setTimeout(() => setMensagem(''), 3000)
+      showToast('Categoria atualizada com sucesso!')
       setEditandoCategoria(null)
       setNovoNomeCategoria('')
     } else {
-      setMensagem('Erro ao renomear categoria: ' + (data.error || 'desconhecido'))
+      showToast('Erro ao renomear categoria: ' + (data.error || 'desconhecido'), 'erro')
     }
 
     setCategoriasSalvando(false)
@@ -848,8 +849,6 @@ function ConfiguracoesContent() {
     return input
   }
 
-  // Verifica se a mensagem é de erro ou sucesso
-  const mensagemSucesso = mensagem.toLowerCase().includes('sucesso') || mensagem.toLowerCase().includes('atualizada')
 
   return (
     <div className="min-h-screen bg-gray-50 page-content page-bottom-safe page-enter">
@@ -880,24 +879,6 @@ function ConfiguracoesContent() {
         ))}
       </div>
 
-      {/* Toast de feedback */}
-      {mensagem && (
-        <div className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl mb-4 text-sm font-medium ${
-          mensagemSucesso
-            ? 'bg-emerald-50 text-emerald-700'
-            : 'bg-red-50 text-red-600'
-        }`}>
-          <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-            mensagemSucesso ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-500'
-          }`}>
-            {mensagemSucesso
-              ? <Check className="w-3 h-3" />
-              : <X className="w-3 h-3" />
-            }
-          </span>
-          {mensagem}
-        </div>
-      )}
 
       {/* ---- ABA CARTÕES ---- */}
       {abaAtual === 'cartoes' && (
@@ -1046,7 +1027,14 @@ function ConfiguracoesContent() {
                               </button>
                               {isRegistrada && (
                                 <button
-                                  onClick={() => removerFechamento(f.mesReferencia)}
+                                  onClick={async () => {
+                                    const ok = await confirmar({
+                                      titulo: 'Remover data de fechamento?',
+                                      descricao: 'A fatura volta a usar a data estimada.',
+                                      botao: 'Remover',
+                                    })
+                                    if (ok) void removerFechamento(f.mesReferencia)
+                                  }}
                                   disabled={salvandoFatura}
                                   className="w-8 h-8 flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-40 transition-colors"
                                   title="Remover data registrada"
@@ -1535,13 +1523,7 @@ function ConfiguracoesContent() {
           </div>
 
           {logsFiltrados.length === 0 && !logsCarregando ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-              <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mb-1">
-                <Activity className="w-5 h-5 text-gray-400" />
-              </div>
-              <p className="text-sm font-medium text-gray-500">Nenhuma atividade encontrada</p>
-              <p className="text-xs text-gray-400">Tente ajustar os filtros</p>
-            </div>
+            <EmptyState icon={Activity} title="Nenhuma atividade encontrada" description="Tente ajustar os filtros" />
           ) : (
             <div className="space-y-0">
               {logsFiltrados.map((entry) => {

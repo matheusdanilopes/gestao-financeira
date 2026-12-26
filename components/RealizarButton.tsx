@@ -6,7 +6,7 @@ const PATH_PLUS  = "M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.
 const PATH_CHECK = "M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm-.997-6l-3.536-3.536 1.414-1.414 2.122 2.122 4.243-4.243 1.414 1.414L11.003 16z"
 
 type Props = {
-  onRealizar: (e: React.MouseEvent<HTMLButtonElement>) => void
+  onRealizar: (e: React.MouseEvent<HTMLButtonElement>) => unknown
   disabled?: boolean
 }
 
@@ -16,7 +16,7 @@ export function RealizarButton({ onRealizar, disabled = false }: Props) {
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  function handleClick(e: React.MouseEvent<HTMLButtonElement>) {
+  async function handleClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (disabled) return
 
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -29,7 +29,9 @@ export function RealizarButton({ onRealizar, disabled = false }: Props) {
       setMorphed(true)
     }
 
-    onRealizar(e)
+    await onRealizar(e)
+    // Se a gravação falhou, o card continua na lista: volta ao ícone inicial
+    setMorphed(false)
   }
 
   const dur = prefersReduced ? '0ms' : '200ms'

@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
-import ModalPortal from '@/components/ModalPortal'
+import { BottomSheet } from '@/components/BottomSheet'
+import { useToast } from '@/components/ToastProvider'
+import EmptyState from '@/components/EmptyState'
 import { Upload, CheckCircle2, XCircle, Sparkles, Clock, AlertCircle, ShieldCheck, Trash2, Code2, Copy, Check, X, RotateCcw, Search, Calendar, Info, ChevronDown, ChevronUp } from 'lucide-react'
 import { useCategorizacao } from '@/components/CategorizacaoProvider'
 import { useImportacaoScript, type StatusExecucaoScript } from '@/components/ImportacaoScriptProvider'
@@ -201,6 +203,8 @@ export default function ImportarPage() {
   const [arrastando, setArrastando] = useState(false)
   const [nomeArquivo, setNomeArquivo] = useState<string | null>(null)
   const [atividades, setAtividades] = useState<Atividade[]>([])
+  const [erroAtividades, setErroAtividades] = useState(false)
+  const showToast = useToast()
   const [detalheLogAberto, setDetalheLogAberto] = useState<string | null>(null)
   const [detalheLinhas, setDetalheLinhas] = useState<LinhaValidacao[] | null>(null)
   const [carregandoDetalhe, setCarregandoDetalhe] = useState(false)
@@ -257,12 +261,13 @@ export default function ImportarPage() {
     setPendingModo(null)
     try {
       const res = await fetch('/api/import/diagnostico')
-      if (res.ok) {
-        const data = await res.json()
-        setDiagnostico(data)
-        setDiagnosticoExpandido(data.totalPares > 0)
-      }
-    } catch { /* silencioso */ } finally {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setDiagnostico(data)
+      setDiagnosticoExpandido(data.totalPares > 0)
+    } catch {
+      showToast('Não foi possível verificar duplicatas. Tente novamente.', 'erro')
+    } finally {
       setDiagnosticando(false)
     }
   }
@@ -296,12 +301,13 @@ export default function ImportarPage() {
     setConfirmarCorrecaoParcelas(false)
     try {
       const res = await fetch('/api/import/diagnostico/parcelas')
-      if (res.ok) {
-        const data = await res.json()
-        setDiagnosticoParcelas(data)
-        setParcelasExpandido(data.total > 0)
-      }
-    } catch { /* silencioso */ } finally {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setDiagnosticoParcelas(data)
+      setParcelasExpandido(data.total > 0)
+    } catch {
+      showToast('Não foi possível verificar os parcelamentos. Tente novamente.', 'erro')
+    } finally {
       setDiagnosticandoParcelas(false)
     }
   }
@@ -364,11 +370,13 @@ export default function ImportarPage() {
   async function carregarAtividades() {
     try {
       const res = await fetch('/api/nubank/atividades')
-      if (res.ok) {
-        const data = await res.json()
-        setAtividades(data.atividades ?? [])
-      }
-    } catch { /* silencioso */ }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setAtividades(data.atividades ?? [])
+      setErroAtividades(false)
+    } catch {
+      setErroAtividades(true)
+    }
   }
 
   async function abrirDetalhesLog(id: string) {
@@ -1197,8 +1205,20 @@ export default function ImportarPage() {
         </div>
 
         {atividades.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-soft py-8 text-center">
-            <p className="text-sm text-gray-400">Nenhuma importação registrada</p>
+          <div className="bg-white rounded-2xl shadow-soft">
+            {erroAtividades ? (
+              <EmptyState
+                icon={AlertCircle}
+                title="Não foi possível carregar as atividades"
+                action={
+                  <button type="button" onClick={carregarAtividades} className="text-xs text-primary-600 font-semibold px-4 py-2.5 rounded-xl bg-primary-50 hover:bg-primary-100 transition-colors">
+                    Tentar novamente
+                  </button>
+                }
+              />
+            ) : (
+              <EmptyState icon={Clock} title="Nenhuma importação registrada" />
+            )}
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-soft overflow-hidden">
@@ -1260,336 +1280,328 @@ export default function ImportarPage() {
 
       {/* Modal: Instruções de Integração via API */}
       {modalApiAberto && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end justify-center z-[200] modal-overlay">
-          <div className="bg-white rounded-t-3xl w-full max-h-[88vh] overflow-y-auto overflow-x-hidden modal-sheet">
-            <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-4 py-4 flex items-center justify-between">
-              <h2 className="text-base font-bold flex items-center gap-2">
-                <Code2 className="w-4 h-4 text-primary-600" />
-                Integração via API
-              </h2>
-              <button onClick={() => setModalApiAberto(false)} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
-                <X className="w-5 h-5" />
-              </button>
+        <BottomSheet sheetClassName="max-h-[88vh] overflow-y-auto overflow-x-hidden" onClose={() => setModalApiAberto(false)}>
+          <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-4 py-4 flex items-center justify-between">
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <Code2 className="w-4 h-4 text-primary-600" />
+              Integração via API
+            </h2>
+            <button onClick={() => setModalApiAberto(false)} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-5 pb-10">
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Endpoint</p>
+              <div className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2.5 gap-2">
+                <code className="text-sm text-gray-800 break-all">POST /api/nubank/importar</code>
+                <button onClick={() => copiarTexto('endpoint', 'POST /api/nubank/importar')} className="shrink-0 p-1.5 rounded-lg hover:bg-gray-200 transition">
+                  {copiado === 'endpoint' ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                </button>
+              </div>
             </div>
 
-            <div className="p-4 space-y-5 pb-10">
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Endpoint</p>
-                <div className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2.5 gap-2">
-                  <code className="text-sm text-gray-800 break-all">POST /api/nubank/importar</code>
-                  <button onClick={() => copiarTexto('endpoint', 'POST /api/nubank/importar')} className="shrink-0 p-1.5 rounded-lg hover:bg-gray-200 transition">
-                    {copiado === 'endpoint' ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                  </button>
-                </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Autenticação</p>
+              <div className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2.5 gap-2">
+                <code className="text-sm text-gray-800 break-all">{'Authorization: Bearer <NUBANK_IMPORT_API_KEY>'}</code>
+                <button onClick={() => copiarTexto('auth', 'Authorization: Bearer <NUBANK_IMPORT_API_KEY>')} className="shrink-0 p-1.5 rounded-lg hover:bg-gray-200 transition">
+                  {copiado === 'auth' ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                </button>
               </div>
+              <p className="text-xs text-gray-400 mt-1.5">Configure a variável de ambiente <code>NUBANK_IMPORT_API_KEY</code> no servidor.</p>
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Autenticação</p>
-                <div className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2.5 gap-2">
-                  <code className="text-sm text-gray-800 break-all">{'Authorization: Bearer <NUBANK_IMPORT_API_KEY>'}</code>
-                  <button onClick={() => copiarTexto('auth', 'Authorization: Bearer <NUBANK_IMPORT_API_KEY>')} className="shrink-0 p-1.5 rounded-lg hover:bg-gray-200 transition">
-                    {copiado === 'auth' ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                  </button>
-                </div>
-                <p className="text-xs text-gray-400 mt-1.5">Configure a variável de ambiente <code>NUBANK_IMPORT_API_KEY</code> no servidor.</p>
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-2">Parâmetros (query string)</p>
+              <div className="space-y-2">
+                {[
+                  { param: 'cartao', desc: 'nubank (padrão) | cartao1 | cartao2' },
+                  { param: 'categorizar', desc: 'true (padrão) | false — categorizar com IA após importar' },
+                ].map(({ param, desc }) => (
+                  <div key={param} className="flex items-start gap-2">
+                    <code className="text-xs bg-gray-100 text-blue-700 px-2 py-1 rounded-lg shrink-0">{param}</code>
+                    <span className="text-sm text-gray-500">{desc}</span>
+                  </div>
+                ))}
               </div>
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-2">Parâmetros (query string)</p>
-                <div className="space-y-2">
-                  {[
-                    { param: 'cartao', desc: 'nubank (padrão) | cartao1 | cartao2' },
-                    { param: 'categorizar', desc: 'true (padrão) | false — categorizar com IA após importar' },
-                  ].map(({ param, desc }) => (
-                    <div key={param} className="flex items-start gap-2">
-                      <code className="text-xs bg-gray-100 text-blue-700 px-2 py-1 rounded-lg shrink-0">{param}</code>
-                      <span className="text-sm text-gray-500">{desc}</span>
-                    </div>
-                  ))}
-                </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Exemplo 1 — Envio de arquivo CSV</p>
+              <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
+                <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=nubank \\
+-H "Authorization: Bearer SUA_API_KEY" \\
+-F "file=@extrato.csv"`}</pre>
+                <button
+                  onClick={() => copiarTexto('ex1', `curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=nubank \\\n  -H "Authorization: Bearer SUA_API_KEY" \\\n  -F "file=@extrato.csv"`)}
+                  className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
+                >
+                  {copiado === 'ex1' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                </button>
               </div>
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Exemplo 1 — Envio de arquivo CSV</p>
-                <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
-                  <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=nubank \\
-  -H "Authorization: Bearer SUA_API_KEY" \\
-  -F "file=@extrato.csv"`}</pre>
-                  <button
-                    onClick={() => copiarTexto('ex1', `curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=nubank \\\n  -H "Authorization: Bearer SUA_API_KEY" \\\n  -F "file=@extrato.csv"`)}
-                    className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
-                  >
-                    {copiado === 'ex1' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                  </button>
-                </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Exemplo 2 — CSV como texto (JSON)</p>
+              <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
+                <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao1 \\
+-H "Authorization: Bearer SUA_API_KEY" \\
+-H "Content-Type: application/json" \\
+-d '{"cartao":"cartao1","csv":"date,title,amount\\n2024-01-15,Compra,100.00"}'`}</pre>
+                <button
+                  onClick={() => copiarTexto('ex2', `curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao1 \\\n  -H "Authorization: Bearer SUA_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"cartao":"cartao1","csv":"date,title,amount\\n2024-01-15,Compra,100.00"}'`)}
+                  className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
+                >
+                  {copiado === 'ex2' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                </button>
               </div>
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Exemplo 2 — CSV como texto (JSON)</p>
-                <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
-                  <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao1 \\
-  -H "Authorization: Bearer SUA_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"cartao":"cartao1","csv":"date,title,amount\\n2024-01-15,Compra,100.00"}'`}</pre>
-                  <button
-                    onClick={() => copiarTexto('ex2', `curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao1 \\\n  -H "Authorization: Bearer SUA_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"cartao":"cartao1","csv":"date,title,amount\\n2024-01-15,Compra,100.00"}'`)}
-                    className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
-                  >
-                    {copiado === 'ex2' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                  </button>
-                </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Exemplo 3 — Array de transações (JSON)</p>
+              <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
+                <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao2 \\
+-H "Authorization: Bearer SUA_API_KEY" \\
+-H "Content-Type: application/json" \\
+-d '{"cartao":"cartao2","transacoes":[{"date":"2024-01-15","title":"Compra","amount":100.00}]}'`}</pre>
+                <button
+                  onClick={() => copiarTexto('ex3', `curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao2 \\\n  -H "Authorization: Bearer SUA_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"cartao":"cartao2","transacoes":[{"date":"2024-01-15","title":"Compra","amount":100.00}]}'`)}
+                  className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
+                >
+                  {copiado === 'ex3' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                </button>
               </div>
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Exemplo 3 — Array de transações (JSON)</p>
-                <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
-                  <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao2 \\
-  -H "Authorization: Bearer SUA_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"cartao":"cartao2","transacoes":[{"date":"2024-01-15","title":"Compra","amount":100.00}]}'`}</pre>
-                  <button
-                    onClick={() => copiarTexto('ex3', `curl -X POST https://seu-dominio.com/api/nubank/importar?cartao=cartao2 \\\n  -H "Authorization: Bearer SUA_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"cartao":"cartao2","transacoes":[{"date":"2024-01-15","title":"Compra","amount":100.00}]}'`)}
-                    className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
-                  >
-                    {copiado === 'ex3' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                  </button>
-                </div>
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Formato do CSV</p>
+              <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
+                <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`date,title,amount\n2024-01-15,Supermercado,250.00\n2024-01-20,Restaurante Jeniffer,89.90`}</pre>
+                <button
+                  onClick={() => copiarTexto('csv', `date,title,amount\n2024-01-15,Supermercado,250.00\n2024-01-20,Restaurante Jeniffer,89.90`)}
+                  className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
+                >
+                  {copiado === 'csv' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                </button>
               </div>
+              <p className="text-xs text-gray-400 mt-1.5">Transações com &quot;Jeniffer&quot; no título são atribuídas à Jeniffer. Parcelas no formato <code>2/6</code> são distribuídas automaticamente pelos meses.</p>
+            </div>
 
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Formato do CSV</p>
-                <div className="bg-gray-900 rounded-xl p-3 flex items-start gap-2">
-                  <pre className="text-xs text-green-300 whitespace-pre overflow-x-auto flex-1 min-w-0">{`date,title,amount\n2024-01-15,Supermercado,250.00\n2024-01-20,Restaurante Jeniffer,89.90`}</pre>
-                  <button
-                    onClick={() => copiarTexto('csv', `date,title,amount\n2024-01-15,Supermercado,250.00\n2024-01-20,Restaurante Jeniffer,89.90`)}
-                    className="shrink-0 p-1.5 rounded-lg hover:bg-gray-700 transition"
-                  >
-                    {copiado === 'csv' ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
-                  </button>
-                </div>
-                <p className="text-xs text-gray-400 mt-1.5">Transações com &quot;Jeniffer&quot; no título são atribuídas à Jeniffer. Parcelas no formato <code>2/6</code> são distribuídas automaticamente pelos meses.</p>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-gray-500 mb-1">Resposta</p>
-                <div className="bg-gray-50 rounded-xl p-3 overflow-x-auto">
-                  <pre className="text-xs text-gray-700 whitespace-pre">{`{
-  "success": true,
-  "importacao": {
-    "totalLidas": 10,
-    "novas": 8,
-    "conciliados": 1,
-    "conflitos": 0,
-    "duplicatasNoArquivo": 1,
-    "matheus": 6,
-    "jeniffer": 2,
-    "total": "1234.56",
-    "mesesReprocessados": ["2024-01-01"],
-    "resumoPorFatura": { ... }
-  },
-  "categorizacao": {
-    "categorized": 8,
-    "total": 8,
-    "cotaDiariaEsgotada": false
-  }
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1">Resposta</p>
+              <div className="bg-gray-50 rounded-xl p-3 overflow-x-auto">
+                <pre className="text-xs text-gray-700 whitespace-pre">{`{
+"success": true,
+"importacao": {
+  "totalLidas": 10,
+  "novas": 8,
+  "conciliados": 1,
+  "conflitos": 0,
+  "duplicatasNoArquivo": 1,
+  "matheus": 6,
+  "jeniffer": 2,
+  "total": "1234.56",
+  "mesesReprocessados": ["2024-01-01"],
+  "resumoPorFatura": { ... }
+},
+"categorizacao": {
+  "categorized": 8,
+  "total": 8,
+  "cotaDiariaEsgotada": false
+}
 }`}</pre>
-                </div>
               </div>
             </div>
           </div>
-        </div>
-        </ModalPortal>
+        </BottomSheet>
       )}
 
       {detalheLogAberto && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end justify-center z-[200] modal-overlay">
-          <div className="bg-white rounded-t-3xl w-full max-h-[88vh] overflow-y-auto overflow-x-hidden modal-sheet">
-            <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-4 py-4 flex items-center justify-between">
-              <h2 className="text-base font-bold flex items-center gap-2">
-                <Clock className="w-4 h-4 text-primary-600" />
-                Detalhes da importação
-              </h2>
-              <button onClick={fecharDetalhes} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+        <BottomSheet sheetClassName="max-h-[88vh] overflow-y-auto overflow-x-hidden" onClose={fecharDetalhes}>
+          <div className="sticky top-0 z-10 bg-white border-b border-gray-100 px-4 py-4 flex items-center justify-between">
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <Clock className="w-4 h-4 text-primary-600" />
+              Detalhes da importação
+            </h2>
+            <button onClick={fecharDetalhes} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-            <div className="p-4 space-y-2 pb-10">
-              {!carregandoDetalhe && detalheComparacao && detalheComparacao.length > 0 && (
-                <div className="space-y-3 mb-3">
-                  {detalheComparacao.map(c => (
-                    <ComparacaoPrevisaoCard key={`${c.cartao}-${c.fatura}`} comparacao={c} logId={detalheLogAberto} />
-                  ))}
+          <div className="p-4 space-y-2 pb-10">
+            {!carregandoDetalhe && detalheComparacao && detalheComparacao.length > 0 && (
+              <div className="space-y-3 mb-3">
+                {detalheComparacao.map(c => (
+                  <ComparacaoPrevisaoCard key={`${c.cartao}-${c.fatura}`} comparacao={c} logId={detalheLogAberto} />
+                ))}
+              </div>
+            )}
+
+            {!carregandoDetalhe && detalheLinhas && detalheLinhas.length > 0 && (
+              <div className="space-y-2 mb-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
+                    placeholder="Buscar por descrição..."
+                    value={filtroBuscaDetalhe}
+                    onChange={(e) => setFiltroBuscaDetalhe(e.target.value)}
+                  />
                 </div>
-              )}
-
-              {!carregandoDetalhe && detalheLinhas && detalheLinhas.length > 0 && (
-                <div className="space-y-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <FilterSelect
+                    value={filtroDecisaoDetalhe}
+                    onChange={v => setFiltroDecisaoDetalhe(v)}
+                    options={[
+                      { value: '', label: 'Status (todos)' },
+                      ...Array.from(new Set(detalheLinhas.map(l => l.decisao))).map(d => ({
+                        value: d,
+                        label: DECISAO_INFO[d].label,
+                      })),
+                    ]}
+                  />
+                  {filtrosDetalheAtivos && (
+                    <button
+                      onClick={() => {
+                        setFiltroBuscaDetalhe('')
+                        setFiltroDecisaoDetalhe('')
+                        setFiltroValorMinDetalhe('')
+                        setFiltroDataDetalhe('')
+                      }}
+                      className="shrink-0 text-xs text-red-500 hover:text-red-600 font-semibold px-2 py-2 transition-colors"
+                    >
+                      Limpar
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
+                    placeholder="Valor mínimo"
+                    value={filtroValorMinDetalhe}
+                    onChange={(e) => setFiltroValorMinDetalhe(mascaraMoeda(e.target.value))}
+                  />
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                     <input
-                      type="text"
-                      className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                      placeholder="Buscar por descrição..."
-                      value={filtroBuscaDetalhe}
-                      onChange={(e) => setFiltroBuscaDetalhe(e.target.value)}
+                      type="date"
+                      className="w-full bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow appearance-none"
+                      value={filtroDataDetalhe}
+                      onChange={(e) => setFiltroDataDetalhe(e.target.value)}
                     />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <FilterSelect
-                      value={filtroDecisaoDetalhe}
-                      onChange={v => setFiltroDecisaoDetalhe(v)}
-                      options={[
-                        { value: '', label: 'Status (todos)' },
-                        ...Array.from(new Set(detalheLinhas.map(l => l.decisao))).map(d => ({
-                          value: d,
-                          label: DECISAO_INFO[d].label,
-                        })),
-                      ]}
-                    />
-                    {filtrosDetalheAtivos && (
-                      <button
-                        onClick={() => {
-                          setFiltroBuscaDetalhe('')
-                          setFiltroDecisaoDetalhe('')
-                          setFiltroValorMinDetalhe('')
-                          setFiltroDataDetalhe('')
-                        }}
-                        className="shrink-0 text-xs text-red-500 hover:text-red-600 font-semibold px-2 py-2 transition-colors"
-                      >
-                        Limpar
-                      </button>
+                    {!filtroDataDetalhe && (
+                      <div className="absolute inset-0 flex items-center gap-1.5 px-3 pointer-events-none">
+                        <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
+                        <span className="text-sm text-gray-400">Data</span>
+                      </div>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                      placeholder="Valor mínimo"
-                      value={filtroValorMinDetalhe}
-                      onChange={(e) => setFiltroValorMinDetalhe(mascaraMoeda(e.target.value))}
-                    />
-                    <div className="relative">
-                      <input
-                        type="date"
-                        className="w-full bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow appearance-none"
-                        value={filtroDataDetalhe}
-                        onChange={(e) => setFiltroDataDetalhe(e.target.value)}
-                      />
-                      {!filtroDataDetalhe && (
-                        <div className="absolute inset-0 flex items-center gap-1.5 px-3 pointer-events-none">
-                          <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
-                          <span className="text-sm text-gray-400">Data</span>
-                        </div>
+                </div>
+              </div>
+            )}
+
+            {carregandoDetalhe ? (
+              <div className="py-10 flex justify-center">
+                <div className="w-6 h-6 rounded-full border-[3px] border-primary-200 border-t-primary-600 animate-spin" />
+              </div>
+            ) : !detalheLinhas || detalheLinhas.length === 0 ? (
+              <div className="py-8 text-center">
+                <p className="text-sm text-gray-400">Detalhes não disponíveis — resultados de validação ficam disponíveis por até 2 dias após a importação.</p>
+              </div>
+            ) : detalheLinhasFiltradas && detalheLinhasFiltradas.length === 0 ? (
+              <div className="py-8 text-center">
+                <p className="text-sm text-gray-400">Nenhuma compra encontrada para os filtros aplicados.</p>
+              </div>
+            ) : (
+              detalheLinhasFiltradas!.map(linha => {
+                const info = DECISAO_INFO[linha.decisao]
+                const acaoDisponivel = acaoParaLinha(linha.decisao)
+                const isRevertendo = revertendoId === linha.id
+                return (
+                  <div key={linha.id} className="bg-gray-50 border border-gray-100 rounded-2xl p-3 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-medium text-gray-800 truncate">{linha.descricao}</span>
+                      {linha.valor != null && (
+                        <span className="text-sm font-semibold text-gray-700 whitespace-nowrap num shrink-0">
+                          {formatBRL(Number(linha.valor))}
+                        </span>
                       )}
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {carregandoDetalhe ? (
-                <div className="py-10 flex justify-center">
-                  <div className="w-6 h-6 rounded-full border-[3px] border-primary-200 border-t-primary-600 animate-spin" />
-                </div>
-              ) : !detalheLinhas || detalheLinhas.length === 0 ? (
-                <div className="py-8 text-center">
-                  <p className="text-sm text-gray-400">Detalhes não disponíveis — resultados de validação ficam disponíveis por até 2 dias após a importação.</p>
-                </div>
-              ) : detalheLinhasFiltradas && detalheLinhasFiltradas.length === 0 ? (
-                <div className="py-8 text-center">
-                  <p className="text-sm text-gray-400">Nenhuma compra encontrada para os filtros aplicados.</p>
-                </div>
-              ) : (
-                detalheLinhasFiltradas!.map(linha => {
-                  const info = DECISAO_INFO[linha.decisao]
-                  const acaoDisponivel = acaoParaLinha(linha.decisao)
-                  const isRevertendo = revertendoId === linha.id
-                  return (
-                    <div key={linha.id} className="bg-gray-50 border border-gray-100 rounded-2xl p-3 space-y-1.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-medium text-gray-800 truncate">{linha.descricao}</span>
-                        {linha.valor != null && (
-                          <span className="text-sm font-semibold text-gray-700 whitespace-nowrap num shrink-0">
-                            {formatBRL(Number(linha.valor))}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {linha.data_compra && (
+                          <span className="text-xs text-gray-400">
+                            {new Date(linha.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
+                        <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${info.classes}`}>{info.label}</span>
+                        {linha.revertido_em && (
+                          <span className="text-xs text-gray-400">
+                            revertido em {new Date(linha.revertido_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {linha.data_compra && (
-                            <span className="text-xs text-gray-400">
-                              {new Date(linha.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')}
-                            </span>
+                      {linha.decisao === 'conflito' ? (
+                        <span className="text-xs text-amber-600 shrink-0">Resolva pelo sino de notificações</span>
+                      ) : acaoDisponivel ? (
+                        <button
+                          onClick={() => pedirAcaoLinha(linha.id, acaoDisponivel.acao, acaoDisponivel.destrutiva)}
+                          disabled={isRevertendo}
+                          className="text-xs font-semibold text-primary-600 hover:text-primary-700 disabled:opacity-50 flex items-center gap-1 shrink-0"
+                        >
+                          {isRevertendo ? (
+                            <span className="w-3 h-3 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
+                          ) : acaoDisponivel.destrutiva ? (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          ) : (
+                            <RotateCcw className="w-3.5 h-3.5" />
                           )}
-                          <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${info.classes}`}>{info.label}</span>
-                          {linha.revertido_em && (
-                            <span className="text-xs text-gray-400">
-                              revertido em {new Date(linha.revertido_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          )}
-                        </div>
-                        {linha.decisao === 'conflito' ? (
-                          <span className="text-xs text-amber-600 shrink-0">Resolva pelo sino de notificações</span>
-                        ) : acaoDisponivel ? (
-                          <button
-                            onClick={() => pedirAcaoLinha(linha.id, acaoDisponivel.acao, acaoDisponivel.destrutiva)}
-                            disabled={isRevertendo}
-                            className="text-xs font-semibold text-primary-600 hover:text-primary-700 disabled:opacity-50 flex items-center gap-1 shrink-0"
-                          >
-                            {isRevertendo ? (
-                              <span className="w-3 h-3 rounded-full border-2 border-primary-200 border-t-primary-600 animate-spin" />
-                            ) : acaoDisponivel.destrutiva ? (
-                              <Trash2 className="w-3.5 h-3.5" />
-                            ) : (
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            )}
-                            {acaoDisponivel.label}
-                          </button>
-                        ) : null}
-                      </div>
-
-                      {linha.registro_conflitante && (
-                        <p className="text-xs text-gray-500 bg-white border border-gray-100 rounded-lg px-2 py-1">
-                          Já existe: &quot;{linha.registro_conflitante.descricao}&quot; · {formatBRL(Number(linha.registro_conflitante.valor))} · {new Date(linha.registro_conflitante.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')} · {STATUS_LABELS[linha.registro_conflitante.status] ?? linha.registro_conflitante.status.toLowerCase()}
-                        </p>
-                      )}
-
-                      {erroLinha?.id === linha.id && (
-                        <p className="text-xs text-red-600 bg-red-50 rounded-lg px-2 py-1">{erroLinha.mensagem}</p>
-                      )}
-
-                      {confirmarAcao?.linhaId === linha.id && (
-                        <div className="bg-red-50 rounded-xl p-2.5 space-y-2">
-                          <p className="text-xs text-red-700">
-                            Confirma a ação &quot;{acaoDisponivel?.label}&quot;? Essa ação altera dados reais em transações.
-                          </p>
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => executarAcaoLinha(linha.id, confirmarAcao.acao)}
-                              className="flex-1 bg-red-600 text-white text-xs font-semibold py-1.5 rounded-lg hover:bg-red-800 transition-all"
-                            >
-                              Confirmar
-                            </button>
-                            <button
-                              onClick={() => setConfirmarAcao(null)}
-                              className="flex-1 bg-white border border-gray-200 text-gray-600 text-xs font-medium py-1.5 rounded-lg hover:bg-gray-50 transition-all"
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        </div>
-                      )}
+                          {acaoDisponivel.label}
+                        </button>
+                      ) : null}
                     </div>
-                  )
-                })
-              )}
-            </div>
+
+                    {linha.registro_conflitante && (
+                      <p className="text-xs text-gray-500 bg-white border border-gray-100 rounded-lg px-2 py-1">
+                        Já existe: &quot;{linha.registro_conflitante.descricao}&quot; · {formatBRL(Number(linha.registro_conflitante.valor))} · {new Date(linha.registro_conflitante.data_compra + 'T12:00:00').toLocaleDateString('pt-BR')} · {STATUS_LABELS[linha.registro_conflitante.status] ?? linha.registro_conflitante.status.toLowerCase()}
+                      </p>
+                    )}
+
+                    {erroLinha?.id === linha.id && (
+                      <p className="text-xs text-red-600 bg-red-50 rounded-lg px-2 py-1">{erroLinha.mensagem}</p>
+                    )}
+
+                    {confirmarAcao?.linhaId === linha.id && (
+                      <div className="bg-red-50 rounded-xl p-2.5 space-y-2">
+                        <p className="text-xs text-red-700">
+                          Confirma a ação &quot;{acaoDisponivel?.label}&quot;? Essa ação altera dados reais em transações.
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => executarAcaoLinha(linha.id, confirmarAcao.acao)}
+                            className="flex-1 bg-red-600 text-white text-xs font-semibold py-1.5 rounded-lg hover:bg-red-800 transition-all"
+                          >
+                            Confirmar
+                          </button>
+                          <button
+                            onClick={() => setConfirmarAcao(null)}
+                            className="flex-1 bg-white border border-gray-200 text-gray-600 text-xs font-medium py-1.5 rounded-lg hover:bg-gray-50 transition-all"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })
+            )}
           </div>
-        </div>
-        </ModalPortal>
+        </BottomSheet>
       )}
 
     </div>

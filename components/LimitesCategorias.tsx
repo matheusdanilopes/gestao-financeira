@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { format, startOfMonth, addMonths } from 'date-fns'
 import { Target } from 'lucide-react'
@@ -110,9 +111,9 @@ export default function LimitesCategorias({ mesAtual, cartao1Nome = 'Cartão 1',
     <div className="h-40 flex flex-col items-center justify-center gap-2 text-gray-400 text-center px-4">
       <Target className="w-8 h-8 opacity-30" />
       <span className="text-sm">Nenhum limite de categoria configurado</span>
-      <a href="/configuracoes" className="text-xs text-amber-600 underline">
+      <Link href="/configuracoes" className="text-xs text-amber-600 underline">
         Definir limites
-      </a>
+      </Link>
     </div>
   ) : (
     <>

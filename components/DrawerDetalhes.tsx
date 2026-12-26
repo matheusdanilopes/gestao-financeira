@@ -1,7 +1,9 @@
 'use client'
 
 import { X } from 'lucide-react'
-import ModalPortal from '@/components/ModalPortal'
+import { BottomSheet } from '@/components/BottomSheet'
+import SelectField from '@/components/SelectField'
+import { CAMPO_COMPACTO } from '@/lib/estilosUi'
 import { useState, useMemo, useEffect } from 'react'
 import { useFormatarValor } from '@/components/ValoresOcultos'
 
@@ -158,14 +160,10 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
     }
   }
 
-  const filterSelectClass = "w-full text-sm border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-400 dark:focus:ring-primary-500 focus:border-transparent transition-shadow duration-150"
-
   return (
-    <>
-      <ModalPortal>
-      <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-[190] modal-overlay" onClick={onClose} />
-
-      <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl shadow-float z-[200] max-h-[84vh] overflow-y-auto modal-sheet">
+    <BottomSheet onClose={onClose} sheetClassName="max-h-[84vh] overflow-y-auto">
+      {close => (
+        <>
         {/* Cabeçalho fixo — drag handle + título + filtros em um único bloco sticky,
             sem fresta entre blocos por onde a lista poderia aparecer por trás */}
         <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
@@ -180,7 +178,7 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{dados.mes}</p>
             </div>
             <button
-              onClick={onClose}
+              onClick={close}
               className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors active:scale-90"
               aria-label="Fechar"
             >
@@ -192,15 +190,13 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
           <div className="flex gap-2.5">
             <div className="flex-1">
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-500 mb-1.5">Filtrar por</label>
-              <select
+              <SelectField
+                ariaLabel="Filtrar por"
                 value={filtroCampo}
-                onChange={e => handleCampoChange(e.target.value as CampoFiltro)}
-                className={filterSelectClass}
-              >
-                {CAMPOS_FILTRO.map(c => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
+                onChange={v => handleCampoChange(v as CampoFiltro)}
+                options={CAMPOS_FILTRO}
+                className={CAMPO_COMPACTO}
+              />
             </div>
             <div className="flex-1">
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-500 mb-1.5">Valor</label>
@@ -210,35 +206,29 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
                   value={filtroValor}
                   onChange={e => setFiltroValor(e.target.value)}
                   placeholder="Buscar descrição..."
-                  className={filterSelectClass}
+                  className={CAMPO_COMPACTO}
                 />
               ) : (
-                <select
-                  value={filtroValor}
-                  onChange={e => setFiltroValor(e.target.value)}
-                  className={filterSelectClass}
-                >
-                  {valoresDisponiveis.map(v => (
-                    <option key={v} value={v}>
-                      {v === 'Todos' ? 'Todos' : labelValor(filtroCampo, v, labelsCartao)}
-                    </option>
-                  ))}
-                </select>
+                <SelectField
+                ariaLabel="Valor do filtro"
+                value={filtroValor}
+                onChange={setFiltroValor}
+                options={valoresDisponiveis.map(v => ({ value: v, label: v === 'Todos' ? 'Todos' : labelValor(filtroCampo, v, labelsCartao) }))}
+                className={CAMPO_COMPACTO}
+              />
               )}
             </div>
           </div>
           <div className="flex gap-2.5">
             <div className="flex-1">
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-500 mb-1.5">Filtrar por (2)</label>
-              <select
+              <SelectField
+                ariaLabel="Filtrar por (2)"
                 value={filtroCampo2}
-                onChange={e => handleCampo2Change(e.target.value as CampoFiltro)}
-                className={filterSelectClass}
-              >
-                {CAMPOS_FILTRO.filter(c => c.value !== filtroCampo).map(c => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
+                onChange={v => handleCampo2Change(v as CampoFiltro)}
+                options={CAMPOS_FILTRO.filter(c => c.value !== filtroCampo)}
+                className={CAMPO_COMPACTO}
+              />
             </div>
             <div className="flex-1">
               <label className="block text-xs font-medium text-gray-500 dark:text-gray-500 mb-1.5">Valor (2)</label>
@@ -248,20 +238,16 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
                   value={filtroValor2}
                   onChange={e => setFiltroValor2(e.target.value)}
                   placeholder="Buscar descrição..."
-                  className={filterSelectClass}
+                  className={CAMPO_COMPACTO}
                 />
               ) : (
-                <select
-                  value={filtroValor2}
-                  onChange={e => setFiltroValor2(e.target.value)}
-                  className={filterSelectClass}
-                >
-                  {valoresDisponiveis2.map(v => (
-                    <option key={v} value={v}>
-                      {v === 'Todos' ? 'Todos' : labelValor(filtroCampo2, v, labelsCartao)}
-                    </option>
-                  ))}
-                </select>
+                <SelectField
+                ariaLabel="Valor do filtro (2)"
+                value={filtroValor2}
+                onChange={setFiltroValor2}
+                options={valoresDisponiveis2.map(v => ({ value: v, label: v === 'Todos' ? 'Todos' : labelValor(filtroCampo2, v, labelsCartao) }))}
+                className={CAMPO_COMPACTO}
+              />
               )}
             </div>
           </div>
@@ -321,8 +307,8 @@ export default function DrawerDetalhes({ aberto, onClose, dados, cartaoLabels }:
             <p className="text-gray-400 dark:text-gray-500 text-sm text-center py-6">Nenhum item encontrado para este filtro.</p>
           )}
         </div>
-      </div>
-      </ModalPortal>
-    </>
+        </>
+      )}
+    </BottomSheet>
   )
 }

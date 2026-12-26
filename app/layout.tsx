@@ -12,6 +12,8 @@ import { MesProvider } from '@/components/MesProvider'
 import { CategorizacaoProvider } from '@/components/CategorizacaoProvider'
 import { ImportacaoScriptProvider } from '@/components/ImportacaoScriptProvider'
 import { RefreshProvider } from '@/components/RefreshProvider'
+import { ConfirmProvider } from '@/components/ConfirmSheet'
+import { ToastProvider } from '@/components/ToastProvider'
 import ClientShell from '@/components/ClientShell'
 
 export const viewport: Viewport = {
@@ -114,9 +116,13 @@ export default function RootLayout({
             <MesProvider>
               <CategorizacaoProvider>
                 <ImportacaoScriptProvider>
-                  <ClientShell>
-                    {children}
-                  </ClientShell>
+                  <ToastProvider>
+                    <ConfirmProvider>
+                      <ClientShell>
+                        {children}
+                      </ClientShell>
+                    </ConfirmProvider>
+                  </ToastProvider>
                 </ImportacaoScriptProvider>
               </CategorizacaoProvider>
             </MesProvider>

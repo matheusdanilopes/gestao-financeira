@@ -1,9 +1,16 @@
 'use client'
 
-import { useState, useEffect, useRef, Suspense, useCallback, type FormEvent, type ReactNode, type ChangeEvent } from 'react'
+import { useState, useEffect, useRef, Suspense, useCallback, type FormEvent, type ChangeEvent } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { Heart, Plus, Check, ExternalLink, X, Search, RotateCcw, ChevronDown, Camera, Loader2 } from 'lucide-react'
-import ModalPortal from '@/components/ModalPortal'
+import { BTN_CANCELAR, BTN_PRIMARIO } from '@/lib/estilosUi'
+import { BottomSheet } from '@/components/BottomSheet'
+import { useConfirmar } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import SelectField, { opcoesDe } from '@/components/SelectField'
+import FilterSelect from '@/components/FilterSelect'
+import EmptyState from '@/components/EmptyState'
+import BotaoExcluir, { BotaoExcluirMouse } from '@/components/BotaoExcluir'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { RealizarButton } from '@/components/RealizarButton'
 import { fireWishlistConfetti } from '@/lib/confetti'
@@ -99,44 +106,6 @@ function inferirParceiro(emailAtual: string | null): string | null {
   return null
 }
 
-// ── Toast ─────────────────────────────────────────────────────────────────────
-
-function Toast({
-  mensagem,
-  icone,
-  onDesfazer,
-  onClose,
-}: {
-  mensagem: ReactNode
-  icone: ReactNode
-  onDesfazer: () => void
-  onClose: () => void
-}) {
-  return (
-    <div className="fixed bottom-24 left-4 right-4 z-[300] max-w-md mx-auto toast-enter">
-      <div className="flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-4 py-3.5 shadow-float">
-        <span className="flex-none">{icone}</span>
-        <p className="flex-1 text-sm font-medium truncate">{mensagem}</p>
-        <button
-          type="button"
-          onClick={onDesfazer}
-          className="text-xs font-semibold text-primary-300 hover:text-primary-200 py-1 px-2 rounded-lg transition-colors"
-        >
-          Desfazer
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-gray-500 hover:text-gray-300 transition-colors"
-          aria-label="Fechar"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </div>
-  )
-}
-
 // ── Emoji Picker ──────────────────────────────────────────────────────────────
 
 function EmojiPicker({ selected, onSelect }: { selected: string; onSelect: (e: string) => void }) {
@@ -177,6 +146,7 @@ function ModalWishlist({
   isOnline,
   onClose,
   onSalvar,
+  onExcluir,
 }: {
   item: WishlistItem | null
   criadorPadrao: string | null
@@ -184,6 +154,7 @@ function ModalWishlist({
   isOnline: boolean
   onClose: () => void
   onSalvar: (form: ModalForm) => Promise<void>
+  onExcluir?: () => void
 }) {
   const nomeRef = useRef<HTMLInputElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -258,290 +229,278 @@ function ModalWishlist({
   }
 
   return (
-    <ModalPortal>
-      <div
-        className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center modal-overlay"
-        style={{ background: 'rgba(0,0,0,0.5)' }}
-        onClick={e => e.target === e.currentTarget && onClose()}
-      >
-        <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col modal-sheet sm:modal-center">
-          {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-none">
-            <h2 className="text-base font-semibold text-gray-900">
-              {item ? 'Editar desejo' : 'Novo desejo'}
-            </h2>
-            <button type="button" onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 transition-colors">
-              <X className="w-4 h-4" />
+    <BottomSheet variante="dialogo" sheetClassName="sm:max-w-md overflow-hidden flex flex-col" onClose={onClose}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-none">
+        <h2 className="text-base font-semibold text-gray-900">
+          {item ? 'Editar desejo' : 'Novo desejo'}
+        </h2>
+        <button type="button" onClick={onClose}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 transition-colors">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Scrollable body */}
+      <div className="flex-1 overflow-y-auto">
+        <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
+
+          {/* Identificação por IA — fluxo alternativo para iOS (sem Web Share Target) */}
+          {isOnline && (
+            <div>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleImagemSelecionada}
+              />
+              {imagemPreview ? (
+                <div className="relative h-24 rounded-xl overflow-hidden border border-gray-200">
+                  <img src={imagemPreview} alt="" className="w-full h-full object-cover" />
+                  {identificando && (
+                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center gap-1.5">
+                      <Loader2 className="w-4 h-4 text-white animate-spin" />
+                      <span className="text-xs text-white font-medium">Identificando…</span>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setImagemPreview(null)}
+                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"
+                  >
+                    <X className="w-3 h-3 text-white" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={identificando}
+                  className="w-full py-2.5 rounded-2xl border-2 border-dashed border-gray-200
+                             flex items-center justify-center gap-2 text-sm font-semibold text-gray-400
+                             hover:border-primary-300 hover:text-primary-500 transition-colors
+                             active:scale-[0.99] disabled:opacity-50"
+                >
+                  <Camera className="w-4 h-4" strokeWidth={2} />
+                  Identificar com IA
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Emoji + Nome */}
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">
+              Nome <span className="text-red-400">*</span>
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEmojiAberto(v => !v)}
+                className={`flex-none w-11 h-11 rounded-xl border flex items-center justify-center text-xl
+                            transition-colors ${emojiAberto ? 'border-primary-400 bg-primary-50' : 'border-gray-200 hover:bg-gray-50'}`}
+                aria-label="Escolher emoji"
+              >
+                {form.emoji || '✨'}
+              </button>
+              <input
+                ref={nomeRef}
+                type="text"
+                value={form.nome}
+                onChange={e => setField('nome', e.target.value)}
+                placeholder="Ex: AirPods Pro"
+                required
+                className="flex-1 px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
+                           placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
+              />
+            </div>
+            {emojiAberto && (
+              <div className="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <EmojiPicker selected={form.emoji} onSelect={e => { setField('emoji', e); setEmojiAberto(false) }} />
+                {form.emoji && (
+                  <button type="button" onClick={() => setField('emoji', '')}
+                    className="mt-2 text-xs text-gray-400 hover:text-red-500 w-full text-center transition-colors">
+                    Remover emoji
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Prioridade */}
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">Prioridade</label>
+            <div className="flex gap-2">
+              {(Object.keys(PRIORIDADE) as Prioridade[]).map(p => {
+                const cfg = PRIORIDADE[p]
+                const ativo = form.prioridade === p
+                return (
+                  <button key={p} type="button" onClick={() => setField('prioridade', p)}
+                    className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-all duration-150
+                                ${ativo ? `${cfg.bg} ${cfg.text} border-current` : 'bg-gray-50 text-gray-400 border-transparent hover:bg-gray-100'}`}>
+                    {cfg.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Valor estimado */}
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">Valor estimado</label>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium">R$</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={form.valor_estimado}
+                onChange={e => setField('valor_estimado', mascaraMoeda(e.target.value))}
+                placeholder="0,00"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
+                           placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
+              />
+            </div>
+          </div>
+
+          {/* Toggle detalhes */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setDetalhesAbertos(v => !v)}
+              className="flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors py-1"
+            >
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${detalhesAbertos ? 'rotate-180' : ''}`}
+                strokeWidth={2.5}
+              />
+              Detalhes
             </button>
           </div>
 
-          {/* Scrollable body */}
-          <div className="flex-1 overflow-y-auto">
-            <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
+          {/* Detalhes colapsáveis */}
+          {detalhesAbertos && (
+            <>
+              {/* Categoria */}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Categoria</label>
+                <SelectField
+                  ariaLabel="Categoria"
+                  value={form.categoria}
+                  onChange={v => setField('categoria', v)}
+                  options={[
+                    { value: '', label: 'Sem categoria' },
+                    ...opcoesDe(form.categoria && !CATEGORIAS.includes(form.categoria)
+                      ? [form.categoria, ...CATEGORIAS]
+                      : CATEGORIAS),
+                  ]}
+                />
+              </div>
 
-              {/* Identificação por IA — fluxo alternativo para iOS (sem Web Share Target) */}
-              {isOnline && (
+              {/* Nota */}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Nota</label>
+                <textarea
+                  value={form.nota}
+                  onChange={e => setField('nota', e.target.value)}
+                  placeholder="Observações, contexto, qual modelo…"
+                  rows={2}
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-gray-900 resize-none
+                             placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
+                />
+              </div>
+
+              {/* Link */}
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Link de referência</label>
+                <input
+                  type="text"
+                  value={form.link_ref}
+                  onChange={e => setField('link_ref', e.target.value)}
+                  placeholder="https://..."
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
+                             placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
+                />
+              </div>
+
+              {/* Criador */}
+              {usuariosConhecidos.length > 0 && (
                 <div>
-                  <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={handleImagemSelecionada}
-                  />
-                  {imagemPreview ? (
-                    <div className="relative h-24 rounded-xl overflow-hidden border border-gray-200">
-                      <img src={imagemPreview} alt="" className="w-full h-full object-cover" />
-                      {identificando && (
-                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center gap-1.5">
-                          <Loader2 className="w-4 h-4 text-white animate-spin" />
-                          <span className="text-xs text-white font-medium">Identificando…</span>
-                        </div>
-                      )}
+                  <label className="block text-xs font-medium text-gray-500 mb-1.5">Adicionado por</label>
+                  <div className="flex gap-2 mb-2">
+                    {usuariosConhecidos.map(email => {
+                      const isAtivo = form.criado_por === email
+                      const cor = corUsuario(email)
+                      return (
+                        <button
+                          key={email}
+                          type="button"
+                          onClick={() => setField('criado_por', email)}
+                          className={`flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all
+                                      ${isAtivo
+                                        ? `${cor} ring-2 ring-inset ring-current`
+                                        : 'bg-gray-50 text-gray-600'}`}
+                        >
+                          <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none
+                                           ${isAtivo ? 'bg-white/40' : cor}`}>
+                            {isAtivo
+                              ? <Check className="w-4 h-4" strokeWidth={3} />
+                              : nomeCurto(email)[0]
+                            }
+                          </span>
+                          <span className="text-sm font-semibold truncate">{nomeCurto(email)}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {/* Desejo mútuo */}
+                  {(() => {
+                    const isConjunto = form.criado_por === 'conjunto'
+                    return (
                       <button
                         type="button"
-                        onClick={() => setImagemPreview(null)}
-                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"
+                        onClick={() => setField('criado_por', isConjunto ? (criadorPadrao ?? null) : 'conjunto')}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all
+                                    ${isConjunto
+                                      ? 'bg-purple-100 text-purple-700 ring-2 ring-inset ring-current'
+                                      : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
                       >
-                        <X className="w-3 h-3 text-white" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => imageInputRef.current?.click()}
-                      disabled={identificando}
-                      className="w-full py-2.5 rounded-2xl border-2 border-dashed border-gray-200
-                                 flex items-center justify-center gap-2 text-sm font-semibold text-gray-400
-                                 hover:border-primary-300 hover:text-primary-500 transition-colors
-                                 active:scale-[0.99] disabled:opacity-50"
-                    >
-                      <Camera className="w-4 h-4" strokeWidth={2} />
-                      Identificar com IA
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Emoji + Nome */}
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">
-                  Nome <span className="text-red-400">*</span>
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEmojiAberto(v => !v)}
-                    className={`flex-none w-11 h-11 rounded-xl border flex items-center justify-center text-xl
-                                transition-colors ${emojiAberto ? 'border-primary-400 bg-primary-50' : 'border-gray-200 hover:bg-gray-50'}`}
-                    aria-label="Escolher emoji"
-                  >
-                    {form.emoji || '✨'}
-                  </button>
-                  <input
-                    ref={nomeRef}
-                    type="text"
-                    value={form.nome}
-                    onChange={e => setField('nome', e.target.value)}
-                    placeholder="Ex: AirPods Pro"
-                    required
-                    className="flex-1 px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
-                               placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
-                  />
-                </div>
-                {emojiAberto && (
-                  <div className="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <EmojiPicker selected={form.emoji} onSelect={e => { setField('emoji', e); setEmojiAberto(false) }} />
-                    {form.emoji && (
-                      <button type="button" onClick={() => setField('emoji', '')}
-                        className="mt-2 text-xs text-gray-400 hover:text-red-500 w-full text-center transition-colors">
-                        Remover emoji
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Prioridade */}
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Prioridade</label>
-                <div className="flex gap-2">
-                  {(Object.keys(PRIORIDADE) as Prioridade[]).map(p => {
-                    const cfg = PRIORIDADE[p]
-                    const ativo = form.prioridade === p
-                    return (
-                      <button key={p} type="button" onClick={() => setField('prioridade', p)}
-                        className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-all duration-150
-                                    ${ativo ? `${cfg.bg} ${cfg.text} border-current` : 'bg-gray-50 text-gray-400 border-transparent hover:bg-gray-100'}`}>
-                        {cfg.label}
+                        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none
+                                         ${isConjunto ? 'bg-white/40' : 'bg-purple-100 text-purple-700'}`}>
+                          {isConjunto
+                            ? <Check className="w-4 h-4" strokeWidth={3} />
+                            : <Heart className="w-4 h-4" fill="currentColor" strokeWidth={0} />
+                          }
+                        </span>
+                        <span className="text-sm font-semibold">Desejo mútuo (conjunto)</span>
                       </button>
                     )
-                  })}
+                  })()}
                 </div>
-              </div>
-
-              {/* Valor estimado */}
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Valor estimado</label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium">R$</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={form.valor_estimado}
-                    onChange={e => setField('valor_estimado', mascaraMoeda(e.target.value))}
-                    placeholder="0,00"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
-                               placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
-                  />
-                </div>
-              </div>
-
-              {/* Toggle detalhes */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setDetalhesAbertos(v => !v)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors py-1"
-                >
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${detalhesAbertos ? 'rotate-180' : ''}`}
-                    strokeWidth={2.5}
-                  />
-                  Detalhes
-                </button>
-              </div>
-
-              {/* Detalhes colapsáveis */}
-              {detalhesAbertos && (
-                <>
-                  {/* Categoria */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1.5">Categoria</label>
-                    <div className="relative">
-                      <select
-                        value={form.categoria}
-                        onChange={e => setField('categoria', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
-                                   bg-white focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent
-                                   appearance-none pr-10"
-                      >
-                        <option value="">Sem categoria</option>
-                        {CATEGORIAS.map(cat => (
-                          <option key={cat} value={cat}>{cat}</option>
-                        ))}
-                      </select>
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                        ▾
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Nota */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1.5">Nota</label>
-                    <textarea
-                      value={form.nota}
-                      onChange={e => setField('nota', e.target.value)}
-                      placeholder="Observações, contexto, qual modelo…"
-                      rows={2}
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-gray-900 resize-none
-                                 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
-                    />
-                  </div>
-
-                  {/* Link */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1.5">Link de referência</label>
-                    <input
-                      type="text"
-                      value={form.link_ref}
-                      onChange={e => setField('link_ref', e.target.value)}
-                      placeholder="https://..."
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-900
-                                 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent"
-                    />
-                  </div>
-
-                  {/* Criador */}
-                  {usuariosConhecidos.length > 0 && (
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1.5">Adicionado por</label>
-                      <div className="flex gap-2 mb-2">
-                        {usuariosConhecidos.map(email => {
-                          const isAtivo = form.criado_por === email
-                          const cor = corUsuario(email)
-                          return (
-                            <button
-                              key={email}
-                              type="button"
-                              onClick={() => setField('criado_por', email)}
-                              className={`flex-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all
-                                          ${isAtivo
-                                            ? `${cor} ring-2 ring-inset ring-current`
-                                            : 'bg-gray-50 text-gray-600'}`}
-                            >
-                              <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none
-                                               ${isAtivo ? 'bg-white/40' : cor}`}>
-                                {isAtivo
-                                  ? <Check className="w-4 h-4" strokeWidth={3} />
-                                  : nomeCurto(email)[0]
-                                }
-                              </span>
-                              <span className="text-sm font-semibold truncate">{nomeCurto(email)}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                      {/* Desejo mútuo */}
-                      {(() => {
-                        const isConjunto = form.criado_por === 'conjunto'
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => setField('criado_por', isConjunto ? (criadorPadrao ?? null) : 'conjunto')}
-                            className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all
-                                        ${isConjunto
-                                          ? 'bg-purple-100 text-purple-700 ring-2 ring-inset ring-current'
-                                          : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
-                          >
-                            <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none
-                                             ${isConjunto ? 'bg-white/40' : 'bg-purple-100 text-purple-700'}`}>
-                              {isConjunto
-                                ? <Check className="w-4 h-4" strokeWidth={3} />
-                                : <Heart className="w-4 h-4" fill="currentColor" strokeWidth={0} />
-                              }
-                            </span>
-                            <span className="text-sm font-semibold">Desejo mútuo (conjunto)</span>
-                          </button>
-                        )
-                      })()}
-                    </div>
-                  )}
-                </>
               )}
+            </>
+          )}
 
-              {erro && (
-                <p className="text-xs text-red-500 bg-red-50 rounded-xl px-3 py-2 font-medium">{erro}</p>
-              )}
+          {erro && (
+            <p className="text-xs text-red-500 bg-red-50 rounded-xl px-3 py-2 font-medium">{erro}</p>
+          )}
 
-              {/* Ações */}
-              <div className="flex gap-3 pt-1 pb-safe">
-                <button type="button" onClick={onClose}
-                  className="flex-1 py-3.5 rounded-2xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97]">
-                  Cancelar
-                </button>
-                <button type="submit" disabled={!form.nome.trim() || salvando}
-                  className="flex-1 py-3.5 rounded-xl bg-primary-600 text-white text-sm font-semibold disabled:opacity-50 hover:bg-primary-700 transition-colors active:scale-[0.97]">
-                  {salvando ? 'Salvando…' : 'Salvar'}
-                </button>
-              </div>
-            </form>
+            {onExcluir && <BotaoExcluir className="" onClick={onExcluir}>Excluir desejo</BotaoExcluir>}
+
+            {/* Ações */}
+          <div className="flex gap-3 pt-1 pb-safe">
+            <button type="button" onClick={onClose}
+              className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button type="submit" disabled={!form.nome.trim() || salvando}
+              className={BTN_PRIMARIO}>
+              {salvando ? 'Salvando…' : 'Salvar'}
+            </button>
           </div>
-        </div>
+        </form>
       </div>
-    </ModalPortal>
+    </BottomSheet>
   )
 }
 
@@ -773,10 +732,12 @@ function WishlistCard({
 function CardRealizado({
   item,
   onExcluir,
+  onPedirExclusao,
   onRestaurar,
 }: {
   item: WishlistItem
   onExcluir: (id: string) => unknown
+  onPedirExclusao: (item: WishlistItem) => unknown
   onRestaurar: (id: string) => unknown
 }) {
   return (
@@ -800,6 +761,7 @@ function CardRealizado({
             <RotateCcw className="w-3 h-3" strokeWidth={2} />
             Restaurar
           </button>
+          <BotaoExcluirMouse label={`Excluir ${item.nome}`} onClick={() => onPedirExclusao(item)} />
         </div>
 
         {/* Metadados */}
@@ -829,77 +791,6 @@ function CardRealizado({
   )
 }
 
-// ── FilterSelect ─────────────────────────────────────────────────────────────
-
-function FilterSelect({
-  value,
-  onChange,
-  options,
-}: {
-  value: string
-  onChange: (v: string) => void
-  options: { value: string; label: string }[]
-}) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  const isActive = value !== options[0]?.value
-  const activeLabel = options.find(o => o.value === value)?.label ?? options[0]?.label
-
-  useEffect(() => {
-    if (!open) return
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [open])
-
-  return (
-    <div ref={ref} className="relative flex-1 min-w-0">
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        className={`w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold
-                    transition-all duration-150 border
-                    ${isActive
-                      ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
-                      : 'bg-gray-100 text-gray-600 border-transparent hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'}`}
-      >
-        <span className="truncate">{activeLabel}</span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 flex-none transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          strokeWidth={2.5}
-        />
-      </button>
-
-      {open && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white dark:bg-gray-900
-                        rounded-xl shadow-lg border border-gray-100 dark:border-gray-700
-                        z-50 overflow-hidden py-1">
-          {options.map(opt => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => { onChange(opt.value); setOpen(false) }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left transition-colors
-                          ${opt.value === value
-                            ? 'text-primary-700 font-semibold bg-primary-50 dark:bg-primary-900/20 dark:text-primary-300'
-                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'}`}
-            >
-              <span className="w-3.5 h-3.5 flex-none flex items-center justify-center">
-                {opt.value === value && (
-                  <Check className="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" strokeWidth={2.5} />
-                )}
-              </span>
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ── Conteúdo principal ────────────────────────────────────────────────────────
 
 function WishlistContent() {
@@ -911,7 +802,8 @@ function WishlistContent() {
   } = useWishlist()
   const isOnline = useOnline()
 
-  type ToastAtivo = { kind: 'realizou'; id: string; nome: string }
+  const showToast = useToast()
+  const confirmar = useConfirmar()
 
   type OrdemAtivos = 'padrao' | 'mais-novo' | 'mais-antigo'
 
@@ -1052,14 +944,8 @@ function WishlistContent() {
   const [busca, setBusca] = useState('')
   const [filtroCategoria, setFiltroCategoria] = useState<string | null>(null)
   const [filtroUsuario, setFiltroUsuario] = useState<string | null>(null)
-  const [activeToast, setActiveToast] = useState<ToastAtivo | null>(null)
   const [exitingId, setExitingId] = useState<string | null>(null)
   const [hintVisto, setHintVisto] = useState(true)
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  function clearToastTimer() {
-    if (toastTimerRef.current) { clearTimeout(toastTimerRef.current); toastTimerRef.current = null }
-  }
 
   useEffect(() => {
     if (!localStorage.getItem(HINT_KEY)) setHintVisto(false)
@@ -1134,6 +1020,8 @@ function WishlistContent() {
       return pOrder[a.prioridade] - pOrder[b.prioridade]
     })
 
+  const filtrando = !!(busca || filtroCategoria || filtroUsuario)
+
   const historicoDis = historico
     .filter(i => !filtroUsuario || i.criado_por === filtroUsuario)
 
@@ -1183,7 +1071,6 @@ function WishlistContent() {
   }
 
   async function handleRealizar(id: string, e: React.MouseEvent<HTMLButtonElement>) {
-    clearToastTimer()
     const item = ativos.find(i => i.id === id)
     if (!item) return
 
@@ -1192,27 +1079,34 @@ function WishlistContent() {
     setExitingId(id)
     await new Promise<void>(resolve => setTimeout(resolve, 920))
 
-    await marcarRealizado(id)
-    setExitingId(null)
+    try {
+      await marcarRealizado(id)
+    } catch {
+      showToast('Erro ao marcar como realizado', 'erro')
+      return
+    } finally {
+      setExitingId(null)
+    }
 
-    setActiveToast({ kind: 'realizou', id, nome: item.nome })
-    toastTimerRef.current = setTimeout(() => setActiveToast(null), 4000)
+    showToast(`“${item.nome}” realizado!`, 'ok', {
+      acao: { label: 'Desfazer', onClick: () => void desfazerRealizado(id) },
+    })
   }
 
-  function handleExcluir(id: string) {
-    excluir(id)
+  async function handleExcluir(id: string) {
+    try {
+      await excluir(id)
+      showToast('Desejo excluído')
+    } catch {
+      showToast('Erro ao excluir o desejo', 'erro')
+    }
   }
 
-  const handleDesfazer = useCallback(async () => {
-    clearToastTimer()
-    if (!activeToast) return
-    setActiveToast(null)
-    await desfazerRealizado(activeToast.id)
-  }, [activeToast, desfazerRealizado])
-
-  function handleFecharToast() {
-    clearToastTimer()
-    setActiveToast(null)
+  async function pedirExclusao(item: WishlistItem) {
+    const ok = await confirmar({ titulo: 'Remover este item?', descricao: `“${item.nome}” será excluído. Essa ação não pode ser desfeita.` })
+    if (!ok) return
+    fecharModal()
+    void handleExcluir(item.id)
   }
 
   const handleFavoritar = useCallback((id: string) => {
@@ -1390,34 +1284,29 @@ function WishlistContent() {
       {/* Content */}
       <div className="px-4 pt-3">
         {(aba === 'ativos' ? ativosFiltrados : historicoDis).length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 rounded-full bg-pink-50 flex items-center justify-center mb-4">
-              <Heart className="w-7 h-7 text-pink-300" strokeWidth={1.5} />
-            </div>
-            <p className="text-sm font-semibold text-gray-700 mb-1.5">
-              {aba === 'ativos'
-                ? (busca || filtroCategoria || filtroUsuario ? 'Nenhum resultado' : 'Nenhum desejo ainda')
-                : 'Nenhum desejo realizado'}
-            </p>
-            <p className="text-xs text-gray-400 max-w-[220px] leading-relaxed">
-              {aba === 'ativos'
-                ? (busca || filtroCategoria || filtroUsuario
-                    ? 'Tente outros termos ou filtros'
-                    : 'Adicione sonhos, eletrônicos, viagens — tudo que vocês querem conquistar')
-                : 'Seus desejos realizados aparecem aqui'}
-            </p>
-            {aba === 'ativos' && !busca && !filtroCategoria && !filtroUsuario && (
+          <EmptyState
+            icon={Heart}
+            iconClassName="text-pink-400"
+            title={aba === 'ativos'
+              ? (filtrando ? 'Nenhum resultado' : 'Nenhum desejo ainda')
+              : 'Nenhum desejo realizado'}
+            description={aba === 'ativos'
+              ? (filtrando
+                  ? 'Tente outros termos ou filtros'
+                  : 'Adicione sonhos, eletrônicos, viagens — tudo que vocês querem conquistar')
+              : 'Seus desejos realizados aparecem aqui'}
+            action={aba === 'ativos' && !filtrando && (
               <button
                 type="button"
                 onClick={() => { setItemEditando(null); setModalAberto(true) }}
-                className="mt-5 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold
                            hover:bg-primary-700 transition-colors active:scale-[0.97]"
               >
                 <Plus className="w-4 h-4" strokeWidth={2.5} />
                 Adicionar desejo
               </button>
             )}
-          </div>
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {aba === 'ativos'
@@ -1442,6 +1331,7 @@ function WishlistContent() {
                     key={item.id}
                     item={item}
                     onExcluir={handleExcluir}
+                    onPedirExclusao={pedirExclusao}
                     onRestaurar={desfazerRealizado}
                   />
                 ))
@@ -1459,18 +1349,10 @@ function WishlistContent() {
           isOnline={isOnline}
           onClose={fecharModal}
           onSalvar={handleSalvar}
+          onExcluir={itemEditando ? () => pedirExclusao(itemEditando) : undefined}
         />
       )}
 
-      {/* Toast de realizou com desfazer */}
-      {activeToast && (
-        <Toast
-          mensagem={<><span className="text-gray-300">&ldquo;{activeToast.nome}&rdquo;</span> realizado!</>}
-          icone={<Check className="w-4 h-4 text-green-400" strokeWidth={2.5} />}
-          onDesfazer={handleDesfazer}
-          onClose={handleFecharToast}
-        />
-      )}
     </div>
   )
 }

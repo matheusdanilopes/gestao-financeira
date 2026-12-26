@@ -27,8 +27,7 @@ export function hojeIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export const INPUT_CLASS =
-  'w-full text-sm border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-shadow'
+export { CAMPO_COMPACTO as INPUT_CLASS } from '@/lib/estilosUi'
 
 export const CARD_CLASS = 'bg-white dark:bg-gray-900 rounded-3xl shadow-soft dark:border-gray-800 p-4'
 

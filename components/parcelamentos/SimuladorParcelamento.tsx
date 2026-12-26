@@ -1,5 +1,7 @@
 'use client'
 
+import SelectField, { opcoesDe } from '@/components/SelectField'
+import { CAMPO_COMPACTO } from '@/lib/estilosUi'
 import { useEffect, useMemo, useState } from 'react'
 import { format, subMonths } from 'date-fns'
 import { ChevronDown, AlertTriangle, CheckCircle2 } from 'lucide-react'
@@ -149,24 +151,20 @@ export default function SimuladorParcelamento({ relatorio }: Props) {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <select
+            <SelectField
+              ariaLabel="Responsável pela compra"
               value={responsavel}
-              onChange={e => setResponsavel(e.target.value as Responsavel)}
-              aria-label="Responsável pela compra"
-              className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-shadow"
-            >
-              {RESPONSAVEIS.map(r => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <select
-              value={mesInicioIdx}
-              onChange={e => setMesInicioIdx(Number(e.target.value))}
-              aria-label="Mês da primeira parcela"
-              className="w-full text-sm border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-shadow"
-            >
-              {(relatorio?.projecao ?? []).map((m, i) => (
-                <option key={i} value={i}>1ª parcela em {formatarMes(m.mes)}</option>
-              ))}
-            </select>
+              onChange={v => setResponsavel(v as Responsavel)}
+              options={opcoesDe(RESPONSAVEIS)}
+              className={CAMPO_COMPACTO}
+            />
+            <SelectField
+              ariaLabel="Mês da primeira parcela"
+              value={String(mesInicioIdx)}
+              onChange={v => setMesInicioIdx(Number(v))}
+              options={(relatorio?.projecao ?? []).map((m, i) => ({ value: String(i), label: `1ª parcela em ${formatarMes(m.mes)}` }))}
+              className={CAMPO_COMPACTO}
+            />
           </div>
 
           {!relatorio || limites === null ? (

@@ -1,5 +1,6 @@
 'use client'
 
+import MonthField from '@/components/MonthField'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Pencil } from 'lucide-react'
 import { formatBRL, formatarMoedaInput, mascaraMoeda, parseMoeda } from '@/lib/format'
@@ -161,13 +162,23 @@ function FormFontes({ config, alvo, onFechar, onSalvo }: { config: ConfigFinanci
   const campo = (rotulo: string, k: keyof typeof v, tipo: 'moeda' | 'mes' | 'pct') => (
     <label className="block min-w-0">
       <span className="text-xs text-gray-500 dark:text-gray-400">{rotulo}</span>
-      <input
-        type={tipo === 'mes' ? 'month' : 'text'}
-        inputMode={tipo === 'moeda' ? 'numeric' : tipo === 'pct' ? 'decimal' : undefined}
-        value={v[k]}
-        onChange={set(k)}
-        className={`${INPUT_CLASS} mt-0.5`}
-      />
+      {tipo === 'mes' ? (
+        <MonthField
+          opcional
+          ariaLabel={rotulo}
+          value={v[k]}
+          onChange={mes => setV(s => ({ ...s, [k]: mes }))}
+          className={`${INPUT_CLASS} mt-0.5`}
+        />
+      ) : (
+        <input
+          type="text"
+          inputMode={tipo === 'moeda' ? 'numeric' : 'decimal'}
+          value={v[k]}
+          onChange={set(k)}
+          className={`${INPUT_CLASS} mt-0.5`}
+        />
+      )}
     </label>
   )
 
@@ -175,7 +186,7 @@ function FormFontes({ config, alvo, onFechar, onSalvo }: { config: ConfigFinanci
     <div className="mt-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 p-3 space-y-2">
       <label className="block">
         <span className="text-xs text-gray-500 dark:text-gray-400">Quitar até</span>
-        <input type="month" value={meta} onChange={e => setMeta(e.target.value)} className={`${INPUT_CLASS} mt-0.5`} />
+        <MonthField ariaLabel="Quitar até" value={meta} onChange={setMeta} className={`${INPUT_CLASS} mt-0.5`} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         {campo('FGTS Matheus (R$)', 'fgtsSaldo', 'moeda')}

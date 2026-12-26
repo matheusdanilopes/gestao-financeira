@@ -1,5 +1,7 @@
 'use client'
 
+import SelectField from '@/components/SelectField'
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { useState } from 'react'
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
@@ -19,6 +21,7 @@ interface Props {
 }
 
 export default function ExtrasRealizados({ config, ancora, extras, bloqueado, onMudou }: Props) {
+  const confirmar = useConfirmar()
   const [aberto, setAberto] = useState(false)
   const [data, setData] = useState(hojeIso())
   const [valor, setValor] = useState('')
@@ -59,7 +62,7 @@ export default function ExtrasRealizados({ config, ancora, extras, bloqueado, on
   }
 
   async function remover(a: AporteRealizado) {
-    if (!confirm(`Remover a amortização de ${formatBRL(a.valor)} em ${dataBr(a.data)}?`)) return
+    if (!(await confirmar({ titulo: 'Remover amortização?', descricao: `${formatBRL(a.valor)} em ${dataBr(a.data)}`, botao: 'Remover' }))) return
     const res = await fetch(`/api/financiamento/extra?id=${a.id}`, { method: 'DELETE', credentials: 'include' })
     if (res.ok) onMudou()
     else setErro('Falha ao remover')
@@ -93,9 +96,13 @@ export default function ExtrasRealizados({ config, ancora, extras, bloqueado, on
           </div>
           <label className="block">
             <span className="text-xs text-gray-500 dark:text-gray-400">Origem</span>
-            <select value={fonte} onChange={e => setFonte(e.target.value as FonteAporte)} className={`${INPUT_CLASS} mt-1`}>
-              {(Object.keys(FONTE_LABEL) as FonteAporte[]).map(f => <option key={f} value={f}>{FONTE_LABEL[f]}</option>)}
-            </select>
+            <SelectField
+              ariaLabel="Origem"
+              value={fonte}
+              onChange={v => setFonte(v as FonteAporte)}
+              options={(Object.keys(FONTE_LABEL) as FonteAporte[]).map(f => ({ value: f, label: FONTE_LABEL[f] }))}
+              className={`${INPUT_CLASS} mt-1`}
+            />
           </label>
           <input value={obs} onChange={e => setObs(e.target.value)} className={INPUT_CLASS} placeholder="Observação (opcional)" maxLength={200} />
           {alerta && (

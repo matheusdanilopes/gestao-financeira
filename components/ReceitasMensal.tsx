@@ -1,7 +1,14 @@
 'use client'
 
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
-import ModalPortal from '@/components/ModalPortal'
+import EmptyState from '@/components/EmptyState'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ConfirmSheet } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import BotaoExcluir from '@/components/BotaoExcluir'
+import SelectField, { opcoesDe } from '@/components/SelectField'
+import { substituirRegistros, mensagemErroSubstituicao } from '@/lib/substituirRegistros'
+import { BTN_CANCELAR, BTN_PRIMARIO, CAMPO, CAMPO_VALOR, LABEL } from '@/lib/estilosUi'
 import { supabase } from '@/lib/supabaseClient'
 import { format, startOfMonth, subMonths } from 'date-fns'
 import { useGlobalSync } from '@/lib/useGlobalSync'
@@ -74,7 +81,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
   const [modalHistorico, setModalHistorico] = useState<ItemReceita | null>(null)
   const [recebimentoPendingDelete, setRecebimentoPendingDelete] = useState<string | null>(null) // id do recebimento ou 'legado'
 
-  const [toast, setToast] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null)
+  const showToast = useToast()
   const [importando, setImportando] = useState(false)
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set())
   const [newItemId, setNewItemId] = useState<string | null>(null)
@@ -126,11 +133,6 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
     pollInterval: 45_000,
   })
 
-  function showToast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
-    setToast({ msg, tipo })
-    setTimeout(() => setToast(null), 3000)
-  }
-
   // Total recebido por item: usa recebimentos da tabela; fallback para valor_real (dados legados)
   function totalRecebidoItem(item: ItemReceita): number {
     const recs = recebimentos[item.id] || []
@@ -142,7 +144,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
   async function salvarRecebimento() {
     if (!modalRecebimento) return
     const valor = parseMoeda(formRecebimento.valor)
-    if (isNaN(valor) || valor <= 0) return
+    if (isNaN(valor) || valor <= 0) { showToast('Informe um valor válido', 'erro'); return }
 
     const { error } = await supabase.from('receitas_recebimentos').insert([{
       planejamento_id: modalRecebimento.id,
@@ -155,12 +157,15 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
 
     // Atualiza flag pago se total >= previsto
     const novoTotal = totalRecebidoItem(modalRecebimento) + valor
+    let statusOk = true
     if (novoTotal >= modalRecebimento.valor_previsto) {
-      await supabase.from('planejamento').update({ pago: true, valor_real: novoTotal }).eq('id', modalRecebimento.id)
+      const { error: erroStatus } = await supabase.from('planejamento').update({ pago: true, valor_real: novoTotal }).eq('id', modalRecebimento.id)
+      statusOk = !erroStatus
     }
 
     log('receber', 'receitas', `Recebimento: ${paraNomeExibicao(modalRecebimento.item)} — ${formatBRL(valor)}`, valor)
-    showToast(`${formatBRL(valor)} registrado!`)
+    if (statusOk) showToast(`${formatBRL(valor)} registrado!`)
+    else showToast('Recebimento registrado, mas a receita não foi marcada como recebida', 'erro')
     setModalRecebimento(null)
     setFormRecebimento({ valor: '', data_recebimento: format(new Date(), 'yyyy-MM-dd'), observacao: '' })
     refetch()
@@ -179,11 +184,14 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
     if (!error) {
       const remaining = prevRecs.filter(x => x.id !== r.id)
       const novoTotal = remaining.reduce((acc, x) => acc + x.valor, 0)
+      let statusOk = true
       if (item && novoTotal < item.valor_previsto) {
-        await supabase.from('planejamento').update({ pago: false, valor_real: null }).eq('id', r.planejamento_id)
+        const { error: erroStatus } = await supabase.from('planejamento').update({ pago: false, valor_real: null }).eq('id', r.planejamento_id)
+        statusOk = !erroStatus
       }
       log('excluir', 'receitas', `Recebimento excluído: ${item ? paraNomeExibicao(item.item) : ''}`, r.valor)
-      showToast('Recebimento excluído')
+      if (statusOk) showToast('Recebimento excluído')
+      else showToast('Recebimento excluído, mas a receita continua marcada como recebida', 'erro')
       refetch()
     } else {
       setRecebimentos(prev => ({ ...prev, [r.planejamento_id]: prevRecs }))
@@ -227,10 +235,12 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
             { item: item.item, responsavel: item.responsavel },
             mesSelecionado
           )
-          if (removidos > 0) showToast(`Receita excluída (e ${removidos} ocorrência(s) futura(s))`)
+          showToast(removidos > 0 ? `Receita excluída (e ${removidos} ocorrência(s) futura(s))` : 'Receita excluída')
         } catch {
           showToast('Receita excluída, mas houve erro ao excluir as ocorrências futuras', 'erro')
         }
+      } else {
+        showToast('Receita excluída')
       }
       refetch()
     } else {
@@ -243,8 +253,10 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
 
   async function salvar() {
     const valor = parseMoeda(formData.valor_previsto)
+    if (!formData.item.trim()) { showToast('Informe a descrição', 'erro'); return }
+    if (isNaN(valor) || valor <= 0) { showToast('Informe um valor válido', 'erro'); return }
     const payload = {
-      item: paraNomeInterno(formData.item),
+      item: paraNomeInterno(formData.item.trim()),
       responsavel: formData.responsavel,
       valor_previsto: valor,
     }
@@ -254,7 +266,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       const tempId = `temp-${Date.now()}`
       const itemOtimista: ItemReceita = {
         id: tempId,
-        item: paraNomeInterno(formData.item),
+        item: payload.item,
         responsavel: formData.responsavel,
         valor_previsto: valor,
         valor_real: null,
@@ -283,7 +295,12 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       setTimeout(() => setNewItemId(null), 400)
 
       // Persiste em background
-      const { data: insertData } = await supabase.from('planejamento').insert([novoItem]).select()
+      const { data: insertData, error } = await supabase.from('planejamento').insert([novoItem]).select()
+      if (error) {
+        setItens(prev => prev.filter(i => i.id !== tempId))
+        showToast('Erro ao adicionar receita', 'erro')
+        return
+      }
       if (insertData?.[0]) {
         const realId = insertData[0].id
         setItens(prev => prev.map(i => i.id === tempId ? { ...itemOtimista, id: realId } : i))
@@ -298,6 +315,8 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
         } catch {
           showToast('Receita adicionada, mas houve erro ao repetir nos meses futuros', 'erro')
         }
+      } else {
+        showToast('Receita adicionada')
       }
 
     } else if (itemSelecionado) {
@@ -314,6 +333,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       const { error } = await supabase.from('planejamento').update(payload).eq('id', id)
       if (!error) {
         log('editar', 'receitas', `Editada: ${formData.item} — ${formatBRL(valor)}`, valor, originalItem.valor_previsto)
+        showToast('Receita atualizada')
         if (tambemFuturos) {
           // Só o que mudou nesta edição é propagado: um campo que ficou igual
           // pode ter sido personalizado mês a mês e não deve ser sobrescrito.
@@ -353,26 +373,28 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
     const mesAtual = format(startOfMonth(mesSelecionado), 'yyyy-MM-dd')
 
     try {
-      const { data: itensAnteriores } = await supabase
+      const { data: itensAnteriores, error: erroAnteriores } = await supabase
         .from('planejamento')
         .select('*')
         .eq('mes_referencia', mesAnterior)
         .ilike('item', '[RECEITA]%')
 
+      if (erroAnteriores) throw erroAnteriores
       if (!itensAnteriores || itensAnteriores.length === 0) {
         showToast('Nenhuma receita encontrada no mês anterior', 'erro')
         return
       }
 
       // 1. Busca IDs das receitas existentes no mês atual
-      const { data: existentes } = await supabase
+      const { data: existentes, error: erroExistentes } = await supabase
         .from('planejamento')
         .select('id')
         .eq('mes_referencia', mesAtual)
         .ilike('item', '[RECEITA]%')
+      if (erroExistentes) throw erroExistentes
       const idsExistentes = (existentes || []).map(i => i.id)
 
-      // 2. Insere as receitas do mês anterior primeiro — se falhar, os dados existentes são preservados
+      // 2. Troca as receitas existentes pelas do mês anterior
       const inserts = itensAnteriores.map(({ id, mes_referencia, pago, valor_real, data_pagamento, created_at, parcela_atual, total_parcelas, ...resto }) => ({
         ...resto,
         mes_referencia: mesAtual,
@@ -383,20 +405,14 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
         total_parcelas: total_parcelas ?? null,
       }))
 
-      const { error: insertError } = await supabase.from('planejamento').insert(inserts)
-      if (insertError) throw insertError
-
-      // 3. Só apaga os existentes após o insert ser bem-sucedido
-      if (idsExistentes.length > 0) {
-        await supabase.from('planejamento').delete().in('id', idsExistentes)
-      }
+      await substituirRegistros('planejamento', inserts, idsExistentes)
 
       log('inserir', 'receitas', `Importadas ${inserts.length} receita(s) do mês anterior`)
       showToast(`${inserts.length} receita${inserts.length > 1 ? 's' : ''} importada${inserts.length > 1 ? 's' : ''}!`)
       refetch()
     } catch (e) {
       console.error('Erro ao importar receitas:', e)
-      showToast('Erro ao importar receitas', 'erro')
+      showToast(mensagemErroSubstituicao(e), 'erro')
     } finally {
       setImportando(false)
     }
@@ -502,19 +518,12 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       {/* Lista */}
       <div className="bg-white rounded-3xl shadow-soft overflow-hidden divide-y divide-gray-100">
         {itensFiltrados.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3">
-            <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center">
-              <TrendingUp className="w-6 h-6 text-emerald-300" strokeWidth={1.5} />
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-gray-500">
-                {filtroStatus ? 'Nenhum item neste filtro' : 'Nenhuma receita cadastrada'}
-              </p>
-              {!filtroStatus && (
-                <p className="text-xs text-gray-400 mt-0.5">Toque em + Adicionar para começar</p>
-              )}
-            </div>
-          </div>
+          <EmptyState
+            icon={TrendingUp}
+            iconClassName="text-emerald-500"
+            title={filtroStatus ? 'Nenhum item neste filtro' : 'Nenhuma receita cadastrada'}
+            description={filtroStatus ? undefined : 'Toque em + Adicionar para começar'}
+          />
         ) : (
           itensFiltrados.map((item) => {
             const recebido = totalRecebidoItem(item)
@@ -609,315 +618,284 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
         )}
       </div>
 
-      {/* Toast */}
-      {toast && (
-        <div className={`toast-enter fixed bottom-24 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-2xl shadow-float text-sm font-semibold text-white z-[60] ${
-          toast.tipo === 'ok' ? 'bg-gray-900' : 'bg-red-500'
-        }`}>
-          {toast.msg}
-        </div>
-      )}
-
       {/* ── Modal: registrar recebimento parcial ── */}
       {modalRecebimento && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <div className="flex items-start justify-between mb-1">
-              <h3 className="text-lg font-bold">Registrar Recebimento</h3>
-              <button onClick={() => setModalRecebimento(null)} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100">
-                <X className="w-5 h-5" />
-              </button>
+        <BottomSheet variante="dialogo" onClose={() => setModalRecebimento(null)}>
+          <div className="flex items-start justify-between mb-1">
+            <h3 className="text-lg font-bold">Registrar Recebimento</h3>
+            <button onClick={() => setModalRecebimento(null)} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <p className="text-sm text-gray-500 mb-4">{paraNomeExibicao(modalRecebimento.item)}</p>
+
+          {/* Progresso atual */}
+          {(() => {
+            const recebido = totalRecebidoItem(modalRecebimento)
+            const restante = Math.max(0, modalRecebimento.valor_previsto - recebido)
+            return (
+              <div className="bg-green-50 rounded-xl px-3 py-2 mb-4 text-xs text-gray-600 flex justify-between">
+                <span>Recebido: <strong>{formatBRL(recebido)}</strong></span>
+                <span>Restante: <strong className="text-green-700">{formatBRL(restante)}</strong></span>
+              </div>
+            )
+          })()}
+
+          <div className="space-y-3">
+            <div>
+              <label className={LABEL}>Valor (R$)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO_VALOR}
+                placeholder="0,00"
+                value={formRecebimento.valor}
+                onChange={(e) => setFormRecebimento(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
+                autoFocus
+              />
             </div>
-            <p className="text-sm text-gray-500 mb-4">{paraNomeExibicao(modalRecebimento.item)}</p>
-
-            {/* Progresso atual */}
-            {(() => {
-              const recebido = totalRecebidoItem(modalRecebimento)
-              const restante = Math.max(0, modalRecebimento.valor_previsto - recebido)
-              return (
-                <div className="bg-green-50 rounded-xl px-3 py-2 mb-4 text-xs text-gray-600 flex justify-between">
-                  <span>Recebido: <strong>{formatBRL(recebido)}</strong></span>
-                  <span>Restante: <strong className="text-green-700">{formatBRL(restante)}</strong></span>
-                </div>
-              )
-            })()}
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Valor (R$)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-xl p-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-green-400"
-                  placeholder="0,00"
-                  value={formRecebimento.valor}
-                  onChange={(e) => setFormRecebimento(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
-                  autoFocus
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Data</label>
-                <input
-                  type="date"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-400"
-                  value={formRecebimento.data_recebimento}
-                  onChange={(e) => setFormRecebimento(f => ({ ...f, data_recebimento: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Observação (opcional)</label>
-                <input
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-400"
-                  placeholder="Ex: Adiantamento, comissão…"
-                  value={formRecebimento.observacao}
-                  onChange={(e) => setFormRecebimento(f => ({ ...f, observacao: e.target.value }))}
-                />
-              </div>
+            <div>
+              <label className={LABEL}>Data</label>
+              <input
+                type="date"
+                className={CAMPO}
+                value={formRecebimento.data_recebimento}
+                onChange={(e) => setFormRecebimento(f => ({ ...f, data_recebimento: e.target.value }))}
+              />
             </div>
-
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => setModalRecebimento(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button onClick={salvarRecebimento} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
-                Confirmar
-              </button>
+            <div>
+              <label className={LABEL}>Observação (opcional)</label>
+              <input
+                className={CAMPO}
+                placeholder="Ex: Adiantamento, comissão…"
+                value={formRecebimento.observacao}
+                onChange={(e) => setFormRecebimento(f => ({ ...f, observacao: e.target.value }))}
+              />
             </div>
           </div>
-        </div>
-        </ModalPortal>
+
+          <div className="flex gap-3 mt-5">
+            <button onClick={() => setModalRecebimento(null)} className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button onClick={salvarRecebimento} className={BTN_PRIMARIO}>
+              Confirmar
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* ── Modal: histórico de recebimentos ── */}
       {modalHistorico && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <div className="flex items-start justify-between mb-1">
-              <h3 className="text-lg font-bold">Histórico</h3>
-              <button onClick={() => setModalHistorico(null)} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-sm text-gray-500 mb-4">{paraNomeExibicao(modalHistorico.item)}</p>
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {/* Entradas da tabela (novo sistema) */}
-              {(recebimentos[modalHistorico.id] || []).map((r) => (
-                <div key={r.id} className={`rounded-xl overflow-hidden transition-all ${
-                  recebimentoPendingDelete === r.id ? 'ring-2 ring-red-300' : ''
-                }`}>
-                  <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800">{formatBRL(r.valor)}</p>
-                      <p className="text-xs text-gray-400">
-                        {new Date(r.data_recebimento + 'T12:00:00').toLocaleDateString('pt-BR')}
-                        {r.observacao && <span className="ml-1">· {r.observacao}</span>}
-                      </p>
-                    </div>
-                    {recebimentoPendingDelete === r.id ? (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          onClick={() => setRecebimentoPendingDelete(null)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          onClick={() => excluirRecebimento(r)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
-                        >
-                          Excluir
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setRecebimentoPendingDelete(r.id)}
-                        className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-
-              {/* Entrada legada: pago=true sem registros na tabela */}
-              {(recebimentos[modalHistorico.id] || []).length === 0 && modalHistorico.pago && (
-                <div className={`rounded-xl overflow-hidden transition-all ${
-                  recebimentoPendingDelete === 'legado' ? 'ring-2 ring-red-300' : ''
-                }`}>
-                  <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800">
-                        {formatBRL(modalHistorico.valor_real ?? modalHistorico.valor_previsto)}
-                      </p>
-                      <p className="text-xs text-gray-400">Recebido integralmente</p>
-                    </div>
-                    {recebimentoPendingDelete === 'legado' ? (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          onClick={() => setRecebimentoPendingDelete(null)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          onClick={() => excluirLegado(modalHistorico)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
-                        >
-                          Desfazer
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setRecebimentoPendingDelete('legado')}
-                        className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="border-t mt-3 pt-3 flex justify-between text-sm font-medium text-gray-600">
-              <span>Total recebido</span>
-              <span className="text-green-700 font-bold">
-                {(recebimentos[modalHistorico.id] || []).length > 0
-                  ? formatBRL((recebimentos[modalHistorico.id] || []).reduce((a, r) => a + r.valor, 0))
-                  : formatBRL(modalHistorico.pago ? (modalHistorico.valor_real ?? modalHistorico.valor_previsto) : 0)}
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                setModalHistorico(null)
-                setModalRecebimento(modalHistorico)
-                setFormRecebimento({ valor: '', data_recebimento: format(new Date(), 'yyyy-MM-dd'), observacao: '' })
-              }}
-              className="w-full mt-4 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
-            >
-              <CirclePlus className="w-5 h-5" />
-              Novo recebimento
+        <BottomSheet variante="dialogo" onClose={() => { setModalHistorico(null); setRecebimentoPendingDelete(null) }}>
+          <div className="flex items-start justify-between mb-1">
+            <h3 className="text-lg font-bold">Histórico</h3>
+            <button onClick={() => { setModalHistorico(null); setRecebimentoPendingDelete(null) }} className="p-1 rounded-lg text-gray-400 hover:bg-gray-100">
+              <X className="w-5 h-5" />
             </button>
           </div>
-        </div>
-        </ModalPortal>
+          <p className="text-sm text-gray-500 mb-4">{paraNomeExibicao(modalHistorico.item)}</p>
+          <div className="space-y-2 max-h-72 overflow-y-auto">
+            {/* Entradas da tabela (novo sistema) */}
+            {(recebimentos[modalHistorico.id] || []).map((r) => (
+              <div key={r.id} className={`rounded-xl overflow-hidden transition-all ${
+                recebimentoPendingDelete === r.id ? 'ring-2 ring-red-300' : ''
+              }`}>
+                <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-800">{formatBRL(r.valor)}</p>
+                    <p className="text-xs text-gray-400">
+                      {new Date(r.data_recebimento + 'T12:00:00').toLocaleDateString('pt-BR')}
+                      {r.observacao && <span className="ml-1">· {r.observacao}</span>}
+                    </p>
+                  </div>
+                  {recebimentoPendingDelete === r.id ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setRecebimentoPendingDelete(null)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        onClick={() => excluirRecebimento(r)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setRecebimentoPendingDelete(r.id)}
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Entrada legada: pago=true sem registros na tabela */}
+            {(recebimentos[modalHistorico.id] || []).length === 0 && modalHistorico.pago && (
+              <div className={`rounded-xl overflow-hidden transition-all ${
+                recebimentoPendingDelete === 'legado' ? 'ring-2 ring-red-300' : ''
+              }`}>
+                <div className="flex items-center gap-3 bg-gray-50 px-3 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-gray-800">
+                      {formatBRL(modalHistorico.valor_real ?? modalHistorico.valor_previsto)}
+                    </p>
+                    <p className="text-xs text-gray-400">Recebido integralmente</p>
+                  </div>
+                  {recebimentoPendingDelete === 'legado' ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => setRecebimentoPendingDelete(null)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-200 text-gray-600 hover:bg-gray-300 transition"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        onClick={() => excluirLegado(modalHistorico)}
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-800 transition"
+                      >
+                        Desfazer
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setRecebimentoPendingDelete('legado')}
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 transition shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="border-t mt-3 pt-3 flex justify-between text-sm font-medium text-gray-600">
+            <span>Total recebido</span>
+            <span className="text-green-700 font-bold">
+              {(recebimentos[modalHistorico.id] || []).length > 0
+                ? formatBRL((recebimentos[modalHistorico.id] || []).reduce((a, r) => a + r.valor, 0))
+                : formatBRL(modalHistorico.pago ? (modalHistorico.valor_real ?? modalHistorico.valor_previsto) : 0)}
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              setModalHistorico(null)
+              setModalRecebimento(modalHistorico)
+              setFormRecebimento({ valor: '', data_recebimento: format(new Date(), 'yyyy-MM-dd'), observacao: '' })
+            }}
+            className="w-full mt-4 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2"
+          >
+            <CirclePlus className="w-5 h-5" />
+            Novo recebimento
+          </button>
+        </BottomSheet>
       )}
 
       {/* ── Modal: adicionar / editar ── */}
       {(modalAberto === 'adicionar' || modalAberto === 'editar') && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <h3 className="text-lg font-bold mb-5">
-              {modalAberto === 'adicionar' ? 'Nova Receita' : 'Editar Receita'}
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Descrição</label>
-                <input
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-400"
-                  placeholder="Ex: Salário Matheus"
-                  value={formData.item}
-                  onChange={(e) => setFormData({ ...formData, item: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Responsável</label>
-                <select
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-400"
-                  value={formData.responsavel}
-                  onChange={(e) => setFormData({ ...formData, responsavel: e.target.value })}
-                >
-                  <option value="Matheus">Matheus</option>
-                  <option value="Jeniffer">Jeniffer</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Valor previsto (R$)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-400"
-                  placeholder="0,00"
-                  value={formData.valor_previsto}
-                  onChange={(e) => setFormData({ ...formData, valor_previsto: mascaraMoeda(e.target.value) })}
-                />
-              </div>
-              <div className="bg-gray-50 rounded-xl p-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={aplicarFuturos}
-                    onChange={(e) => setAplicarFuturos(e.target.checked)}
-                    className="w-4 h-4 rounded accent-green-600"
-                  />
-                  {modalAberto === 'adicionar' ? 'Repetir nos meses futuros' : 'Aplicar também aos meses futuros'}
-                </label>
-                {modalAberto === 'adicionar' ? (
-                  aplicarFuturos && (
-                    <div className="mt-2">
-                      <label className="text-xs font-medium text-gray-600 mb-1 block">Por quantos meses</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={MESES_FUTUROS_MAXIMO}
-                        value={quantidadeMesesFuturos}
-                        onChange={(e) => setQuantidadeMesesFuturos(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400"
-                      />
-                    </div>
-                  )
-                ) : (
-                  <p className="text-xs text-gray-400 mt-1">
-                    Aplica às ocorrências futuras desta receita apenas os campos que você alterou aqui.
-                  </p>
-                )}
-              </div>
+        <BottomSheet variante="dialogo" onClose={() => setModalAberto(null)}>
+          <h3 className="text-lg font-bold mb-5">
+            {modalAberto === 'adicionar' ? 'Nova Receita' : 'Editar Receita'}
+          </h3>
+          <div className="space-y-4">
+            <div>
+              <label className={LABEL}>Descrição</label>
+              <input
+                className={CAMPO}
+                placeholder="Ex: Salário Matheus"
+                value={formData.item}
+                onChange={(e) => setFormData({ ...formData, item: e.target.value })}
+              />
             </div>
-            <div className="flex gap-3 mt-6">
-              <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button onClick={salvar} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold">
-                Salvar
-              </button>
+            <div>
+              <label className={LABEL}>Responsável</label>
+              <SelectField
+                ariaLabel="Responsável"
+                value={formData.responsavel}
+                onChange={(responsavel) => setFormData({ ...formData, responsavel })}
+                options={opcoesDe(['Matheus', 'Jeniffer'])}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Valor previsto (R$)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO}
+                placeholder="0,00"
+                value={formData.valor_previsto}
+                onChange={(e) => setFormData({ ...formData, valor_previsto: mascaraMoeda(e.target.value) })}
+              />
+            </div>
+            <div className="bg-gray-50 rounded-xl p-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aplicarFuturos}
+                  onChange={(e) => setAplicarFuturos(e.target.checked)}
+                  className="w-4 h-4 rounded accent-green-600"
+                />
+                {modalAberto === 'adicionar' ? 'Repetir nos meses futuros' : 'Aplicar também aos meses futuros'}
+              </label>
+              {modalAberto === 'adicionar' ? (
+                aplicarFuturos && (
+                  <div className="mt-2">
+                    <label className={LABEL}>Por quantos meses</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={MESES_FUTUROS_MAXIMO}
+                      value={quantidadeMesesFuturos}
+                      onChange={(e) => setQuantidadeMesesFuturos(e.target.value)}
+                      className={CAMPO}
+                    />
+                  </div>
+                )
+              ) : (
+                <p className="text-xs text-gray-400 mt-1">
+                  Aplica às ocorrências futuras desta receita apenas os campos que você alterou aqui.
+                </p>
+              )}
             </div>
           </div>
-        </div>
-        </ModalPortal>
+          {modalAberto === 'editar' && (
+            <BotaoExcluir onClick={() => { setAplicarFuturos(false); setModalAberto('excluir') }}>Excluir receita</BotaoExcluir>
+          )}
+          <div className="flex gap-3 mt-6">
+            <button onClick={() => setModalAberto(null)} className={BTN_CANCELAR}>
+              Cancelar
+            </button>
+            <button onClick={salvar} className={BTN_PRIMARIO}>
+              Salvar
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* ── Modal: excluir ── */}
       {modalAberto === 'excluir' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4">
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-float">
-            <h3 className="text-lg font-bold mb-2">Excluir receita</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Tem certeza que deseja excluir <span className="font-semibold text-gray-800">&quot;{paraNomeExibicao(itemSelecionado.item)}&quot;</span>?
-            </p>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer bg-gray-50 rounded-xl p-3 mb-6">
-              <input
-                type="checkbox"
-                checked={aplicarFuturos}
-                onChange={(e) => setAplicarFuturos(e.target.checked)}
-                className="w-4 h-4 rounded accent-red-500"
-              />
-              Excluir também dos meses futuros
-            </label>
-            <div className="flex gap-3">
-              <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600">
-                Cancelar
-              </button>
-              <button onClick={() => excluir(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold">
-                Excluir
-              </button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
+        <ConfirmSheet
+          titulo="Excluir receita?"
+          descricao={<><span className="font-semibold text-gray-800">&quot;{paraNomeExibicao(itemSelecionado.item)}&quot;</span> será removida.</>}
+          onFechar={() => setModalAberto(null)}
+          onConfirmar={() => excluir(itemSelecionado.id, aplicarFuturos)}
+        >
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer bg-gray-50 rounded-xl p-3">
+            <input
+              type="checkbox"
+              checked={aplicarFuturos}
+              onChange={(e) => setAplicarFuturos(e.target.checked)}
+              className="w-4 h-4 rounded accent-red-500"
+            />
+            Excluir também dos meses futuros
+          </label>
+        </ConfirmSheet>
       )}
     </div>
   )

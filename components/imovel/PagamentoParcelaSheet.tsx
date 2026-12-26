@@ -1,7 +1,8 @@
 'use client'
 
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { RotateCcw, X } from 'lucide-react'
 import { BottomSheet } from '@/components/BottomSheet'
 import { formatBRL, formatarMoedaInput, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { log } from '@/lib/logger'
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSalvo }: Props) {
+  const confirmar = useConfirmar()
   const pag = parcela.pagamento
   const hoje = hojeIso()
   const [data, setData] = useState(pag?.dataPagamento ?? (parcela.vencimentoEfetivo < hoje ? parcela.vencimentoEfetivo : hoje))
@@ -56,7 +58,7 @@ export default function PagamentoParcelaSheet({ parcela, despesa, onClose, onSal
   }
 
   async function desfazer(close: () => void) {
-    if (!confirm(`Desfazer o pagamento de ${parcela.rotulo}? A despesa "${nomeDespesa}" volta a ficar em aberto.`)) return
+    if (!(await confirmar({ titulo: `Desfazer o pagamento de ${parcela.rotulo}?`, descricao: `A despesa “${nomeDespesa}” volta a ficar em aberto.`, botao: 'Desfazer', tom: 'alerta', icone: RotateCcw }))) return
     setSalvando(true)
     try {
       const res = await fetch(`/api/imovel?parcela=${encodeURIComponent(parcela.id)}`, { method: 'DELETE', credentials: 'include' })
