@@ -255,7 +255,7 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
   const meses = m.mensal.filter(x => !x.parcial)
   const temReceita = meses.some(x => x.receita > 0)
   const receitaTotal = meses.reduce((t, x) => t + x.receita, 0)
-  const gastoTotal = meses.reduce((t, x) => t + x.gastoTotal, 0)
+  const saldoTotal = meses.reduce((t, x) => t + x.saldo, 0)
   const media = (f: (x: typeof meses[number]) => number) => (meses.length ? meses.reduce((t, x) => t + f(x), 0) / meses.length : 0)
   const n = meses.length
   const intervalo = n > 0 ? `${mesCurto(meses[0].mes)} a ${mesCurto(meses[n - 1].mes)}` : ''
@@ -343,10 +343,10 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
           <li><b>Cartão</b> = valor pago da fatura do mês; sem pagamento marcado, a soma das compras dela.</li>
           <li><b>Contas</b> = despesas do planejamento (sem a linha da fatura, que já está em Cartão).</li>
           <li><b>Receita</b> = a recebida; num mês sem a marcação de recebido, a prevista.</li>
-          <li><b>Saldo</b> = receita − cartão − contas. Gasto por mês = cartão + contas.</li>
+          <li><b>Saldo</b> = receita − cartão − contas (sem a receita destinada a investimentos). Gasto por mês = cartão + contas.</li>
           {temReceita && s.taxaPoupancaMedia !== null && (
             <li>
-              <b>% da receita</b> = saldo somado ÷ receita somada = {brlInteiro(receitaTotal - gastoTotal)} ÷ {brlInteiro(receitaTotal)} = {formatarPercentual(s.taxaPoupancaMedia, 1)}.
+              <b>% da receita</b> = saldo somado ÷ receita somada = {brlInteiro(saldoTotal)} ÷ {brlInteiro(receitaTotal)} = {formatarPercentual(s.taxaPoupancaMedia, 1)}.
             </li>
           )}
           <li>O mês atual ainda está em andamento e fica fora das médias.</li>
@@ -484,6 +484,7 @@ export function BlocoMesFoco({ mesFoco: f }: { mesFoco: MesFoco }) {
         <div className={`rounded-2xl border p-3 ${f.saldo.atual < 0 ? 'bg-red-50 border-red-100' : 'bg-green-50 border-green-100'}`}>
           <Conta linhas={[
             { rotulo: 'Receita', valor: f.receita.atual, sinal: '+' },
+            ...(f.receitaInvestida ? [{ rotulo: 'Receita destinada a investimentos', valor: f.receitaInvestida.atual, sinal: '−' as const }] : []),
             { rotulo: 'Faturas do cartão', valor: f.faturas.atual, sinal: '−' },
             { rotulo: 'Contas', valor: f.contas.atual, sinal: '−' },
             {

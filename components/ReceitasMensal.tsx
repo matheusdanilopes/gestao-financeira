@@ -36,6 +36,8 @@ interface ItemReceita {
   valor_real: number | null
   pago: boolean
   mes_referencia: string
+  /** Fora do saldo; soma na base da tela de Investimentos. */
+  para_investimento?: boolean | null
 }
 
 interface Recebimento {
@@ -68,6 +70,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
   }, [autoOpen])
   const [itemSelecionado, setItemSelecionado] = useState<ItemReceita | null>(null)
   const [formData, setFormData] = useState({ item: '', responsavel: 'Matheus', valor_previsto: '' })
+  const [paraInvestimento, setParaInvestimento] = useState(false)
   const [aplicarFuturos, setAplicarFuturos] = useState(false)
   const [quantidadeMesesFuturos, setQuantidadeMesesFuturos] = useState(String(MESES_FUTUROS_PADRAO))
 
@@ -259,6 +262,11 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       item: paraNomeInterno(formData.item.trim()),
       responsavel: formData.responsavel,
       valor_previsto: valor,
+      // Só vai no payload quando muda: sem a migração da coluna, as demais
+      // receitas continuam sendo salvas normalmente.
+      ...(paraInvestimento !== (modalAberto === 'editar' && !!itemSelecionado?.para_investimento)
+        ? { para_investimento: paraInvestimento }
+        : {}),
     }
     const tambemFuturos = aplicarFuturos
     if (modalAberto === 'adicionar') {
@@ -272,6 +280,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
         valor_real: null,
         pago: false,
         mes_referencia: mesRef,
+        para_investimento: paraInvestimento,
       }
       const novoItem = {
         ...payload,
@@ -342,6 +351,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
               item: originalItem.item,
               responsavel: originalItem.responsavel,
               valor_previsto: originalItem.valor_previsto,
+              para_investimento: !!originalItem.para_investimento,
             },
             payload
           )
@@ -425,6 +435,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       responsavel: item.responsavel,
       valor_previsto: formatarMoedaInput(item.valor_previsto),
     })
+    setParaInvestimento(!!item.para_investimento)
     setAplicarFuturos(false)
     setModalAberto('editar')
   }
@@ -506,6 +517,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
       {isOnline && (
         <PageActionButtons
           onAdd={() => {
+            setParaInvestimento(false)
             setAplicarFuturos(false)
             setQuantidadeMesesFuturos(String(MESES_FUTUROS_PADRAO))
             setModalAberto('adicionar')
@@ -559,7 +571,10 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
                       <p className="text-sm font-medium text-gray-800 truncate">
                         {paraNomeExibicao(item.item)}
                       </p>
-                      <p className="text-xs text-gray-400">{item.responsavel}</p>
+                      <p className="text-xs text-gray-400">
+                        {item.responsavel}
+                        {item.para_investimento && <span className="font-medium text-violet-600"> · Investimento</span>}
+                      </p>
                     </div>
 
                     {/* Valores */}
@@ -832,6 +847,20 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
                 value={formData.valor_previsto}
                 onChange={(e) => setFormData({ ...formData, valor_previsto: mascaraMoeda(e.target.value) })}
               />
+            </div>
+            <div className="bg-gray-50 rounded-xl p-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={paraInvestimento}
+                  onChange={(e) => setParaInvestimento(e.target.checked)}
+                  className="w-4 h-4 rounded accent-violet-600"
+                />
+                Destinar a investimentos
+              </label>
+              <p className="text-xs text-gray-500 mt-1">
+                Não entra no cálculo do saldo; soma na base da tela de Investimentos.
+              </p>
             </div>
             <div className="bg-gray-50 rounded-xl p-3">
               <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">

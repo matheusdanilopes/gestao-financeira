@@ -147,6 +147,8 @@ interface FaturaState {
 
 interface ResumoCaixaState {
   receitaTotal: number
+  /** Receitas fora do saldo, que somam na base das metas de investimento. */
+  receitasInvestimento: number
   contasFixas: number
   fatura: number
   faturaEhPrevisto: boolean
@@ -221,7 +223,7 @@ async function carregarDados(mes: Date): Promise<DashboardData> {
     // inexistente derruba o SELECT inteiro — a fatura viria vazia e o mês apareceria
     // sem compras. Ver o fallback de lib/conciliacao.ts (inserirRegistro).
     supabase.from('transacoes_nubank').select('valor, responsavel, descricao, cartao, parcela_atual, total_parcelas, status, conciliacao_ref').eq('projeto_fatura', mesRefFatura),
-    supabase.from('planejamento').select('item, responsavel, valor_previsto, pago, valor_real').eq('mes_referencia', mesRef),
+    supabase.from('planejamento').select('*').eq('mes_referencia', mesRef),
     // Busca aportes embutidos para eliminar a query sequencial posterior
     supabase.from('investimentos').select('id, descricao, percentual, investimentos_aportes(valor)').eq('mes_referencia', mesRef).order('created_at', { ascending: true }),
     supabase.from('configuracoes').select('chave, valor').in('chave', ['dia_vencimento', 'ajuste_fechamento']),
@@ -404,6 +406,7 @@ async function carregarDados(mes: Date): Promise<DashboardData> {
     totalGastosDespesas,
     saldo: sobraLiquida,
     saldoPrevisto,
+    receitasInvestimento,
   } = calcularResumoSaldo(planRows, (todasTransacoesFatura || []) as TransacaoSaldoRow[], pendentes.total)
 
   const despesasItems = planRows.filter(p => !ehLinhaDeReceita(p.item))
@@ -498,7 +501,7 @@ async function carregarDados(mes: Date): Promise<DashboardData> {
       principalPrevistoPorResponsavel: previstoPrincipalPorResponsavel,
     },
     resumoCaixa: {
-      receitaTotal, contasFixas: contasFixasAtual,
+      receitaTotal, receitasInvestimento, contasFixas: contasFixasAtual,
       fatura: faturaEfetiva, faturaEhPrevisto: !temLancamentosEfetivos, pendentesNaFatura, extras: 0,
       totalGastos, totalGastosDespesas, sobraLiquida, saldoPrevisto, percentualComprometimento,
       todasDespesasPagas,
@@ -542,7 +545,7 @@ const FATURA_INICIAL: FaturaState = {
 }
 
 const RESUMO_INICIAL: ResumoCaixaState = {
-  receitaTotal: 0, contasFixas: 0, fatura: 0, faturaEhPrevisto: false, pendentesNaFatura: 0, extras: 0,
+  receitaTotal: 0, receitasInvestimento: 0, contasFixas: 0, fatura: 0, faturaEhPrevisto: false, pendentesNaFatura: 0, extras: 0,
   totalGastos: 0, totalGastosDespesas: 0, sobraLiquida: 0, saldoPrevisto: 0, percentualComprometimento: 0,
   todasDespesasPagas: false,
 }
@@ -686,7 +689,7 @@ export default function Dashboard() {
   )
 
   const { status, isOnline } = useGlobalSync({
-    cacheKey: `dashboard-v5:${format(mesAtual, 'yyyy-MM')}`,
+    cacheKey: `dashboard-v6:${format(mesAtual, 'yyyy-MM')}`,
     tables: ['transacoes_nubank', 'planejamento', 'investimentos', 'investimentos_aportes', 'reservas_fatura', 'reservas_fatura_baixas'],
     fetcher,
     onData: applyData,
@@ -697,7 +700,7 @@ export default function Dashboard() {
     if (!isOnline) return
 
     const prefetch = async (mes: Date) => {
-      const storageKey = `datasync:dashboard-v5:${format(mes, 'yyyy-MM')}`
+      const storageKey = `datasync:dashboard-v6:${format(mes, 'yyyy-MM')}`
       if (localStorage.getItem(storageKey)) return
       try {
         const data = await carregarDados(mes)
@@ -770,6 +773,7 @@ export default function Dashboard() {
   // Detalhes que saíram da linha sob a barra para não poluir o topo: ficam no (i) do saldo
   const detalheSaldo = [
     resumoCaixa.pendentesNaFatura > 0 && `Inclui ${mascarar(resumoCaixa.pendentesNaFatura)} que ainda vão cair na fatura.`,
+    resumoCaixa.receitasInvestimento > 0 && `Não inclui ${mascarar(resumoCaixa.receitasInvestimento)} de receitas destinadas a investimentos.`,
   ].filter(Boolean).map(t => `${t} `).join('')
 
   const totalInvestido = useMemo(
@@ -800,12 +804,15 @@ export default function Dashboard() {
   }, [dataFechamentoNubank])
   const diasAteFechamento = fechamento?.dias ?? null
 
-  // Meta somada dos investimentos (percentual do saldo atual de cada um)
+  // Base das metas: saldo + receitas destinadas a investimentos (como em Finanças)
+  const baseInvest = resumoCaixa.sobraLiquida + resumoCaixa.receitasInvestimento
+  const baseInvestPrevista = resumoCaixa.saldoPrevisto + resumoCaixa.receitasInvestimento
+  // Meta somada dos investimentos (percentual da base de cada um)
   const metaInvestTotal = useMemo(
-    () => resumoCaixa.sobraLiquida > 0
-      ? investimentos.reduce((a, i) => a + resumoCaixa.sobraLiquida * i.percentual / 100, 0)
+    () => baseInvest > 0
+      ? investimentos.reduce((a, i) => a + baseInvest * i.percentual / 100, 0)
       : 0,
-    [investimentos, resumoCaixa.sobraLiquida]
+    [investimentos, baseInvest]
   )
 
   // "Outros cartões" e "Total por pessoa" ficam recolhidos sob as faturas do principal
@@ -1262,7 +1269,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <h2 className="text-base font-semibold text-gray-800 flex items-center gap-1.5">
                   Investimentos
-                  <InfoPopover texto="Progresso dos aportes do mês em cada investimento. A meta é calculada como um percentual do saldo atual (receita − gastos reais). Verde = meta atingida. A linha 'prev.' indica a meta com base no saldo planejado, quando for diferente do saldo real. O total no fim soma os aportes e as metas de todos os investimentos." />
+                  <InfoPopover texto="Progresso dos aportes do mês em cada investimento. A meta é calculada como um percentual do saldo atual (receita − gastos reais) mais as receitas destinadas a investimentos. Verde = meta atingida. A linha 'prev.' indica a meta com base no saldo planejado, quando for diferente do saldo real. O total no fim soma os aportes e as metas de todos os investimentos." />
                 </h2>
                 <Link href="/investimentos" className="text-xs text-primary-600 hover:text-primary-700 transition-colors font-medium">
                   Ver tudo
@@ -1277,8 +1284,8 @@ export default function Dashboard() {
                 <div className="content-enter">
                   <ul className="divide-y divide-gray-100">
                     {investimentos.map((inv) => {
-                      const meta = resumoCaixa.sobraLiquida > 0 ? resumoCaixa.sobraLiquida * inv.percentual / 100 : 0
-                      const metaPrevista = resumoCaixa.saldoPrevisto > 0 ? resumoCaixa.saldoPrevisto * inv.percentual / 100 : 0
+                      const meta = baseInvest > 0 ? baseInvest * inv.percentual / 100 : 0
+                      const metaPrevista = baseInvestPrevista > 0 ? baseInvestPrevista * inv.percentual / 100 : 0
                       const progresso = meta > 0 ? Math.min((inv.aportado / meta) * 100, 100) : 0
                       const concluido = meta > 0 && inv.aportado >= meta
                       const pct = Math.round(progresso)

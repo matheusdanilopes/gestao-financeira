@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/serverAuth'
+import { ehReceitaParaInvestimento } from '@/lib/tipoCartao'
 import { format, startOfMonth } from 'date-fns'
 
 type PlanejamentoRow = {
@@ -7,6 +8,7 @@ type PlanejamentoRow = {
   valor_previsto: number | null
   pago: boolean | null
   valor_real: number | null
+  para_investimento?: boolean | null
 }
 
 export async function GET(req: NextRequest) {
@@ -17,7 +19,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await auth.supabase
     .from('planejamento')
-    .select('item, valor_previsto, pago, valor_real')
+    .select('*')
     .eq('mes_referencia', mesReferencia)
 
   if (error) {
@@ -27,6 +29,7 @@ export async function GET(req: NextRequest) {
   const rows = (data ?? []) as PlanejamentoRow[]
 
   let receitaTotal = 0
+  let receitasInvestimento = 0
   let totalDespesas = 0
 
   for (const row of rows) {
@@ -35,12 +38,13 @@ export async function GET(req: NextRequest) {
 
     if (item === 'Receita Total' || item.startsWith('[RECEITA]')) {
       receitaTotal += valor
+      if (ehReceitaParaInvestimento(row)) receitasInvestimento += valor
     } else {
       totalDespesas += valor
     }
   }
 
-  const sobraLiquida = receitaTotal - totalDespesas
+  const sobraLiquida = receitaTotal - receitasInvestimento - totalDespesas
 
-  return NextResponse.json({ sobraLiquida, receitaTotal, totalDespesas })
+  return NextResponse.json({ sobraLiquida, receitaTotal, receitasInvestimento, totalDespesas })
 }

@@ -15,6 +15,7 @@
  *  - saldo do mês = receita prevista − contas (pagas pelo real, abertas pelo
  *    previsto) − faturas (o pago na linha do cartão; sem pagamento, as compras
  *    da fatura M+1 com estorno sem par abatendo; sem compras, o previsto).
+ *    A receita destinada a investimentos (receitaInvestida) sai do saldo.
  *    receitaRecebida traz, à parte, o que entrou de fato;
  *  - as médias usam todos os meses fechados (receita, gasto e saldo sobre a
  *    mesma base);
@@ -29,7 +30,7 @@
  */
 
 import { format, startOfMonth, subMonths } from 'date-fns'
-import { ehDespesaReal, ehLinhaDeReceita, removerPrefixoCartao } from '@/lib/tipoCartao'
+import { ehDespesaReal, ehLinhaDeReceita, ehReceitaParaInvestimento, removerPrefixoCartao } from '@/lib/tipoCartao'
 import { calcularEfetivoPorCartao, type PlanejamentoSaldoRow, type TransacaoSaldoRow } from '@/lib/faturaEfetiva'
 import { extrairParcela, type ParcelaInfo } from '@/lib/parcelaDescricao'
 import type { EnrichedData, Planejamento, Transacao } from '@/lib/ai/types'
@@ -319,7 +320,9 @@ export function calcularMetricas(
     const contasMes = soma(contas.filter(p => p.mes_referencia.startsWith(mes)).map(valorConta))
     const receitasMes = receitas.filter(p => p.mes_referencia.startsWith(mes))
     const receita = soma(receitasMes.map(valorReceita))
+    const receitaInvestida = soma(receitasMes.filter(ehReceitaParaInvestimento).map(valorReceita))
     const gastoTotal = gastoCartao + contasMes
+    const saldo = receita - receitaInvestida - gastoTotal
     const novas = doMes.filter(ehCompraNova)
     return {
       mes,
@@ -329,8 +332,9 @@ export function calcularMetricas(
       gastoCartao: r2(gastoCartao),
       contas: r2(contasMes),
       gastoTotal: r2(gastoTotal),
-      saldo: r2(receita - gastoTotal),
-      taxaPoupanca: receita > 0 ? r1(((receita - gastoTotal) / receita) * 100) : null,
+      ...(receitaInvestida > 0 ? { receitaInvestida: r2(receitaInvestida) } : {}),
+      saldo: r2(saldo),
+      taxaPoupanca: receita > 0 ? r1((saldo / receita) * 100) : null,
       aportes: r2(soma(aportes.filter(a => a.data_aporte.startsWith(mes)).map(a => Number(a.valor ?? 0)))),
       comprasNovas: novas.length,
       novosParcelamentos: novas.filter(ehParcelada).length,
@@ -350,7 +354,7 @@ export function calcularMetricas(
   const ordenadosPorGasto = [...mesesFechados].filter(m => m.gastoTotal > 0).sort((a, b) => b.gastoTotal - a.gastoTotal)
   const receitaTotal = soma(mesesFechados.map(m => m.receita))
   const taxaPoupancaMedia = receitaTotal > 0
-    ? r1(((receitaTotal - soma(mesesFechados.map(m => m.gastoTotal))) / receitaTotal) * 100)
+    ? r1((soma(mesesFechados.map(m => m.saldo)) / receitaTotal) * 100)
     : null
   const semReceita = temReceita ? mesesFechados.filter(m => m.receita <= 0).map(m => m.mes) : []
   if (semReceita.length > 0) {
@@ -387,9 +391,12 @@ export function calcularMetricas(
     const totalExtras = soma(extras.map(e => e.valor))
     const recorrenteTotal = receitaTotal - totalExtras
     const gastoTotalFechados = soma(mesesFechados.map(m => m.gastoTotal))
+    const recorrenteInvestida = soma(receitas
+      .filter(p => recorrenteDe(p) !== false && ehReceitaParaInvestimento(p) && setFechados.has(p.mes_referencia.substring(0, 7)))
+      .map(valorReceita))
     resumo.receitaRecorrenteMedia = r2(recorrenteTotal / Math.max(1, mesesFechados.length))
     resumo.receitasExtras = extras
-    resumo.taxaPoupancaSemExtras = recorrenteTotal > 0 ? r1(((recorrenteTotal - gastoTotalFechados) / recorrenteTotal) * 100) : null
+    resumo.taxaPoupancaSemExtras = recorrenteTotal > 0 ? r1(((recorrenteTotal - recorrenteInvestida - gastoTotalFechados) / recorrenteTotal) * 100) : null
   }
 
   // ── Quando gasta (compras novas, pela data da compra) ──
@@ -733,7 +740,10 @@ export function calcularMetricas(
     (p.mes_referencia ?? '').startsWith(mesProximo) && doEscopo(p.responsavel))
   const receitaPlanejada = soma(planejadoProximo.filter(ehReceita).map(p => Number(p.valor_previsto ?? 0)))
   const contasPlanejadas = planejadoProximo.filter(p => ehDespesaReal(p.item))
-  const receitaProxima = receitaPlanejada > 0 ? receitaPlanejada : receitaMedia
+  // As receitas destinadas a investimentos não ficam livres para gastar.
+  const receitaProxima = receitaPlanejada > 0
+    ? receitaPlanejada - soma(planejadoProximo.filter(ehReceitaParaInvestimento).map(p => Number(p.valor_previsto ?? 0)))
+    : receitaMedia - media(mesesFechados.map(m => m.receitaInvestida ?? 0))
   // Um mês planejado só em parte não pode esconder contas que sempre vêm:
   // as recorrentes ainda não lançadas entram pela média.
   const chavesPlanejadas = new Set(contasPlanejadas.map(chaveConta))
@@ -1180,6 +1190,9 @@ function calcularMesFoco(
     faturas: compararSerie(m => m.gastoCartao),
     contas: compararSerie(m => m.contas),
     receita: temReceita ? compararSerie(m => m.receita) : null,
+    ...([...mensalBase, serie.get(mes)].some(m => (m?.receitaInvestida ?? 0) > 0)
+      ? { receitaInvestida: compararSerie(m => m.receitaInvestida ?? 0) }
+      : {}),
     saldo: temReceita ? compararSerie(m => m.saldo) : null,
     microgastos: { valor: comparar(a => a.micro), quantidade: comparar(a => a.microQtd) },
     novosParcelamentos: { quantidade: comparar(a => a.parceladas), valorFinanciado: comparar(a => a.financiado) },

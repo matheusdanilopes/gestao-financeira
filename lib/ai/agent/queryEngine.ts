@@ -37,7 +37,7 @@ import {
   type PlanejamentoRowParcelamento,
 } from '../../parcelamentoProjecao'
 import type { EnrichedData, Transacao, Planejamento } from '../types'
-import { tipoCartaoPorItem, removerPrefixoCartao } from '../../tipoCartao'
+import { tipoCartaoPorItem, removerPrefixoCartao, ehReceitaParaInvestimento } from '../../tipoCartao'
 import { agoraBrasil } from '../tempo'
 import { lerMetas, temMetas } from '../../metasGasto'
 import { classificarTipoGasto, type TipoGasto } from '../../composicaoFatura'
@@ -1014,7 +1014,7 @@ export function consultarReceitas(data: EnrichedData, f: FiltroReceitas, refs: R
     const r = recebidoDe(p, recebimentos)
     const sit = situacao(p)
     const estado = sit === 'recebido' ? `recebido ${R(r)}` : sit === 'parcial' ? `PARCIAL: recebido ${R(r)}, faltam ${R(p.valor_previsto - r)}` : 'a receber'
-    linhas.push(`  • ${nome(p).slice(0, 38)} — previsto ${R(p.valor_previsto)} — ${fmtMes(mesDe(p))} — ${estado} — ${p.responsavel ?? 'compartilhado'}`)
+    linhas.push(`  • ${nome(p).slice(0, 38)} — previsto ${R(p.valor_previsto)} — ${fmtMes(mesDe(p))} — ${estado} — ${p.responsavel ?? 'compartilhado'}${ehReceitaParaInvestimento(p) ? ' — destinada a investimentos (fora do saldo)' : ''}`)
   }
   linhas.push(`Referência: o mês corrente é ${fmtMes(refs.mesApp)}.`)
 
@@ -1208,6 +1208,8 @@ interface ResumoMes {
   fixasPagas: number
   receitasPrevistas: number
   receitasRecebidas: number
+  /** Receitas previstas fora do saldo, destinadas aos investimentos. */
+  receitasInvestimento: number
   assinaturas: number
 }
 
@@ -1230,6 +1232,7 @@ function calcularResumoMes(data: EnrichedData, mes: string, totalAssinaturas: nu
     fixasPagas: fixas.filter(estaPaga).reduce((s, p) => s + valorEfetivo(p), 0),
     receitasPrevistas: receitas.reduce((s, p) => s + p.valor_previsto, 0),
     receitasRecebidas: receitas.reduce((s, p) => s + recebidoDe(p, recebimentos), 0),
+    receitasInvestimento: receitas.filter(ehReceitaParaInvestimento).reduce((s, p) => s + p.valor_previsto, 0),
     assinaturas: totalAssinaturas,
   }
 }
@@ -1258,7 +1261,7 @@ export function resumoMensal(
     const r = calcularResumoMes(data, mes, totalAssinaturas)
     const saidas = r.faturaTotal + r.fixasPrevistas
     saidasPorMes.push({ mes, saidas })
-    const saldo = r.receitasPrevistas - saidas
+    const saldo = r.receitasPrevistas - r.receitasInvestimento - saidas
     const cartoes = [...r.faturaPorCartao.entries()].map(([c, v]) => `${c} ${R(v.total)}`).join(' + ') || 'sem lançamentos'
     // Fatura ainda não importada: o "cartão" desse mês não é zero, só não chegou.
     const naoImportados = Object.entries(ultimas)
@@ -1266,7 +1269,8 @@ export function resumoMensal(
       .map(([id]) => nomeCartao(id, labels))
     linhas.push(
       `${fmtMes(mes)} — saídas ${R(saidas)} = fatura ${R(r.faturaTotal)} (${cartoes}) + fixas ${R(r.fixasPrevistas)} ` +
-      `(pagas ${R(r.fixasPagas)}) | receitas previstas ${R(r.receitasPrevistas)} (recebidas ${R(r.receitasRecebidas)}) | ` +
+      `(pagas ${R(r.fixasPagas)}) | receitas previstas ${R(r.receitasPrevistas)} (recebidas ${R(r.receitasRecebidas)}` +
+      `${r.receitasInvestimento > 0 ? `; ${R(r.receitasInvestimento)} destinadas a investimentos, fora da sobra` : ''}) | ` +
       `${saldo >= 0 ? 'sobra' : 'déficit'} ${R(Math.abs(saldo))}` +
       (naoImportados.length > 0 ? ` | ⚠️ fatura ainda NÃO importada (${naoImportados.join(', ')}): a parte de cartão está incompleta — use projecao_futura para estimar` : '')
     )
@@ -1923,10 +1927,10 @@ export function consultarMetas(data: EnrichedData, f: { mes?: string }, refs: Re
   return linhas.join('\n')
 }
 
-/** Receitas previstas do mês; sem nenhuma cadastrada, a média dos últimos 3 meses que tiveram. */
+/** Receitas previstas do mês que entram no saldo (sem as destinadas a investimentos); sem nenhuma cadastrada, a média dos últimos 3 meses que tiveram. */
 function receitasDoMes(data: EnrichedData, mes: string, responsavel?: string): { valor: number; estimada: boolean } {
   const receitas = data.planejamento.filter(p =>
-    (p.item ?? '').startsWith(RECEITA_PREFIXO) && (!responsavel || p.responsavel === responsavel))
+    (p.item ?? '').startsWith(RECEITA_PREFIXO) && !ehReceitaParaInvestimento(p) && (!responsavel || p.responsavel === responsavel))
   const doMes = receitas.filter(p => mesDe(p) === mes)
   if (doMes.length > 0) return { valor: doMes.reduce((s, p) => s + p.valor_previsto, 0), estimada: false }
   const porMes = new Map<string, number>()
@@ -2189,10 +2193,11 @@ export function simularCompra(data: EnrichedData, p: ParametrosSimulacao, refs: 
   return linhas.join('\n')
 }
 
+/** Receitas que entram no saldo: as destinadas a investimentos ficam de fora. */
 function mapaReceitasPorMes(data: EnrichedData): Map<string, number> {
   const mapa = new Map<string, number>()
   for (const p of data.planejamento) {
-    if (!(p.item ?? '').startsWith(RECEITA_PREFIXO)) continue
+    if (!(p.item ?? '').startsWith(RECEITA_PREFIXO) || ehReceitaParaInvestimento(p)) continue
     mapa.set(mesDe(p), (mapa.get(mesDe(p)) ?? 0) + p.valor_previsto)
   }
   return mapa

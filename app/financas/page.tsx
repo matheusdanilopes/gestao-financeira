@@ -174,6 +174,7 @@ function FinancasContent() {
 
   const [saldo, setSaldo] = useState(0)
   const [saldoPrevisto, setSaldoPrevisto] = useState(0)
+  const [receitasInvestimento, setReceitasInvestimento] = useState(0)
 
   const fetcher = useCallback(() => calcularSaldoInvestimentos(mesAtual), [mesAtual])
   const { status } = useDataSync({
@@ -181,9 +182,11 @@ function FinancasContent() {
     tables: ['transacoes_nubank', 'planejamento'],
     fetcher,
     onData: (data: unknown) => {
-      const d = data as { saldo: number; saldoPrevisto: number }
+      const d = data as { saldo: number; saldoPrevisto: number; receitasInvestimento?: number }
       setSaldo(d.saldo)
       setSaldoPrevisto(d.saldoPrevisto)
+      // Cache salvo antes deste campo existir não o traz.
+      setReceitasInvestimento(d.receitasInvestimento ?? 0)
     },
   })
 
@@ -239,7 +242,12 @@ function FinancasContent() {
             {carregandoInvest ? (
               <SkeletonInvestimentos />
             ) : (
-              <InvestimentosMensal mesSelecionado={mesAtual} saldo={saldo} saldoPrevisto={saldoPrevisto} />
+              <InvestimentosMensal
+                mesSelecionado={mesAtual}
+                saldo={saldo + receitasInvestimento}
+                saldoPrevisto={saldoPrevisto + receitasInvestimento}
+                receitasInvestimento={receitasInvestimento}
+              />
             )}
           </div>
         )}

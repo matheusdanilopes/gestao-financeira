@@ -25,7 +25,7 @@ function valoresDerivados(m: MetricasComportamento, ops: Oportunidade[]): number
     const f = m.mesFoco
     const comps = [
       f.compras.valor, f.compras.ticketMedio, f.parcelasEmAndamento.valor, f.faturas, f.contas, f.microgastos.valor,
-      f.novosParcelamentos.valorFinanciado, ...(f.receita ? [f.receita] : []), ...(f.saldo ? [f.saldo] : []), ...f.categorias,
+      f.novosParcelamentos.valorFinanciado, ...(f.receita ? [f.receita] : []), ...(f.receitaInvestida ? [f.receitaInvestida] : []), ...(f.saldo ? [f.saldo] : []), ...f.categorias,
     ]
     for (const c of comps) v.push(c.atual - c.base)
   }

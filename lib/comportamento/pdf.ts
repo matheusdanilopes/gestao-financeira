@@ -260,6 +260,7 @@ export async function exportarAnalisePdf(r: ResultadoAnalise): Promise<void> {
     if (f.saldo && f.receita) {
       conta([
         ['Receita', f.receita.atual, '+'],
+        ...(f.receitaInvestida ? [['Receita destinada a investimentos', f.receitaInvestida.atual, '-'] as [string, number, '-']] : []),
         ['Faturas do cartão', f.faturas.atual, '-'],
         ['Contas', f.contas.atual, '-'],
         [f.saldo.atual < 0 ? 'Faltou no mês' : 'Sobrou no mês', f.saldo.atual, '='],
@@ -344,11 +345,11 @@ export async function exportarAnalisePdf(r: ResultadoAnalise): Promise<void> {
   })
   y = finalTabela() + 3
   const receitaTotal = fechados.reduce((s, x) => s + x.receita, 0)
-  const gastoTotal = fechados.reduce((s, x) => s + x.gastoTotal, 0)
+  const saldoTotal = fechados.reduce((s, x) => s + x.saldo, 0)
   y += paragrafo(
-    'Como calculei: a mesma conta do Dashboard. Cartão = valor pago da fatura do mês (sem pagamento marcado, a soma das compras); contas = despesas do planejamento, sem a linha da fatura; receita = a recebida (sem a marcação, a prevista); saldo = receita - cartão - contas.'
+    'Como calculei: a mesma conta do Dashboard. Cartão = valor pago da fatura do mês (sem pagamento marcado, a soma das compras); contas = despesas do planejamento, sem a linha da fatura; receita = a recebida (sem a marcação, a prevista); saldo = receita - cartão - contas (sem a receita destinada a investimentos).'
       + (temReceita && m.resumo.taxaPoupancaMedia !== null
-        ? ` % da receita que sobra = ${formatBRL(receitaTotal - gastoTotal)} ÷ ${formatBRL(receitaTotal)} = ${m.resumo.taxaPoupancaMedia.toLocaleString('pt-BR')}%.`
+        ? ` % da receita que sobra = ${formatBRL(saldoTotal)} ÷ ${formatBRL(receitaTotal)} = ${m.resumo.taxaPoupancaMedia.toLocaleString('pt-BR')}%.`
         : '')
       + ' O mês atual fica fora das médias.',
     MX, y, W, 7, 'normal', CINZA,
