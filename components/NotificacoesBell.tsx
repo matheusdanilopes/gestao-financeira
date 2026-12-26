@@ -173,7 +173,10 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return arr
 }
 
-export default memo(function NotificacoesBell() {
+export default memo(function NotificacoesBell({ sobreCor }: {
+  /** Ícone claro, para topo com fundo colorido */
+  sobreCor?: boolean
+} = {}) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [notificacoes, setNotificacoes] = useState<Notificacao[]>([])
@@ -441,11 +444,11 @@ export default memo(function NotificacoesBell() {
         onClick={handleToggleBell}
         className={`relative flex items-center justify-center active:scale-90 transition-all duration-150
                     focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400
-                    w-10 h-10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10`}
+                    w-10 h-10 rounded-xl ${sobreCor ? 'hover:bg-white/15' : 'hover:bg-gray-100 dark:hover:bg-white/10'}`}
         aria-label={`Notificações${naoLidas > 0 ? ` — ${naoLidas} não lida${naoLidas > 1 ? 's' : ''}` : ''}`}
         aria-expanded={aberto}
       >
-        <Bell className={`w-5 h-5 text-gray-700 dark:text-gray-200`} />
+        <Bell className={`w-5 h-5 ${sobreCor ? 'text-white' : 'text-gray-700 dark:text-gray-200'}`} />
         {naoLidas > 0 && (
           <span
             className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1

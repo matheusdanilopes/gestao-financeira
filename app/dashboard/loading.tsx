@@ -6,7 +6,8 @@ export default function Loading() {
   return (
     <div className="min-h-screen bg-gray-50 page-bottom-safe" aria-hidden="true">
       <div className="route-progress" />
-      <div className="px-4 md:px-6 lg:px-8 pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-6">
+      <div className="bg-primary-600 dark:bg-primary-900 px-4 md:px-6 lg:px-5 lg:mx-8 lg:mt-4 lg:rounded-2xl pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-5">
+        <div className="dark topo-cor">
         <div className="flex items-center justify-between h-10">
           <div className="skeleton h-4 w-44" />
           <div className="skeleton h-6 w-16" />
@@ -18,8 +19,9 @@ export default function Loading() {
           <div className="skeleton h-1.5 w-full" />
           <div className="skeleton h-12" />
         </div>
+        </div>
       </div>
-      <div className="page-content space-y-4 pt-1">
+      <div className="page-content space-y-4 pt-3 lg:pt-4">
         <div className="skeleton h-10 w-full lg:max-w-xs mb-3" />
         <div className="grid grid-cols-3 gap-2 lg:flex -mb-1">
           {[0, 1, 2].map(i => (
