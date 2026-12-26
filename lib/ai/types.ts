@@ -35,6 +35,8 @@ export interface Planejamento {
   // pago = whether it has been (fully) received.
   valor_real?: number | null
   pago?: boolean | null
+  /** Receita fora do saldo, destinada aos investimentos. */
+  para_investimento?: boolean | null
   created_at?: string | null
 }
 

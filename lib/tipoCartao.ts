@@ -78,6 +78,16 @@ export function ehLinhaDeReceita(item: string | null | undefined): boolean {
 }
 
 /**
+ * Receita marcada na tela de Receitas como "destinar a investimentos": continua no
+ * total de receitas, mas fica fora do saldo e soma na base da tela de Investimentos.
+ */
+export function ehReceitaParaInvestimento(
+  linha: { item: string | null | undefined; para_investimento?: boolean | null }
+): boolean {
+  return ehLinhaDeReceita(linha.item) && linha.para_investimento === true
+}
+
+/**
  * A linha é uma despesa "real" — nem receita, nem quitação de fatura. As linhas de
  * cartão são excluídas porque o gasto delas já entra pelas transações importadas;
  * contá-las como despesa fixa dobraria o valor.

@@ -17,6 +17,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { AlertCircle, CalendarRange } from 'lucide-react'
 import { formatBRL } from '@/lib/format'
+import { ehReceitaParaInvestimento } from '@/lib/tipoCartao'
 import { supabase } from '@/lib/supabaseClient'
 import { useIsDark } from '@/lib/useIsDark'
 import { CHART_ANIMATION, tooltipCfg, axisColors } from '@/lib/chartTheme'
@@ -29,6 +30,7 @@ interface PlanejamentoRow {
   valor_previsto: number | null
   valor_real: number | null
   pago: boolean | null
+  para_investimento?: boolean | null
 }
 
 interface MonthData {
@@ -64,7 +66,7 @@ export default function GraficoAnual({ ano }: Props) {
     try {
       const { data, error } = await supabase
         .from('planejamento')
-        .select('mes_referencia, item, valor_previsto, valor_real, pago')
+        .select('*')
         .gte('mes_referencia', `${ano}-01-01`)
         .lte('mes_referencia', `${ano}-12-31`)
 
@@ -75,6 +77,7 @@ export default function GraficoAnual({ ano }: Props) {
 
       // Build per-month maps
       const receitaByMonth = new Map<string, number>()
+      const investimentoByMonth = new Map<string, number>()
       const despesasPagosByMonth = new Map<string, number>()
       const despesasPrevistosByMonth = new Map<string, number>()
 
@@ -87,6 +90,10 @@ export default function GraficoAnual({ ano }: Props) {
 
         if (isReceitaItem(item)) {
           receitaByMonth.set(mes, (receitaByMonth.get(mes) ?? 0) + previsto)
+          // Receita destinada a investimentos: conta na receita, não no saldo.
+          if (ehReceitaParaInvestimento(row)) {
+            investimentoByMonth.set(mes, (investimentoByMonth.get(mes) ?? 0) + previsto)
+          }
         } else {
           if (pago) {
             despesasPagosByMonth.set(mes, (despesasPagosByMonth.get(mes) ?? 0) + real)
@@ -121,7 +128,7 @@ export default function GraficoAnual({ ano }: Props) {
         const paidDespesas = despesasPagosByMonth.get(mesKey) ?? 0
         const prevDespesas = despesasPrevistosByMonth.get(mesKey) ?? 0
         const despesas = paidDespesas > 0 ? paidDespesas : prevDespesas
-        const saldo = receita - despesas
+        const saldo = receita - (investimentoByMonth.get(mesKey) ?? 0) - despesas
 
         newData.push({ receita, despesas, saldo, temDados: temLancamento })
       }

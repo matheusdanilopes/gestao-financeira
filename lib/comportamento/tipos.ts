@@ -102,8 +102,11 @@ export interface MesComportamento {
   gastoCartao: number
   contas: number
   gastoTotal: number
+  /** Parte da receita destinada a investimentos: fora do saldo. Ausente quando não há. */
+  receitaInvestida?: number
+  /** receita − receitaInvestida − gastoTotal. */
   saldo: number
-  /** (receita - gasto) / receita, em %. null sem receita registrada. */
+  /** saldo / receita, em %. null sem receita registrada. */
   taxaPoupanca: number | null
   aportes: number
   comprasNovas: number
@@ -235,6 +238,8 @@ export interface MesFoco {
   faturas: Comparativo
   contas: Comparativo
   receita: Comparativo | null
+  /** Parte da receita destinada a investimentos, fora do saldo. Ausente quando não há. */
+  receitaInvestida?: Comparativo
   saldo: Comparativo | null
   microgastos: { valor: Comparativo; quantidade: Comparativo }
   novosParcelamentos: { quantidade: Comparativo; valorFinanciado: Comparativo }
@@ -287,6 +292,7 @@ export interface FixoVariavel {
 export interface ProximoMes {
   /** 'YYYY-MM' */
   mes: string
+  /** Já sem as receitas destinadas a investimentos. */
   receita: number
   /** 'planejada' = receitas já lançadas no planejamento do mês; 'media' = média dos meses fechados. */
   receitaFonte: 'planejada' | 'media'

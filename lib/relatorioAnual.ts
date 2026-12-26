@@ -5,7 +5,7 @@
 import { format } from 'date-fns'
 import { supabase } from './supabaseClient'
 import { buscarPaginado } from './supabasePaginado'
-import { ehDespesaReal } from './tipoCartao'
+import { ehDespesaReal, ehReceitaParaInvestimento } from './tipoCartao'
 import { formatBRL } from './format'
 import { formatarPercentual, formatarVariacao, variacaoPercentual } from './relatoriosFormat'
 import type { DocumentoRelatorio } from './relatorioDocumento'
@@ -60,6 +60,7 @@ type PlanejamentoAnualRow = {
   valor_real: number | null
   pago: boolean | null
   mes_referencia: string
+  para_investimento?: boolean | null
 }
 
 function mesDoISO(iso: string): number {
@@ -80,11 +81,11 @@ function novoMes(idx: number): MesAnual {
   }
 }
 
-async function totaisDoAno(ano: number): Promise<{ receitas: number; despesas: number } | null> {
+async function totaisDoAno(ano: number): Promise<{ receitas: number; despesas: number; saldo: number } | null> {
   const { data, error } = await buscarPaginado<Omit<PlanejamentoAnualRow, 'categoria'>>((de, ate) =>
     supabase
       .from('planejamento')
-      .select('item, valor_previsto, valor_real, pago, mes_referencia')
+      .select('*')
       .gte('mes_referencia', `${ano}-01-01`)
       .lte('mes_referencia', `${ano}-12-01`)
       .range(de, ate),
@@ -94,12 +95,14 @@ async function totaisDoAno(ano: number): Promise<{ receitas: number; despesas: n
 
   let receitas = 0
   let despesas = 0
+  let paraInvestimento = 0
   for (const row of data) {
     const realizado = row.pago ? (row.valor_real ?? row.valor_previsto ?? 0) : 0
+    if (ehReceitaParaInvestimento(row)) paraInvestimento += realizado
     if (row.item.startsWith(RECEITA_PREFIXO)) receitas += realizado
     else if (row.item !== 'Receita Total') despesas += realizado
   }
-  return { receitas, despesas }
+  return { receitas, despesas, saldo: receitas - paraInvestimento - despesas }
 }
 
 export async function buscarRelatorioAnual(ano: number): Promise<RelatorioAnual> {
@@ -112,7 +115,7 @@ export async function buscarRelatorioAnual(ano: number): Promise<RelatorioAnual>
     buscarPaginado<PlanejamentoAnualRow>((de, ate) =>
       supabase
         .from('planejamento')
-        .select('item, categoria, valor_previsto, valor_real, pago, mes_referencia')
+        .select('*')
         .gte('mes_referencia', inicio)
         .lte('mes_referencia', fimMesRef)
         .range(de, ate),
@@ -153,6 +156,8 @@ export async function buscarRelatorioAnual(ano: number): Promise<RelatorioAnual>
 
   const meses = Array.from({ length: 12 }, (_, i) => novoMes(i))
   const categorias = new Map<string, number>()
+  // Receitas destinadas a investimentos: contam na receita, não no saldo.
+  const paraInvestimento = Array.from({ length: 12 }, () => 0)
 
   for (const row of planRes.data) {
     const idx = mesDoISO(row.mes_referencia)
@@ -164,6 +169,7 @@ export async function buscarRelatorioAnual(ano: number): Promise<RelatorioAnual>
     if (row.item.startsWith(RECEITA_PREFIXO)) {
       mes.receitasPrevistas += previsto
       mes.receitasRecebidas += realizado
+      if (ehReceitaParaInvestimento(row)) paraInvestimento[idx] += realizado
       continue
     }
     if (row.item === 'Receita Total') continue
@@ -190,7 +196,7 @@ export async function buscarRelatorioAnual(ano: number): Promise<RelatorioAnual>
     if (idx >= 0 && idx <= 11) meses[idx].aportes += Number(row.valor ?? 0)
   }
 
-  for (const mes of meses) mes.saldo = mes.receitasRecebidas - mes.despesasReais
+  meses.forEach((mes, i) => { mes.saldo = mes.receitasRecebidas - paraInvestimento[i] - mes.despesasReais })
 
   const totalReceitas = meses.reduce((acc, m) => acc + m.receitasRecebidas, 0)
   const totalDespesas = meses.reduce((acc, m) => acc + m.despesasReais, 0)
@@ -211,10 +217,8 @@ export async function buscarRelatorioAnual(ano: number): Promise<RelatorioAnual>
     totalDespesas,
     totalAportes: meses.reduce((acc, m) => acc + m.aportes, 0),
     totalCartao: meses.reduce((acc, m) => acc + m.gastoCartao, 0),
-    saldoAno: totalReceitas - totalDespesas,
-    anoAnterior: anterior
-      ? { ...anterior, saldo: anterior.receitas - anterior.despesas }
-      : null,
+    saldoAno: meses.reduce((acc, m) => acc + m.saldo, 0),
+    anoAnterior: anterior,
     erros,
   }
 }

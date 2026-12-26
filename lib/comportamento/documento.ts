@@ -66,6 +66,7 @@ export function montarDocumentoAnalise(r: ResultadoAnalise): DocumentoRelatorio 
             colunas: ['Item', 'No mês', `Normal (média de ${m.mesFoco.mesesBase} meses)`],
             linhas: [
               ['Receita', m.mesFoco.receita.atual, m.mesFoco.receita.base],
+              ...(m.mesFoco.receitaInvestida ? [['Receita destinada a investimentos', -m.mesFoco.receitaInvestida.atual, -m.mesFoco.receitaInvestida.base]] : []),
               ['Faturas do cartão', -m.mesFoco.faturas.atual, -m.mesFoco.faturas.base],
               ['Contas', -m.mesFoco.contas.atual, -m.mesFoco.contas.base],
               ['Saldo', m.mesFoco.saldo.atual, m.mesFoco.saldo.base],
@@ -74,7 +75,7 @@ export function montarDocumentoAnalise(r: ResultadoAnalise): DocumentoRelatorio 
         : []),
       {
         titulo: 'Seus números mês a mês',
-        explicacao: 'Mesma conta do Dashboard: cartão = valor pago da fatura (sem pagamento marcado, a soma das compras); contas = despesas do planejamento; saldo = receita − cartão − contas. O mês atual fica fora das médias.',
+        explicacao: 'Mesma conta do Dashboard: cartão = valor pago da fatura (sem pagamento marcado, a soma das compras); contas = despesas do planejamento; saldo = receita − cartão − contas (sem a receita destinada a investimentos). O mês atual fica fora das médias.',
         colunas: ['Mês', 'Receita', 'Cartão', 'Contas', 'Saldo', 'Poupança'],
         linhas: m.mensal.map(x => [
           `${rotuloMesIso(x.mes)}${x.parcial ? ' (parcial)' : ''}`,

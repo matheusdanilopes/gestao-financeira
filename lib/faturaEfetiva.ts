@@ -12,6 +12,7 @@ import {
   type TipoCartao,
   tipoCartaoPorItem,
   ehLinhaDeReceita,
+  ehReceitaParaInvestimento,
   ehDespesaReal,
 } from '@/lib/tipoCartao'
 
@@ -21,6 +22,8 @@ export interface PlanejamentoSaldoRow {
   valor_previsto: number | null
   valor_real: number | null
   pago: boolean
+  /** Receita fora do saldo, destinada aos investimentos. */
+  para_investimento?: boolean | null
 }
 
 export interface TransacaoSaldoRow extends TransacaoParaTotal {
@@ -52,6 +55,11 @@ export function transacoesDoCartao<T extends TransacaoSaldoRow>(transacoes: T[],
 
 export function calcularReceitaTotal(plan: PlanejamentoSaldoRow[]): number {
   return plan.filter(p => ehLinhaDeReceita(p.item)).reduce((acc, p) => acc + previstoDe(p), 0)
+}
+
+/** Parte da receita total que fica fora do saldo e vai para os investimentos. */
+export function calcularReceitasInvestimento(plan: PlanejamentoSaldoRow[]): number {
+  return plan.filter(ehReceitaParaInvestimento).reduce((acc, p) => acc + previstoDe(p), 0)
 }
 
 /**
@@ -157,7 +165,10 @@ export function calcularEfetivoPorCartao(
 }
 
 export interface ResumoSaldo {
+  /** Todas as receitas, inclusive as destinadas a investimentos. */
   receitaTotal: number
+  /** Receitas marcadas para investimento: fora do saldo; somam na base dos investimentos. */
+  receitasInvestimento: number
   contasFixas: number
   faturaEfetiva: number
   /** Parte da faturaEfetiva que ainda não caiu: assinaturas e compras previstas. */
@@ -180,6 +191,7 @@ export function calcularResumoSaldo(
   pendentesPrincipal: Record<string, number> = {}
 ): ResumoSaldo {
   const receitaTotal = calcularReceitaTotal(plan)
+  const receitasInvestimento = calcularReceitasInvestimento(plan)
   const contasFixas = calcularContasFixas(plan).atual
   const porCartao = calcularEfetivoPorCartao(plan, transacoes, pendentesPrincipal)
   const semPendentes = calcularEfetivoPorCartao(plan, transacoes).principal.efetivo
@@ -192,13 +204,14 @@ export function calcularResumoSaldo(
 
   return {
     receitaTotal,
+    receitasInvestimento,
     contasFixas,
     faturaEfetiva,
     pendentesNaFatura: Math.max(0, Math.round((porCartao.principal.efetivo - semPendentes) * 100) / 100),
     totalGastos,
     totalGastosDespesas,
-    saldo: receitaTotal - totalGastos,
-    saldoPrevisto: receitaTotal - calcularTotalPlanejado(plan),
+    saldo: receitaTotal - receitasInvestimento - totalGastos,
+    saldoPrevisto: receitaTotal - receitasInvestimento - calcularTotalPlanejado(plan),
     temLancamentosEfetivos,
   }
 }

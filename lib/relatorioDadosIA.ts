@@ -17,7 +17,7 @@ import { endOfMonth, format, startOfMonth, subMonths } from 'date-fns'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase as supabaseNavegador } from './supabaseClient'
 import { buscarPaginado } from './supabasePaginado'
-import { ehDespesaReal, ehLinhaDeReceita, removerPrefixoCartao } from './tipoCartao'
+import { ehDespesaReal, ehLinhaDeReceita, ehReceitaParaInvestimento, removerPrefixoCartao } from './tipoCartao'
 import { formatarData, formatarMes } from './relatoriosFormat'
 import type { DocumentoRelatorio, SecaoDocumento } from './relatorioDocumento'
 import { documentoParaMarkdown } from './relatorioDocumento'
@@ -77,6 +77,7 @@ type PlanejamentoRow = {
   pago: boolean | null
   data_vencimento: string | null
   mes_referencia: string
+  para_investimento?: boolean | null
 }
 
 type TransacaoRow = {
@@ -142,7 +143,7 @@ export async function buscarDadosIA(
       ? buscarPaginado<PlanejamentoRow>((de, ate) =>
           supabase
             .from('planejamento')
-            .select('item, categoria, responsavel, valor_previsto, valor_real, pago, data_vencimento, mes_referencia')
+            .select('*')
             .in('mes_referencia', mesesStr)
             .range(de, ate),
         )
@@ -205,12 +206,15 @@ export async function buscarDadosIA(
   if (conjuntos.includes('resumo')) {
     secoes.push({
       titulo: 'Resumo mensal',
-      explicacao: 'Um registro por mês, com o que entrou, o que saiu e o que sobrou.',
+      explicacao: 'Um registro por mês, com o que entrou, o que saiu e o que sobrou. O saldo não inclui as receitas destinadas a investimentos.',
       colunas: ['Mês', 'Receita prevista', 'Receita recebida', 'Despesa prevista', 'Despesa paga', 'Saldo', 'Compras no cartão', 'Aportes'],
       linhas: mesesStr.map(mesIso => {
         const recMes = receitas.filter(r => r.mes_referencia === mesIso)
         const despMes = despesas.filter(d => d.mes_referencia === mesIso)
-        const recebido = recMes.reduce((a, r) => a + (r.pago ? (r.valor_real ?? r.valor_previsto ?? 0) : 0), 0)
+        const somarRecebido = (linhas: PlanejamentoRow[]) =>
+          linhas.reduce((a, r) => a + (r.pago ? (r.valor_real ?? r.valor_previsto ?? 0) : 0), 0)
+        const recebido = somarRecebido(recMes)
+        const paraInvestimento = somarRecebido(recMes.filter(ehReceitaParaInvestimento))
         const pago = despMes.reduce((a, d) => a + (d.pago ? (d.valor_real ?? d.valor_previsto ?? 0) : 0), 0)
         const compras = transacoes.filter(t => t.projeto_fatura === mesIso).reduce((a, t) => a + Number(t.valor ?? 0), 0)
         const aportadoMes = aportes
@@ -223,7 +227,7 @@ export async function buscarDadosIA(
           recebido,
           despMes.reduce((a, d) => a + (d.valor_previsto ?? 0), 0),
           pago,
-          recebido - pago,
+          recebido - paraInvestimento - pago,
           compras,
           aportadoMes,
         ]
@@ -272,7 +276,7 @@ export async function buscarDadosIA(
       linhas: nivel === 'detalhado'
         ? receitas.map(r => [
             rotuloMes(r.mes_referencia),
-            r.item.replace(RECEITA_PREFIXO, ''),
+            r.item.replace(RECEITA_PREFIXO, '') + (ehReceitaParaInvestimento(r) ? ' (destinada a investimentos)' : ''),
             r.responsavel ?? '',
             r.valor_previsto ?? 0,
             r.pago ? (r.valor_real ?? r.valor_previsto ?? 0) : 0,

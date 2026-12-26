@@ -70,6 +70,7 @@ export async function carregarHistorico(
     obrigatoria('o planejamento', () => lerTabela<Planejamento>(supabase, {
       tabela: 'planejamento',
       colunas: COLUNAS_PLANEJAMENTO,
+      opcionais: ['para_investimento'],
       filtros: recorte('mes_referencia'),
       ordem: [{ coluna: 'mes_referencia', asc: false }, { coluna: 'id', asc: true }],
       maxPaginas: 60,

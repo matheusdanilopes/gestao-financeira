@@ -48,12 +48,15 @@ interface Aporte {
 
 interface Props {
   mesSelecionado: Date
+  /** Base das metas: saldo do mês + receitas destinadas a investimentos. */
   saldo: number
   saldoPrevisto?: number
+  /** Parte da base que vem das receitas destinadas a investimentos. */
+  receitasInvestimento?: number
   autoOpen?: boolean
 }
 
-export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevisto = 0, autoOpen }: Props) {
+export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevisto = 0, receitasInvestimento = 0, autoOpen }: Props) {
   const [itens, setItens] = useState<Investimento[]>([])
   const [aportes, setAportes] = useState<Record<string, Aporte[]>>({})
 
@@ -451,10 +454,15 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
         </div>
         <div className="grid grid-cols-2 gap-2.5 mb-3.5">
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
-            <p className="text-xs font-semibold text-gray-500 mb-0.5">Saldo atual</p>
+            <p className="text-xs font-semibold text-gray-500 mb-0.5">{receitasInvestimento > 0 ? 'Base para investir' : 'Saldo atual'}</p>
             <p className={`text-base font-bold num ${saldo >= 0 ? 'text-gray-800' : 'text-red-600'}`}>
               {formatBRL(saldo)}
             </p>
+            {receitasInvestimento > 0 && (
+              <p className="text-xs text-gray-500 tabular-nums mt-0.5">
+                Saldo {formatBRL(saldo - receitasInvestimento)} + receitas {formatBRL(receitasInvestimento)}
+              </p>
+            )}
           </div>
           <div className="bg-violet-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-violet-600 mb-0.5">Meta prevista</p>
@@ -572,7 +580,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
                     <div className={`w-2 h-2 rounded-full shrink-0 ${concluido ? 'bg-green-500' : 'bg-violet-400'}`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-800 truncate">{item.descricao}</p>
-                      <p className="text-xs text-gray-400">{formatDecimal(item.percentual, 2)}% do saldo</p>
+                      <p className="text-xs text-gray-400">{formatDecimal(item.percentual, 2)}% {receitasInvestimento > 0 ? 'da base' : 'do saldo'}</p>
                     </div>
                     <div className="text-right shrink-0 mr-1">
                       <p className={`text-sm font-bold ${concluido ? 'text-green-600' : 'text-violet-700'}`}>

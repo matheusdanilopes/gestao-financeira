@@ -12,6 +12,8 @@ import type { BaixaReserva, ReservaFatura } from '@/lib/reservasFatura'
 export interface SaldoData {
   saldo: number
   saldoPrevisto: number
+  /** Receitas fora do saldo, que somam na base dos investimentos. */
+  receitasInvestimento: number
 }
 
 export async function calcularSaldoInvestimentos(mes: Date): Promise<SaldoData> {
@@ -63,5 +65,9 @@ export async function calcularSaldoInvestimentos(mes: Date): Promise<SaldoData> 
     pendentes.total
   )
 
-  return { saldo: resumo.saldo, saldoPrevisto: resumo.saldoPrevisto }
+  return {
+    saldo: resumo.saldo,
+    saldoPrevisto: resumo.saldoPrevisto,
+    receitasInvestimento: resumo.receitasInvestimento,
+  }
 }

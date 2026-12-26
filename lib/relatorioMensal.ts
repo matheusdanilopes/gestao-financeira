@@ -2,7 +2,7 @@ import { format, startOfMonth, subMonths } from 'date-fns'
 import { supabase } from './supabaseClient'
 import { buscarPaginado } from './supabasePaginado'
 import { calcularSaldoInvestimentos } from './calcularSaldoInvestimentos'
-import { ehLinhaDeCartao, removerPrefixoCartao } from './tipoCartao'
+import { ehLinhaDeCartao, ehReceitaParaInvestimento, removerPrefixoCartao } from './tipoCartao'
 import { formatBRL } from './format'
 import {
   formatarData,
@@ -25,6 +25,8 @@ export interface RelatorioReceitaItem {
   valorPrevisto: number
   valorRecebido: number
   pago: boolean
+  /** Fora do saldo: destinada a investimentos. */
+  paraInvestimento: boolean
 }
 
 export interface RelatorioDespesaItem {
@@ -88,11 +90,16 @@ export interface RelatorioMensal {
   erros: string[]
 }
 
+/** Nome da receita, sinalizando a que fica fora do saldo. */
+export function rotuloReceita(i: RelatorioReceitaItem): string {
+  return i.paraInvestimento ? `${i.item} (investimento)` : i.item
+}
+
 export const RELATORIO_EXPLICACOES = {
-  receitas: 'Valores previstos e recebidos no mês: salário, freelas e outras entradas de dinheiro.',
+  receitas: 'Valores previstos e recebidos no mês: salário, freelas e outras entradas de dinheiro. As marcadas com "(investimento)" entram no total, mas não no saldo.',
   despesas: 'Contas e gastos previstos no mês, fixos ou variáveis, pagos ou pendentes. "Vencida" é uma conta ainda não paga cuja data de vencimento já passou.',
   compras: 'Compras feitas no cartão de crédito que entraram na fatura deste mês (estornos não são contabilizados).',
-  investimentos: 'Valor planejado (percentual sobre o saldo do mês) e valor efetivamente aportado em cada investimento.',
+  investimentos: 'Valor planejado (percentual sobre o saldo do mês mais as receitas destinadas a investimentos) e valor efetivamente aportado em cada investimento.',
   execucao: 'Quanto do que foi planejado já virou realidade: recebido sobre previsto nas receitas e pago sobre previsto nas despesas.',
   categorias: 'Despesas do mês somadas por categoria — mostra para onde o dinheiro foi, não linha a linha, mas por tema.',
 } as const
@@ -107,6 +114,7 @@ type PlanejamentoRow = {
   pago: boolean | null
   data_vencimento?: string | null
   data_pagamento?: string | null
+  para_investimento?: boolean | null
 }
 
 type RecebimentoRow = {
@@ -153,7 +161,7 @@ async function buscarReceitas(
 ): Promise<{ itens: RelatorioReceitaItem[]; totalPrevisto: number; totalRecebido: number }> {
   const { data: lista, error } = await supabase
     .from('planejamento')
-    .select('id, item, responsavel, valor_previsto, valor_real, pago')
+    .select('*')
     .eq('mes_referencia', mesRefStr)
     .ilike('item', '[RECEITA]%')
     .order('item', { ascending: true })
@@ -194,6 +202,7 @@ async function buscarReceitas(
       valorPrevisto: row.valor_previsto ?? 0,
       valorRecebido,
       pago: !!row.pago,
+      paraInvestimento: ehReceitaParaInvestimento(row),
     }
   })
 
@@ -296,7 +305,7 @@ async function buscarInvestimentos(
     calcularSaldoInvestimentos(mesSelecionado).catch(err => {
       console.error('[relatorioMensal] Falha ao calcular saldo de investimentos:', err)
       erros.push('Não foi possível calcular o saldo disponível para investimentos.')
-      return { saldo: 0, saldoPrevisto: 0 }
+      return { saldo: 0, saldoPrevisto: 0, receitasInvestimento: 0 }
     }),
   ])
 
@@ -323,7 +332,9 @@ async function buscarInvestimentos(
     }
   }
 
-  const saldoBase = saldoData.saldoPrevisto > 0 ? saldoData.saldoPrevisto : saldoData.saldo
+  // Receitas destinadas a investimentos somam na base, como na tela de Investimentos.
+  const basePrevista = saldoData.saldoPrevisto + saldoData.receitasInvestimento
+  const saldoBase = basePrevista > 0 ? basePrevista : saldoData.saldo + saldoData.receitasInvestimento
 
   const itens: RelatorioInvestimentoItem[] = investimentos.map(inv => ({
     id: inv.id,
@@ -353,7 +364,7 @@ async function buscarComparativo(mesRefStr: string): Promise<ResumoComparativo |
     const [{ data: plan, error: errPlan }, { data: trans, error: errTrans }] = await Promise.all([
       supabase
         .from('planejamento')
-        .select('id, item, valor_previsto, valor_real, pago')
+        .select('*')
         .eq('mes_referencia', mesRefStr),
       supabase
         .from('transacoes_nubank')
@@ -378,11 +389,13 @@ async function buscarComparativo(mesRefStr: string): Promise<ResumoComparativo |
       }
     }
 
-    const receitasRecebidas = receitasRows.reduce((acc, r) => {
+    const somarRecebido = (linhas: PlanejamentoRow[]) => linhas.reduce((acc, r) => {
       const parcial = recebidoPorItem[r.id]
       if (parcial !== undefined) return acc + parcial
       return acc + (r.pago ? (r.valor_real ?? r.valor_previsto ?? 0) : 0)
     }, 0)
+    const receitasRecebidas = somarRecebido(receitasRows)
+    const recebidoParaInvestimento = somarRecebido(receitasRows.filter(ehReceitaParaInvestimento))
 
     const despesasReais = despesasRows.reduce(
       (acc, r) => acc + (r.pago ? (r.valor_real ?? r.valor_previsto ?? 0) : 0), 0,
@@ -396,7 +409,7 @@ async function buscarComparativo(mesRefStr: string): Promise<ResumoComparativo |
       receitasRecebidas,
       despesasReais,
       comprasTotal,
-      saldoRealizado: receitasRecebidas - despesasReais,
+      saldoRealizado: receitasRecebidas - recebidoParaInvestimento - despesasReais,
     }
   } catch (err) {
     console.error('[relatorioMensal] Falha ao carregar o mês de comparação:', err)
@@ -418,14 +431,19 @@ export async function buscarRelatorioMensal(mesSelecionado: Date): Promise<Relat
     buscarComparativo(mesAnteriorStr),
   ])
 
+  // Contam no total de receitas, mas não no saldo.
+  const paraInvestimento = receitas.itens.filter(i => i.paraInvestimento)
+  const investimentoPrevisto = paraInvestimento.reduce((acc, i) => acc + i.valorPrevisto, 0)
+  const investimentoRecebido = paraInvestimento.reduce((acc, i) => acc + i.valorRecebido, 0)
+
   return {
     mesRefStr,
     receitas,
     despesas,
     compras,
     investimentos,
-    saldoPrevisto: receitas.totalPrevisto - despesas.totalPrevisto,
-    saldoRealizado: receitas.totalRecebido - despesas.totalReal,
+    saldoPrevisto: receitas.totalPrevisto - investimentoPrevisto - despesas.totalPrevisto,
+    saldoRealizado: receitas.totalRecebido - investimentoRecebido - despesas.totalReal,
     comparativo,
     erros,
   }
@@ -607,7 +625,7 @@ export function montarDocumentoMensal(relatorio: RelatorioMensal, mes: Date): Do
         explicacao: RELATORIO_EXPLICACOES.receitas,
         colunas: ['Item', 'Responsável', 'Status', 'Previsto', 'Recebido'],
         linhas: relatorio.receitas.itens.map(i => [
-          i.item, i.responsavel, i.pago ? 'Recebido' : 'Pendente', i.valorPrevisto, i.valorRecebido,
+          rotuloReceita(i), i.responsavel, i.pago ? 'Recebido' : 'Pendente', i.valorPrevisto, i.valorRecebido,
         ]),
         totais: [
           { label: 'Previsto', valor: relatorio.receitas.totalPrevisto },

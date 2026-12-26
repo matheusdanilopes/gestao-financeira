@@ -21,6 +21,7 @@ import {
   pendenciasDoMes,
   taxaPoupanca,
   RELATORIO_EXPLICACOES,
+  rotuloReceita,
   type RelatorioMensal,
 } from '@/lib/relatorioMensal'
 import { formatBRL } from '@/lib/format'
@@ -208,7 +209,7 @@ export default function RelatorioMensalPage() {
             explicacao={RELATORIO_EXPLICACOES.receitas}
             colunas={['Item', 'Responsável', 'Status', 'Previsto', 'Recebido']}
             linhas={relatorio.receitas.itens.map(i => [
-              i.item, i.responsavel, i.pago ? 'Recebido' : 'Pendente', i.valorPrevisto, i.valorRecebido,
+              rotuloReceita(i), i.responsavel, i.pago ? 'Recebido' : 'Pendente', i.valorPrevisto, i.valorRecebido,
             ])}
             totais={[
               { label: 'Previsto', valor: relatorio.receitas.totalPrevisto },
