@@ -3,6 +3,7 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useState } from 'react'
 import { startOfMonth, addMonths, format, parseISO } from 'date-fns'
 import { supabase } from '@/lib/supabaseClient'
+import { abrirNoProximoMes } from '@/lib/mesInicial'
 
 const STORAGE_KEY = 'gestao:periodo'
 
@@ -17,6 +18,20 @@ function readPersistedPeriod(): Date | null {
   } catch {
     return null
   }
+}
+
+// Último mês cuja fatura já estava paga (yyyy-MM-dd), por aparelho.
+const QUITADO_KEY = 'gestao:mes-quitado'
+
+function lerMesQuitado(): string | null {
+  try { return localStorage.getItem(QUITADO_KEY) } catch { return null }
+}
+
+function gravarMesQuitado(mesRef: string | null) {
+  try {
+    if (mesRef) localStorage.setItem(QUITADO_KEY, mesRef)
+    else localStorage.removeItem(QUITADO_KEY)
+  } catch { /* storage indisponível: só perde o atalho da abertura */ }
 }
 
 interface MesContextType {
@@ -53,34 +68,29 @@ export function MesProvider({ children }: { children: React.ReactNode }) {
           .select('valor_previsto, pago, valor_real, item')
           .eq('mes_referencia', mesRef)
 
+        // Falha de rede ou sem sessão: mantém o que já está na tela
         if (!planejamento || planejamento.length === 0) return
-
-        const despesas = planejamento.filter(p => {
-          const item = typeof p.item === 'string' ? p.item : ''
-          return !item.startsWith('[RECEITA]') && item !== 'Receita Total'
-        })
-
-        const totalDespesas = despesas.reduce((acc, p) => acc + (p.valor_previsto || 0), 0)
-        if (totalDespesas === 0) return
-
-        const totalPago = despesas
-          .filter(p => p.pago)
-          .reduce((acc, p) => acc + (p.valor_real ?? p.valor_previsto ?? 0), 0)
+        const avancar = abrirNoProximoMes(planejamento)
+        gravarMesQuitado(avancar ? mesRef : null)
 
         // Usuário escolheu um período enquanto a verificação rodava: mantém a escolha
         if (readPersistedPeriod() !== null) return
-
-        if (totalPago / totalDespesas >= 0.9) {
-          setMes(startOfMonth(addMonths(new Date(), 1)))
-        }
+        setMes(prev => {
+          const inicial = addMonths(startOfMonth(new Date()), avancar ? 1 : 0)
+          return prev.getTime() === inicial.getTime() ? prev : inicial
+        })
       } catch {
         // silencioso: período permanece no mês atual
       }
     }
 
-    // Atrasa a verificação para não competir com o fetch crítico do dashboard
-    const timer = setTimeout(calcularMesInicial, 2000)
-    return () => clearTimeout(timer)
+    // Já se sabia, na última abertura, que a fatura deste mês estava paga: abre direto
+    // no próximo, sem mostrar o mês atual antes. A consulta abaixo confirma.
+    if (lerMesQuitado() === format(startOfMonth(new Date()), 'yyyy-MM-dd')) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMes(startOfMonth(addMonths(new Date(), 1)))
+    }
+    calcularMesInicial()
   }, [])
 
   const setMesAtual = useCallback((mes: Date) => {
