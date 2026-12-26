@@ -412,7 +412,11 @@ async function carregarDados(mes: Date): Promise<DashboardData> {
   const despesasItems = planRows.filter(p => !ehLinhaDeReceita(p.item))
   const todasDespesasPagas = despesasItems.length > 0 && despesasItems.every(p => p.pago)
 
-  const percentualComprometimento = receitaTotal > 0 ? (totalGastos / receitaTotal) * 100 : 0
+  // Mesma renda do saldo: sem as receitas destinadas a investimentos.
+  const rendaDoSaldo = receitaTotal - receitasInvestimento
+  const percentualComprometimento = rendaDoSaldo > 0
+    ? (totalGastos / rendaDoSaldo) * 100
+    : receitaTotal > 0 && totalGastos > 0 ? 100 : 0
 
   const calcDivergente = (responsavel: string): AssinDivergente[] =>
     assinAtivas
@@ -689,7 +693,7 @@ export default function Dashboard() {
   )
 
   const { status, isOnline } = useGlobalSync({
-    cacheKey: `dashboard-v6:${format(mesAtual, 'yyyy-MM')}`,
+    cacheKey: `dashboard-v7:${format(mesAtual, 'yyyy-MM')}`,
     tables: ['transacoes_nubank', 'planejamento', 'investimentos', 'investimentos_aportes', 'reservas_fatura', 'reservas_fatura_baixas'],
     fetcher,
     onData: applyData,
@@ -700,7 +704,7 @@ export default function Dashboard() {
     if (!isOnline) return
 
     const prefetch = async (mes: Date) => {
-      const storageKey = `datasync:dashboard-v6:${format(mes, 'yyyy-MM')}`
+      const storageKey = `datasync:dashboard-v7:${format(mes, 'yyyy-MM')}`
       if (localStorage.getItem(storageKey)) return
       try {
         const data = await carregarDados(mes)
@@ -728,9 +732,10 @@ export default function Dashboard() {
   const nomeLogado = emailUsuario ? nomeDoUsuario(emailUsuario) : null
   const isMatheus = !emailUsuario || emailUsuario.toLowerCase().includes('matheus')
 
+  const rendaDoSaldo = resumoCaixa.receitaTotal - resumoCaixa.receitasInvestimento
   const saldoAtualWarning = useMemo(() =>
-    resumoCaixa.sobraLiquida >= 0 && resumoCaixa.receitaTotal > 0 && (resumoCaixa.sobraLiquida / resumoCaixa.receitaTotal) * 100 <= 10,
-    [resumoCaixa.sobraLiquida, resumoCaixa.receitaTotal]
+    resumoCaixa.sobraLiquida >= 0 && rendaDoSaldo > 0 && (resumoCaixa.sobraLiquida / rendaDoSaldo) * 100 <= 10,
+    [resumoCaixa.sobraLiquida, rendaDoSaldo]
   )
 
   // Azul = saudável; âmbar e vermelho avisam quando a renda está quase toda comprometida.
@@ -1022,7 +1027,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-gray-600 flex items-center gap-1">
                   {resumoCaixa.faturaEhPrevisto ? 'Saldo estimado do mês' : 'Saldo atual do mês'}
-                  <InfoPopover texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('Previsto') é o saldo pelo planejamento do mês. Preto = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos.`} />
+                  <InfoPopover texto={`${detalheSaldo}Quanto sobra da renda após todos os gastos do mês. 'Saldo atual' usa os lançamentos reais da fatura NuBank mais o que ainda vai cair nela: assinaturas que não apareceram na fatura e compras previstas ainda não feitas. 'Saldo estimado' aparece quando a fatura ainda não tem lançamentos — o valor é calculado com base nas parcelas em andamento. O valor menor ao lado ('Previsto') é o saldo pelo planejamento do mês. Preto = saldo saudável, âmbar = sobra abaixo de 10% da renda, vermelho = saldo negativo. A barra mostra o % da renda comprometido com gastos, sem contar as receitas destinadas a investimentos.`} />
                 </p>
                 {resumoCaixa.todasDespesasPagas ? (
                   <span key="historico" className="text-xs rounded-md px-2.5 py-1 font-semibold bg-gray-100 text-gray-600 badge-fade-in">
