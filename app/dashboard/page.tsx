@@ -740,8 +740,8 @@ export default function Dashboard() {
 
   // Azul-claro = saudável; âmbar e vermelho avisam quando a renda está quase toda comprometida.
   const comprometimentoBarColor = useMemo(() =>
-    resumoCaixa.percentualComprometimento > 90 ? 'bg-red-400' :
-    resumoCaixa.percentualComprometimento > 70 ? 'bg-amber-400' :
+    resumoCaixa.percentualComprometimento > 90 ? 'bg-rose-300' :
+    resumoCaixa.percentualComprometimento > 70 ? 'bg-yellow-200' :
     'bg-primary-200',
     [resumoCaixa.percentualComprometimento]
   )
