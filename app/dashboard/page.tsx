@@ -742,7 +742,7 @@ export default function Dashboard() {
   const comprometimentoBarColor = useMemo(() =>
     resumoCaixa.percentualComprometimento > 90 ? 'bg-red-500' :
     resumoCaixa.percentualComprometimento > 70 ? 'bg-amber-500' :
-    'bg-primary-600',
+    'bg-primary-600 dark:bg-primary-400',
     [resumoCaixa.percentualComprometimento]
   )
 
@@ -964,9 +964,9 @@ export default function Dashboard() {
         onClose={() => setSeletorAberto(false)}
       />
 
-      {/* ── Topo: saldo do mês ── */}
-      <header data-page-header className="px-4 md:px-6 lg:px-8
-                         pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-6">
+      {/* ── Topo: saldo do mês, na mesma superfície dos cards ── */}
+      <header data-page-header className="bg-white border-b border-gray-200 px-4 md:px-6 lg:px-5 lg:mx-8 lg:border-x lg:rounded-b-2xl
+                         pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-5">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-base leading-tight">
@@ -1086,7 +1086,7 @@ export default function Dashboard() {
       </header>
 
       {/* ── Conteúdo ── */}
-      <div className="pt-1">
+      <div className="pt-3 lg:pt-4">
       <div className="page-content">
 
         {/* Abas com pílula deslizante */}
