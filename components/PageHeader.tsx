@@ -30,8 +30,8 @@ interface PageHeaderProps {
 }
 
 /**
- * Topo das telas internas: uma linha com título, mês e ações sobre o fundo da
- * página, fixo no scroll. Se título e controles não couberem juntos, os
+ * Topo das telas internas: uma linha com título, mês e ações numa superfície
+ * própria (a mesma cor dos cards), fixo no scroll. Se título e controles não couberem juntos, os
  * controles descem para a linha de baixo — o título nunca é cortado por eles.
  */
 export default function PageHeader({
@@ -42,9 +42,9 @@ export default function PageHeader({
   return (
     <header
       data-page-header
-      className={`sticky top-0 lg:top-14 z-[10] bg-gray-50 border-b border-gray-200 text-gray-900 mb-3 lg:mb-4
-                  pt-[calc(0.375rem+var(--safe-top))] pb-2 lg:pt-3 lg:pb-3
-                  ${bleed ? 'px-4 -mx-4 md:px-6 md:-mx-6 lg:px-0 lg:mx-0' : 'px-4 md:px-6 lg:px-0 lg:mx-8'}`}
+      className={`sticky top-0 lg:top-14 z-[10] bg-white border-b border-gray-200 text-gray-900 mb-3 lg:mb-4
+                  pt-[calc(0.375rem+var(--safe-top))] pb-2 lg:pt-3 lg:pb-3 lg:border-x lg:rounded-b-2xl
+                  ${bleed ? 'px-4 -mx-4 md:px-6 md:-mx-6 lg:px-5 lg:mx-0' : 'px-4 md:px-6 lg:px-5 lg:mx-8'}`}
     >
       <div className="flex flex-wrap items-center gap-x-2 min-h-[44px]">
         {onBack && (

@@ -3,6 +3,7 @@ import { format, startOfMonth, addMonths, addDays, differenceInCalendarDays, par
 import { requireAuth } from '@/lib/serverAuth'
 import { calcularDataFechamentoDaFatura } from '@/lib/fatura'
 import { tipoCartaoPorItem } from '@/lib/tipoCartao'
+import { faturaPrincipalPaga } from '@/lib/mesInicial'
 
 const RESPONSAVEIS = ['Matheus', 'Jeniffer', 'Conjunto'] as const
 type Responsavel = typeof RESPONSAVEIS[number]
@@ -13,17 +14,6 @@ function nomeDoUsuario(email: string | undefined): 'Matheus' | 'Jeniffer' {
   const lower = (email ?? '').toLowerCase()
   if (lower.includes('jeniffer') || lower.includes('jennifer')) return 'Jeniffer'
   return 'Matheus'
-}
-
-// A fatura do mês é considerada paga quando todos os itens "nubank ..." do
-// planejamento daquele mês (com valor previsto) já foram marcados como pagos
-// na tela de Despesas (ChecklistMensal.tsx) — mesmo prefixo usado lá.
-function faturaEstaPaga(itensPlanejamento: { item: string; valor_previsto: number; pago: boolean }[]): boolean {
-  const itensNubank = itensPlanejamento.filter(
-    p => tipoCartaoPorItem(p.item) === 'principal' && Number(p.valor_previsto ?? 0) > 0
-  )
-  if (itensNubank.length === 0) return false
-  return itensNubank.every(p => p.pago === true)
 }
 
 interface ParcelamentoPorResponsavel {
@@ -89,7 +79,7 @@ export async function GET(req: NextRequest) {
     let mesRef = mesAtualRef
     let planejamentoMes = await buscarPlanejamentoNubank(mesRef)
 
-    if (faturaEstaPaga(planejamentoMes)) {
+    if (faturaPrincipalPaga(planejamentoMes)) {
       mesBase = addMonths(mesBase, 1)
       mesRef = format(startOfMonth(mesBase), 'yyyy-MM-dd')
       planejamentoMes = await buscarPlanejamentoNubank(mesRef)

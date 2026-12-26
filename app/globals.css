@@ -241,6 +241,28 @@ body.theme-transition {
 /* Aba ativa dentro de um trilho cinza: mais clara que o trilho, não mais escura */
 .dark .bg-gray-100 > .bg-white:is(button, span) { background-color: #475569 !important; }
 
+/* ─── Conteúdo sobre o topo azul (Dashboard) ─────────────────────────────── */
+/* Vai junto com a classe .dark, para herdar os textos claros nos dois temas; aqui
+   só o que precisa de mais contraste sobre azul do que sobre o cinza-escuro. */
+.topo-cor {
+  --text-gray-400: 199 215 245;
+  --text-gray-500: 199 215 245;
+  --color-primary: #dbeafe;
+}
+.dark.topo-cor .text-gray-600 { color: #dbe6fb !important; }
+.dark.topo-cor :is(.bg-gray-50, .bg-gray-100),
+.dark.topo-cor .hover\:bg-gray-100:hover { background-color: rgba(255, 255, 255, 0.14) !important; }
+.dark.topo-cor .bg-gray-200 { background-color: rgba(255, 255, 255, 0.22) !important; }
+.dark.topo-cor .border-gray-200 { border-color: rgba(255, 255, 255, 0.2) !important; }
+/* Avisos em tons pastel: laranja e vermelho saturados destoam do azul */
+.dark.topo-cor :is(.text-amber-500, .text-amber-600) { color: #fef08a !important; }
+.dark.topo-cor :is(.text-red-500, .text-red-600) { color: #fecdd3 !important; }
+.dark.topo-cor :is(.text-emerald-600, .text-emerald-700) { color: #a7f3d0 !important; }
+.dark.topo-cor .opacity-70 { opacity: 1; }
+.dark.topo-cor .skeleton {
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.12) 25%, rgba(255,255,255,0.26) 50%, rgba(255,255,255,0.12) 75%);
+}
+
 /* ─── BottomNav/TopNav + safe-area ───────────────────────────────────────── */
 [data-bottom-nav='true'] {
   background: var(--color-surface);

@@ -738,11 +738,11 @@ export default function Dashboard() {
     [resumoCaixa.sobraLiquida, rendaDoSaldo]
   )
 
-  // Azul = saudável; âmbar e vermelho avisam quando a renda está quase toda comprometida.
+  // Azul-claro = saudável; âmbar e vermelho avisam quando a renda está quase toda comprometida.
   const comprometimentoBarColor = useMemo(() =>
-    resumoCaixa.percentualComprometimento > 90 ? 'bg-red-500' :
-    resumoCaixa.percentualComprometimento > 70 ? 'bg-amber-500' :
-    'bg-primary-600',
+    resumoCaixa.percentualComprometimento > 90 ? 'bg-rose-300' :
+    resumoCaixa.percentualComprometimento > 70 ? 'bg-yellow-200' :
+    'bg-primary-200',
     [resumoCaixa.percentualComprometimento]
   )
 
@@ -964,11 +964,13 @@ export default function Dashboard() {
         onClose={() => setSeletorAberto(false)}
       />
 
-      {/* ── Topo: saldo do mês ── */}
-      <header data-page-header className="px-4 md:px-6 lg:px-8
-                         pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-6">
+      {/* ── Topo: saldo do mês sobre o azul da marca. Os blocos com .topo-cor
+             usam os tons do tema escuro nos dois temas (ver globals.css); o sino
+             fica fora deles para o painel de notificações seguir o tema. ── */}
+      <header data-page-header className="bg-primary-600 dark:bg-primary-900 text-white px-4 md:px-6 lg:px-5 lg:mx-8 lg:mt-4 lg:rounded-2xl
+                         pt-[calc(0.75rem+var(--safe-top))] pb-4 lg:pt-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
+          <div className="dark topo-cor min-w-0">
             <h1 className="truncate text-base leading-tight">
               {/* Nome de quem está logado; até o e-mail carregar, só a saudação */}
               <span className="text-gray-500">{saudacao}{nomeLogado ? ',' : ''}</span>
@@ -981,18 +983,18 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={alternarOcultarSaldo}
-              className="w-10 h-10 rounded-xl text-gray-700 hover:bg-gray-100 flex items-center justify-center
-                         tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+              className="w-10 h-10 rounded-xl text-white hover:bg-white/15 flex items-center justify-center
+                         tap-scale focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               aria-label={ocultarSaldo ? 'Mostrar valores' : 'Ocultar valores'}
               aria-pressed={ocultarSaldo}
             >
               {ocultarSaldo ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
-            <NotificacoesBell />
+            <NotificacoesBell sobreCor />
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="dark topo-cor mt-3 flex items-center justify-between gap-2">
           <MonthSelector
             compact
             className="-ml-2"
@@ -1011,7 +1013,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className="mt-4">
+        <div className="dark topo-cor mt-4">
           {carregando ? (
             <div className="space-y-3" aria-hidden="true">
               <div className="skeleton h-4 w-36 rounded-full" />
@@ -1086,7 +1088,7 @@ export default function Dashboard() {
       </header>
 
       {/* ── Conteúdo ── */}
-      <div className="pt-1">
+      <div className="pt-3 lg:pt-4">
       <div className="page-content">
 
         {/* Abas com pílula deslizante */}
