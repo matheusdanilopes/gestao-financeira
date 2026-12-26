@@ -4,11 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { format, addMonths, startOfMonth } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
-  BookmarkPlus, Plus, X, CheckCircle2, Undo2, Clock, AlertTriangle, XCircle, StopCircle, Trash2,
+  BookmarkPlus, Plus, X, CheckCircle2, Undo2, Clock, AlertTriangle, StopCircle, Trash2,
 } from 'lucide-react'
 import MonthSelector from '@/components/MonthSelector'
 import EmptyState from '@/components/EmptyState'
-import ModalPortal from '@/components/ModalPortal'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ConfirmSheet } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import SelectField, { opcoesDe } from '@/components/SelectField'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { useMes } from '@/components/MesProvider'
 import { supabase } from '@/lib/supabaseClient'
@@ -20,15 +23,8 @@ import {
   calcularReservasDoMes, mesReferenciaISO, ehParcelada, mesUltimaParcela,
   type ReservaFatura, type BaixaReserva, type TransacaoParaReserva, type ReservaCalculada,
 } from '@/lib/reservasFatura'
+import { BTN_CANCELAR, BTN_PRIMARIO, CAMPO, CAMPO_VALOR, LABEL } from '@/lib/estilosUi'
 import PageHeader from '@/components/PageHeader'
-
-// Mesmos tokens visuais da tela de Assinaturas (components/AssinaturasMensal.tsx),
-// a irmã mais próxima desta no menu Cartão.
-const CAMPO = 'w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow'
-const LABEL = 'text-xs font-semibold text-gray-500 mb-1.5 block'
-const OVERLAY = 'fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay'
-const SHEET = 'bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center'
-const BTN_CANCELAR = 'flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]'
 
 // Cartões de filtro por pessoa — classes literais completas (o Tailwind não enxerga
 // nomes montados com template string).
@@ -103,7 +99,7 @@ export default function ComprasPrevistasPage() {
     | null
   >(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null)
+  const showToast = useToast()
 
   useEffect(() => {
     let cancelado = false
@@ -136,11 +132,6 @@ export default function ComprasPrevistasPage() {
     return () => { cancelado = true }
   }, [mesAtual])
 
-  function mostrarToast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
-    setToast({ msg, tipo })
-    setTimeout(() => setToast(null), 3500)
-  }
-
   const calculadas = useMemo(
     () => dados ? calcularReservasDoMes(dados.reservas, dados.baixas, dados.transacoes, mesRef) : [],
     [dados, mesRef],
@@ -167,10 +158,10 @@ export default function ComprasPrevistasPage() {
       const { error } = await acao()
       if (error) throw error
       await recarregar()
-      mostrarToast(sucesso)
+      showToast(sucesso)
       return true
     } catch {
-      mostrarToast('Não foi possível salvar. Tente novamente.', 'erro')
+      showToast('Não foi possível salvar. Tente novamente.', 'erro')
       return false
     } finally {
       setOcupado(null)
@@ -188,14 +179,12 @@ export default function ComprasPrevistasPage() {
   )
 
   async function encerrar(r: ReservaFatura) {
-    const ok = await executar(r.id, () => supabase.from('reservas_fatura')
+    await executar(r.id, () => supabase.from('reservas_fatura')
       .update({ mes_fim: mesRef, updated_at: new Date().toISOString() }).eq('id', r.id), 'Compra recorrente encerrada')
-    if (ok) setModal(null)
   }
 
   async function excluir(r: ReservaFatura) {
-    const ok = await executar(r.id, () => supabase.from('reservas_fatura').delete().eq('id', r.id), 'Compra prevista excluída')
-    if (ok) setModal(null)
+    await executar(r.id, () => supabase.from('reservas_fatura').delete().eq('id', r.id), 'Compra prevista excluída')
   }
 
   const visiveis = filtro ? RESPONSAVEIS.filter(r => r === filtro) : RESPONSAVEIS
@@ -210,14 +199,6 @@ export default function ComprasPrevistasPage() {
 
       <div className="page-content">
         <div className="space-y-3">
-          {toast && (
-            <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium shadow-float ${
-              toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
-            }`}>
-              {toast.msg}
-            </div>
-          )}
-
           {erro && (
             <div className="bg-amber-50 rounded-2xl p-3 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -346,44 +327,37 @@ export default function ComprasPrevistasPage() {
           responsavelPadrao={filtro || usuario}
           mesRef={mesRef}
           onClose={() => setModal(null)}
-          onSalvo={async (msg) => { await recarregar(); mostrarToast(msg); setModal(null) }}
+          onSalvo={async (msg) => { await recarregar(); showToast(msg); setModal(null) }}
           onEncerrar={r => setModal({ tipo: 'encerrar', reserva: r })}
           onExcluir={r => setModal({ tipo: 'excluir', reserva: r })}
         />
       )}
 
       {modal?.tipo === 'excluir' && (
-        <ModalConfirmacao
-          icone={<XCircle className="w-6 h-6 text-red-500" />}
-          fundoIcone="bg-red-100"
+        <ConfirmSheet
           titulo="Excluir compra prevista?"
-          texto={<>
+          descricao={<>
             <span className="font-semibold text-gray-800">&quot;{modal.reserva.descricao}&quot;</span>{' '}
             {modal.reserva.recorrente
               ? 'sai de todos os meses. Para parar só daqui pra frente, use Encerrar.'
               : ehParcelada(modal.reserva) ? 'e todas as parcelas serão removidas.' : 'será removida.'}
           </>}
-          botao="Excluir"
-          corBotao="bg-red-500 hover:bg-red-600"
-          ocupado={ocupado === modal.reserva.id}
-          onCancelar={() => setModal(null)}
+          onFechar={() => setModal(null)}
           onConfirmar={() => excluir(modal.reserva)}
         />
       )}
 
       {modal?.tipo === 'encerrar' && (
-        <ModalConfirmacao
-          icone={<StopCircle className="w-6 h-6 text-amber-500" />}
-          fundoIcone="bg-amber-100"
+        <ConfirmSheet
           titulo="Encerrar compra recorrente?"
-          texto={<>
+          tom="alerta"
+          icone={StopCircle}
+          botao="Encerrar"
+          descricao={<>
             <span className="font-semibold text-gray-800">&quot;{modal.reserva.descricao}&quot;</span>{' '}
             vale até {mesCurto(mesRef)} e some dos meses seguintes.
           </>}
-          botao="Encerrar"
-          corBotao="bg-amber-500 hover:bg-amber-600"
-          ocupado={ocupado === modal.reserva.id}
-          onCancelar={() => setModal(null)}
+          onFechar={() => setModal(null)}
           onConfirmar={() => encerrar(modal.reserva)}
         />
       )}
@@ -472,40 +446,6 @@ function ItemPrevisto({ calc, mesRef, ocupado, onEditar, onExcluir, onBaixa }: {
   )
 }
 
-function ModalConfirmacao({ icone, fundoIcone, titulo, texto, botao, corBotao, ocupado, onCancelar, onConfirmar }: {
-  icone: React.ReactNode
-  fundoIcone: string
-  titulo: string
-  texto: React.ReactNode
-  botao: string
-  corBotao: string
-  ocupado: boolean
-  onCancelar: () => void
-  onConfirmar: () => void
-}) {
-  return (
-    <ModalPortal>
-      <div className={OVERLAY}>
-        <div className={SHEET}>
-          <div className={`w-12 h-12 rounded-full ${fundoIcone} flex items-center justify-center mx-auto mb-4`}>{icone}</div>
-          <h3 className="text-lg font-bold text-center mb-1">{titulo}</h3>
-          <p className="text-sm text-gray-500 text-center mb-6">{texto}</p>
-          <div className="flex gap-3">
-            <button onClick={onCancelar} className={BTN_CANCELAR}>Cancelar</button>
-            <button
-              onClick={onConfirmar}
-              disabled={ocupado}
-              className={`flex-1 py-3 rounded-2xl text-white font-semibold transition-all active:scale-[0.97] shadow-sm disabled:opacity-50 ${corBotao}`}
-            >
-              {botao}
-            </button>
-          </div>
-        </div>
-      </div>
-    </ModalPortal>
-  )
-}
-
 function FormCompraPrevista({ reserva, responsavelPadrao, mesRef, onClose, onSalvo, onEncerrar, onExcluir }: {
   reserva: ReservaFatura | null
   responsavelPadrao: Responsavel
@@ -572,139 +512,134 @@ function FormCompraPrevista({ reserva, responsavelPadrao, mesRef, onClose, onSal
       : `Só em ${mesCurto(mesInicio)}.`
 
   return (
-    <ModalPortal>
-      <div className={OVERLAY}>
-        <div className={`${SHEET} max-h-[90vh] overflow-y-auto`}>
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="text-lg font-bold">{reserva ? 'Editar Compra Prevista' : 'Nova Compra Prevista'}</h3>
-            <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200" aria-label="Fechar">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+    <BottomSheet variante="dialogo" onClose={onClose}>
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-lg font-bold">{reserva ? 'Editar Compra Prevista' : 'Nova Compra Prevista'}</h3>
+        <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200" aria-label="Fechar">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className={LABEL}>Tipo</label>
-              <div className="flex bg-gray-100 rounded-2xl p-1 gap-0.5">
-                {TIPOS.map(t => (
-                  <button
-                    key={t.tipo}
-                    type="button"
-                    onClick={() => setTipo(t.tipo)}
-                    className={`flex-1 py-1.5 rounded-xl text-sm font-medium transition-colors duration-200 ${
-                      tipo === t.tipo ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-gray-400 mt-1.5">{resumoTipo}</p>
-            </div>
-
-            <div>
-              <label className={LABEL}>Descrição</label>
-              <input
-                type="text"
-                className={CAMPO}
-                placeholder="Ex: Gasolina, Presente da mãe…"
-                value={descricao}
-                onChange={e => setDescricao(e.target.value)}
-                maxLength={80}
-                autoFocus
-              />
-            </div>
-
-            <div>
-              <label className={LABEL}>
-                {tipo === 'parcelada' ? 'Valor total da compra (R$)' : tipo === 'recorrente' ? 'Valor mensal (R$)' : 'Valor (R$)'}
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                className="w-full border border-gray-200 rounded-2xl p-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow num"
-                placeholder="0,00"
-                value={valor}
-                onChange={e => setValor(mascaraMoeda(e.target.value))}
-              />
-            </div>
-
-            {tipo === 'parcelada' && (
-              <div>
-                <label className={LABEL}>Número de parcelas</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className={`${CAMPO} num`}
-                  placeholder="Ex: 6"
-                  value={parcelas}
-                  onChange={e => setParcelas(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                />
-              </div>
-            )}
-
-            <div>
-              <label className={LABEL}>Responsável</label>
-              <select
-                className={`${CAMPO} bg-white`}
-                value={responsavel}
-                onChange={e => setResponsavel(e.target.value as Responsavel)}
-              >
-                {RESPONSAVEIS.map(r => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </div>
-
-            <div>
-              <label className={LABEL}>
-                Palavras-chave
-                <span className="ml-1 text-gray-400 font-normal">(opcional)</span>
-              </label>
-              <input
-                type="text"
-                className={CAMPO}
-                placeholder="Ex: posto, shell, ipiranga"
-                value={palavras}
-                onChange={e => setPalavras(e.target.value)}
-              />
-              <p className="text-xs text-gray-400 mt-1.5">
-                Separadas por vírgula. Compras da fatura com esses termos abatem a previsão automaticamente.
-              </p>
-            </div>
-          </div>
-
-          {erro && <p className="text-xs text-red-500 mt-4">{erro}</p>}
-
-          {reserva && (
-            <div className="flex gap-2 mt-5">
-              {reserva.recorrente && reserva.mes_fim !== mesRef && (
-                <button
-                  onClick={() => onEncerrar(reserva)}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-amber-50 text-amber-700 text-sm font-semibold transition-all active:scale-[0.98]"
-                >
-                  <StopCircle className="w-4 h-4" /> Encerrar
-                </button>
-              )}
+      <div className="space-y-4">
+        <div>
+          <label className={LABEL}>Tipo</label>
+          <div className="flex bg-gray-100 rounded-2xl p-1 gap-0.5">
+            {TIPOS.map(t => (
               <button
-                onClick={() => onExcluir(reserva)}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-red-50 text-red-600 text-sm font-semibold transition-all active:scale-[0.98]"
+                key={t.tipo}
+                type="button"
+                onClick={() => setTipo(t.tipo)}
+                className={`flex-1 py-1.5 rounded-xl text-sm font-medium transition-colors duration-200 ${
+                  tipo === t.tipo ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                }`}
               >
-                <Trash2 className="w-4 h-4" /> Excluir
+                {t.label}
               </button>
-            </div>
-          )}
-
-          <div className="flex gap-3 mt-6">
-            <button onClick={onClose} className={BTN_CANCELAR}>Cancelar</button>
-            <button
-              onClick={salvar}
-              disabled={salvando}
-              className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97] disabled:opacity-50"
-            >
-              {salvando ? 'Salvando…' : 'Salvar'}
-            </button>
+            ))}
           </div>
+          <p className="text-xs text-gray-400 mt-1.5">{resumoTipo}</p>
+        </div>
+
+        <div>
+          <label className={LABEL}>Descrição</label>
+          <input
+            type="text"
+            className={CAMPO}
+            placeholder="Ex: Gasolina, Presente da mãe…"
+            value={descricao}
+            onChange={e => setDescricao(e.target.value)}
+            maxLength={80}
+            autoFocus
+          />
+        </div>
+
+        <div>
+          <label className={LABEL}>
+            {tipo === 'parcelada' ? 'Valor total da compra (R$)' : tipo === 'recorrente' ? 'Valor mensal (R$)' : 'Valor (R$)'}
+          </label>
+          <input
+            type="text"
+            inputMode="decimal"
+            className={CAMPO_VALOR}
+            placeholder="0,00"
+            value={valor}
+            onChange={e => setValor(mascaraMoeda(e.target.value))}
+          />
+        </div>
+
+        {tipo === 'parcelada' && (
+          <div>
+            <label className={LABEL}>Número de parcelas</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              className={`${CAMPO} num`}
+              placeholder="Ex: 6"
+              value={parcelas}
+              onChange={e => setParcelas(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            />
+          </div>
+        )}
+
+        <div>
+          <label className={LABEL}>Responsável</label>
+          <SelectField
+            ariaLabel="Responsável"
+            value={responsavel}
+            onChange={v => setResponsavel(v as Responsavel)}
+            options={opcoesDe(RESPONSAVEIS)}
+          />
+        </div>
+
+        <div>
+          <label className={LABEL}>
+            Palavras-chave
+            <span className="ml-1 text-gray-400 font-normal">(opcional)</span>
+          </label>
+          <input
+            type="text"
+            className={CAMPO}
+            placeholder="Ex: posto, shell, ipiranga"
+            value={palavras}
+            onChange={e => setPalavras(e.target.value)}
+          />
+          <p className="text-xs text-gray-400 mt-1.5">
+            Separadas por vírgula. Compras da fatura com esses termos abatem a previsão automaticamente.
+          </p>
         </div>
       </div>
-    </ModalPortal>
+
+      {erro && <p className="text-xs text-red-500 mt-4">{erro}</p>}
+
+      {reserva && (
+        <div className="flex gap-2 mt-5">
+          {reserva.recorrente && reserva.mes_fim !== mesRef && (
+            <button
+              onClick={() => onEncerrar(reserva)}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-amber-50 text-amber-700 text-sm font-semibold transition-all active:scale-[0.98]"
+            >
+              <StopCircle className="w-4 h-4" /> Encerrar
+            </button>
+          )}
+          <button
+            onClick={() => onExcluir(reserva)}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-red-50 text-red-600 text-sm font-semibold transition-all active:scale-[0.98]"
+          >
+            <Trash2 className="w-4 h-4" /> Excluir
+          </button>
+        </div>
+      )}
+
+      <div className="flex gap-3 mt-6">
+        <button onClick={onClose} className={BTN_CANCELAR}>Cancelar</button>
+        <button
+          onClick={salvar}
+          disabled={salvando}
+          className={BTN_PRIMARIO}
+        >
+          {salvando ? 'Salvando…' : 'Salvar'}
+        </button>
+      </div>
+    </BottomSheet>
   )
 }

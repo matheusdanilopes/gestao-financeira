@@ -1,7 +1,14 @@
 'use client'
 
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
-import ModalPortal from '@/components/ModalPortal'
+import EmptyState from '@/components/EmptyState'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ConfirmSheet } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import BotaoExcluir from '@/components/BotaoExcluir'
+import SelectField, { opcoesDe } from '@/components/SelectField'
+import { substituirRegistros, mensagemErroSubstituicao } from '@/lib/substituirRegistros'
+import { BTN_CANCELAR, BTN_PRIMARIO, CAMPO, CAMPO_VALOR, LABEL } from '@/lib/estilosUi'
 import { supabase } from '@/lib/supabaseClient'
 import { format, startOfMonth, subMonths, addMonths, parseISO } from 'date-fns'
 import { useGlobalSync } from '@/lib/useGlobalSync'
@@ -197,7 +204,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
   const [quantidadeMesesFuturos, setQuantidadeMesesFuturos] = useState(String(MESES_FUTUROS_PADRAO))
   const [importandoMesAnterior, setImportandoMesAnterior] = useState(false)
   const [previewImport, setPreviewImport] = useState<{ itens: ItemPlanejamento[]; mesOrigem: string } | null>(null)
-  const [toast, setToast] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null)
+  const showToast = useToast()
   const [successId, setSuccessId] = useState<string | null>(null)
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set())
   const [newItemId, setNewItemId] = useState<string | null>(null)
@@ -237,14 +244,9 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
     pollInterval: 45_000,
   })
 
-  function showToast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
-    setToast({ msg, tipo })
-    setTimeout(() => setToast(null), 3000)
-  }
-
   async function marcarComoPago(id: string) {
-    if (!valorReal) return
     const valorNumerico = parseMoeda(valorReal)
+    if (!valorReal || isNaN(valorNumerico)) { showToast('Informe um valor válido', 'erro'); return }
     const item = itens.find(i => i.id === id)
     const acima = item ? valorNumerico - item.valor_previsto : 0
     const dpagamento = dataPagamento || format(new Date(), 'yyyy-MM-dd')
@@ -497,7 +499,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
   async function editarItem() {
     if (!itemSelecionado) return
     const valor = parseMoeda(formData.valor_previsto)
-    if (!formData.item.trim()) return
+    if (!formData.item.trim()) { showToast('Informe a descrição', 'erro'); return }
     if (isNaN(valor) || valor <= 0) { showToast('Informe um valor válido', 'erro'); return }
     if (formData.categoria !== 'Cartão' && !formData.data_vencimento) {
       showToast('Informe a data de vencimento', 'erro')
@@ -523,6 +525,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
     const { error } = await supabase.from('planejamento').update(updates).eq('id', id)
     if (!error) {
       log('editar', 'planejamento', `Editado: ${formData.item} — ${formatBRL(valor)}`, valor, originalItem.valor_previsto)
+      showToast('Item atualizado')
       if (tambemFuturos) {
         // Só os campos que mudaram nesta edição são propagados — o que ficou
         // igual pode ter sido personalizado mês a mês e não deve ser sobrescrito.
@@ -632,6 +635,8 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
         } catch {
           showToast('Item adicionado, mas houve erro ao repetir nos meses futuros', 'erro')
         }
+      } else {
+        showToast('Item adicionado')
       }
     } else {
       // Reverte em caso de erro
@@ -670,11 +675,12 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
     try {
       const mesAtualStr = format(startOfMonth(mesSelecionado), 'yyyy-MM-dd')
 
-      const { data: existentes } = await supabase
+      const { data: existentes, error: erroExistentes } = await supabase
         .from('planejamento')
         .select('id')
         .eq('mes_referencia', mesAtualStr)
         .not('item', 'ilike', '[RECEITA]%')
+      if (erroExistentes) throw erroExistentes
       const idsExistentes = (existentes || []).map(i => i.id)
 
       const novosItens = previewImport.itens.map(({ id, mes_referencia, pago, valor_real, data_pagamento, created_at, parcela_atual, total_parcelas, data_vencimento, ...resto }) => ({
@@ -688,14 +694,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
         data_vencimento: moverVencimentoParaMes(data_vencimento, mesSelecionado, parseISO(mes_referencia)),
       }))
 
-      if (novosItens.length > 0) {
-        const { error: insertError } = await supabase.from('planejamento').insert(novosItens)
-        if (insertError) throw insertError
-      }
-
-      if (idsExistentes.length > 0) {
-        await supabase.from('planejamento').delete().in('id', idsExistentes)
-      }
+      await substituirRegistros('planejamento', novosItens, idsExistentes)
 
       log('importar', 'planejamento', `Importados ${novosItens.length} item(ns) de ${previewImport.mesOrigem}`)
       setModalAberto(null)
@@ -704,7 +703,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
       showToast('Importação concluída!')
     } catch (e) {
       console.error('Erro ao importar mês anterior:', e)
-      showToast('Erro ao importar. Os dados existentes foram preservados.', 'erro')
+      showToast(mensagemErroSubstituicao(e), 'erro')
     } finally {
       setImportandoMesAnterior(false)
     }
@@ -746,6 +745,10 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
   )
 
   const percentualPago = totalPrevisto > 0 ? Math.min((totalPago / totalPrevisto) * 100, 100) : 0
+  // Uma categoria legada (fora da lista padrão) continua visível ao editar
+  const categoriasDoFormulario = CATEGORIAS_PLANEJAMENTO.includes(formData.categoria)
+    ? CATEGORIAS_PLANEJAMENTO
+    : [formData.categoria, ...CATEGORIAS_PLANEJAMENTO]
   const itensPagos = itens.filter(i => i.pago).length
 
   const itensFiltrados = useMemo(() => {
@@ -967,16 +970,6 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
   return (
     <div className="space-y-3">
 
-      {/* Toast */}
-      {toast && (
-        <div className={`toast-enter fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-float text-sm font-medium ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
-        }`}>
-          {toast.tipo === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-          {toast.msg}
-        </div>
-      )}
-
       {/* Alertas inline de vencimento próximo */}
       {(() => {
         const alertas = verificarVencimentos(itens)
@@ -1091,19 +1084,12 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
       {/* Lista agrupada por categoria */}
       {gruposPorCategoria.length === 0 ? (
         <div className="bg-white rounded-3xl shadow-soft">
-          <div className="flex flex-col items-center justify-center py-14 gap-3">
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
-              <Receipt className="w-6 h-6 text-red-300" strokeWidth={1.5} />
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-gray-500">
-                {filtroStatus ? 'Nenhum item neste filtro' : 'Nenhuma despesa cadastrada'}
-              </p>
-              {!filtroStatus && (
-                <p className="text-xs text-gray-400 mt-0.5">Toque em + Adicionar para começar</p>
-              )}
-            </div>
-          </div>
+          <EmptyState
+            icon={Receipt}
+            iconClassName="text-red-400"
+            title={filtroStatus ? 'Nenhum item neste filtro' : 'Nenhuma despesa cadastrada'}
+            description={filtroStatus ? undefined : 'Toque em + Adicionar para começar'}
+          />
         </div>
       ) : (
         <div className="space-y-3">
@@ -1155,313 +1141,285 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
 
       {/* Modal: Registrar Pagamento */}
       {modalAberto === 'pagar' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center">
-            <h3 className="text-lg font-bold mb-1">Registrar Pagamento</h3>
-            <p className="text-sm text-gray-500 mb-4">{removerPrefixoCartao(itemSelecionado.item)}</p>
-            <label className="text-xs font-medium text-gray-600 mb-1.5 block">Valor pago (R$)</label>
-            <input
-              type="text"
-              inputMode="decimal"
-              placeholder={`Previsto: ${formatBRL(itemSelecionado.valor_previsto)}`}
-              value={valorReal}
-              onChange={(e) => setValorReal(mascaraMoeda(e.target.value))}
-              className="w-full border border-gray-200 rounded-xl p-3 text-lg font-semibold mb-4 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-              autoFocus
-            />
-            <label className="text-xs font-medium text-gray-600 mb-1.5 block">Data de pagamento</label>
-            <input
-              type="date"
-              value={dataPagamento}
-              onChange={(e) => setDataPagamento(e.target.value)}
-              min={itemSelecionado.mes_referencia}
-              max={format(new Date(), 'yyyy-MM-dd')}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm mb-5 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-            />
-            <div className="flex gap-3">
-              <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={() => marcarComoPago(itemSelecionado.id)} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Confirmar</button>
-            </div>
+        <BottomSheet variante="dialogo" onClose={() => setModalAberto(null)}>
+          <h3 className="text-lg font-bold mb-1">Registrar Pagamento</h3>
+          <p className="text-sm text-gray-500 mb-4">{removerPrefixoCartao(itemSelecionado.item)}</p>
+          <label className={LABEL}>Valor pago (R$)</label>
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder={`Previsto: ${formatBRL(itemSelecionado.valor_previsto)}`}
+            value={valorReal}
+            onChange={(e) => setValorReal(mascaraMoeda(e.target.value))}
+            className={`${CAMPO_VALOR} mb-4`}
+            autoFocus
+          />
+          <label className={LABEL}>Data de pagamento</label>
+          <input
+            type="date"
+            value={dataPagamento}
+            onChange={(e) => setDataPagamento(e.target.value)}
+            min={itemSelecionado.mes_referencia}
+            max={format(new Date(), 'yyyy-MM-dd')}
+            className={`${CAMPO} mb-5`}
+          />
+          <div className="flex gap-3">
+            <button onClick={() => setModalAberto(null)} className={BTN_CANCELAR}>Cancelar</button>
+            <button onClick={() => marcarComoPago(itemSelecionado.id)} className={BTN_PRIMARIO}>Confirmar</button>
           </div>
-        </div>
-        </ModalPortal>
+        </BottomSheet>
       )}
 
       {/* Modal: Pagar fatura NuBank completa (1 ação → paga as N despesas do grupo) */}
       {modalAberto === 'pagarFatura' && grupoFatura && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center max-h-[85vh] overflow-y-auto">
-            <h3 className="text-lg font-bold mb-1">Pagar fatura {labelsCartao[grupoFatura.tipoCartao]}</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              {grupoFatura.itens.length} {grupoFatura.itens.length > 1 ? 'cartões' : 'cartão'} nesta fatura
+        <BottomSheet variante="dialogo" onClose={() => { setModalAberto(null); setGrupoFatura(null); setTotalFatura('') }}>
+          <h3 className="text-lg font-bold mb-1">Pagar fatura {labelsCartao[grupoFatura.tipoCartao]}</h3>
+          <p className="text-sm text-gray-500 mb-4">
+            {grupoFatura.itens.length} {grupoFatura.itens.length > 1 ? 'cartões' : 'cartão'} nesta fatura
+          </p>
+
+          <label className={LABEL}>
+            Valor total pago da fatura (R$)
+          </label>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={totalFatura}
+            onChange={(e) => alterarTotalFatura(mascaraMoeda(e.target.value))}
+            className={`${CAMPO_VALOR} mb-1.5`}
+            autoFocus
+          />
+          <p className="text-xs text-gray-400 mb-4">
+            Ao alterar o total, os valores por cartão são recalculados
+            proporcionalmente e somam exatamente esse valor.
+          </p>
+
+          <div className="space-y-3 mb-4">
+            <p className="text-xs font-semibold text-gray-500">
+              Detalhamento por cartão
             </p>
-
-            <label className="text-xs font-medium text-gray-600 mb-1.5 block">
-              Valor total pago da fatura (R$)
-            </label>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={totalFatura}
-              onChange={(e) => alterarTotalFatura(mascaraMoeda(e.target.value))}
-              className="w-full border border-gray-200 rounded-xl p-3 text-lg font-semibold mb-1.5 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-              autoFocus
-            />
-            <p className="text-xs text-gray-400 mb-4">
-              Ao alterar o total, os valores por cartão são recalculados
-              proporcionalmente e somam exatamente esse valor.
-            </p>
-
-            <div className="space-y-3 mb-4">
-              <p className="text-xs font-semibold text-gray-500">
-                Detalhamento por cartão
-              </p>
-              {grupoFatura.itens.map((item) => {
-                const valor = parseValor(valoresFatura[item.id])
-                const diff = valor - item.valor_previsto
-                return (
-                  <div key={item.id}>
-                    <label className="text-xs font-medium text-gray-600 mb-1.5 block">
-                      {removerPrefixoCartao(item.item)}
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      placeholder={`Previsto: ${formatBRL(item.valor_previsto)}`}
-                      value={valoresFatura[item.id] ?? ''}
-                      onChange={(e) => alterarValorDespesaFatura(item.id, mascaraMoeda(e.target.value))}
-                      className="w-full border border-gray-200 rounded-xl p-3 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                    />
-                    {Math.abs(diff) > 0.005 && (
-                      <p className={`text-xs mt-1 num ${diff > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
-                        {diff > 0 ? '+' : '−'}{formatBRL(Math.abs(diff))} vs. previsto
-                      </p>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-
-            <label className="text-xs font-medium text-gray-600 mb-1.5 block">Data de pagamento</label>
-            <input
-              type="date"
-              value={dataPagamentoFatura}
-              onChange={(e) => setDataPagamentoFatura(e.target.value)}
-              min={grupoFatura.itens[0]?.mes_referencia}
-              max={format(new Date(), 'yyyy-MM-dd')}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm mb-5 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-            />
-            <div className="flex gap-3">
-              <button onClick={() => { setModalAberto(null); setGrupoFatura(null); setTotalFatura('') }} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={confirmarPagarFatura} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Confirmar</button>
-            </div>
+            {grupoFatura.itens.map((item) => {
+              const valor = parseValor(valoresFatura[item.id])
+              const diff = valor - item.valor_previsto
+              return (
+                <div key={item.id}>
+                  <label className={LABEL}>
+                    {removerPrefixoCartao(item.item)}
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder={`Previsto: ${formatBRL(item.valor_previsto)}`}
+                    value={valoresFatura[item.id] ?? ''}
+                    onChange={(e) => alterarValorDespesaFatura(item.id, mascaraMoeda(e.target.value))}
+                    className={CAMPO}
+                  />
+                  {Math.abs(diff) > 0.005 && (
+                    <p className={`text-xs mt-1 num ${diff > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
+                      {diff > 0 ? '+' : '−'}{formatBRL(Math.abs(diff))} vs. previsto
+                    </p>
+                  )}
+                </div>
+              )
+            })}
           </div>
-        </div>
-        </ModalPortal>
+
+          <label className={LABEL}>Data de pagamento</label>
+          <input
+            type="date"
+            value={dataPagamentoFatura}
+            onChange={(e) => setDataPagamentoFatura(e.target.value)}
+            min={grupoFatura.itens[0]?.mes_referencia}
+            max={format(new Date(), 'yyyy-MM-dd')}
+            className={`${CAMPO} mb-5`}
+          />
+          <div className="flex gap-3">
+            <button onClick={() => { setModalAberto(null); setGrupoFatura(null); setTotalFatura('') }} className={BTN_CANCELAR}>Cancelar</button>
+            <button onClick={confirmarPagarFatura} className={BTN_PRIMARIO}>Confirmar</button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* Modal: Adicionar / Editar */}
       {(modalAberto === 'adicionar' || modalAberto === 'editar') && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center">
-            <h3 className="text-lg font-bold mb-5">{modalAberto === 'adicionar' ? 'Novo Item' : 'Editar Item'}</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Descrição</label>
-                <input type="text" value={formData.item} onChange={(e) => setFormData({ ...formData, item: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Responsável</label>
-                <select value={formData.responsavel} onChange={(e) => setFormData({ ...formData, responsavel: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white">
-                  {RESPONSAVEIS.map(r => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Categoria</label>
-                <select value={formData.categoria} onChange={(e) => setFormData({ ...formData, categoria: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white">
-                  {CATEGORIAS_PLANEJAMENTO.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Cartão</label>
-                <select value={formData.tipo_cartao} onChange={(e) => setFormData({ ...formData, tipo_cartao: e.target.value as '' | TipoCartao })} className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white">
-                  <option value="">Nenhum</option>
-                  {TIPOS_CARTAO.map(tipo => (
-                    <option key={tipo} value={tipo}>{labelsCartao[tipo]}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Valor previsto (R$)</label>
-                <input type="text" inputMode="decimal" value={formData.valor_previsto} onChange={(e) => setFormData({ ...formData, valor_previsto: mascaraMoeda(e.target.value) })} className="w-full border border-gray-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" placeholder="0,00" />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">
-                  Data de Vencimento
-                  {formData.categoria !== 'Cartão' && <span className="text-red-400 ml-0.5">*</span>}
-                </label>
-                <input
-                  type="date"
-                  value={formData.data_vencimento}
-                  onChange={(e) => setFormData({ ...formData, data_vencimento: e.target.value })}
-                  className="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                />
-              </div>
-              <div className="bg-gray-50 rounded-xl p-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={aplicarFuturos}
-                    onChange={(e) => setAplicarFuturos(e.target.checked)}
-                    className="w-4 h-4 rounded accent-primary-600"
-                  />
-                  {modalAberto === 'adicionar' ? 'Repetir nos meses futuros' : 'Aplicar também aos meses futuros'}
-                </label>
-                {modalAberto === 'adicionar' ? (
-                  aplicarFuturos && (
-                    <div className="mt-2">
-                      <label className="text-xs font-medium text-gray-600 mb-1 block">Por quantos meses</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={MESES_FUTUROS_MAXIMO}
-                        value={quantidadeMesesFuturos}
-                        onChange={(e) => setQuantidadeMesesFuturos(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                      />
-                    </div>
-                  )
-                ) : (
-                  <p className="text-xs text-gray-400 mt-1">
-                    Aplica às ocorrências futuras deste item apenas os campos que você alterou aqui. Se a data de vencimento mudar, ela avança um mês a cada ocorrência, mantendo o dia e adiantando para o próximo dia útil quando cair em fim de semana ou feriado nacional.
-                  </p>
-                )}
-              </div>
+        <BottomSheet variante="dialogo" onClose={() => setModalAberto(null)}>
+          <h3 className="text-lg font-bold mb-5">{modalAberto === 'adicionar' ? 'Novo Item' : 'Editar Item'}</h3>
+          <div className="space-y-4">
+            <div>
+              <label className={LABEL}>Descrição</label>
+              <input type="text" value={formData.item} onChange={(e) => setFormData({ ...formData, item: e.target.value })} className={CAMPO} />
             </div>
-            <div className="flex gap-3 mt-6">
-              <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={modalAberto === 'adicionar' ? adicionarItem : editarItem} className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]">Salvar</button>
+            <div>
+              <label className={LABEL}>Responsável</label>
+              <SelectField
+                ariaLabel="Responsável"
+                value={formData.responsavel}
+                onChange={(v) => setFormData({ ...formData, responsavel: v })}
+                options={opcoesDe(RESPONSAVEIS)}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Categoria</label>
+              <SelectField
+                ariaLabel="Categoria"
+                value={formData.categoria}
+                onChange={(v) => setFormData({ ...formData, categoria: v })}
+                options={opcoesDe(categoriasDoFormulario)}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Cartão</label>
+              <SelectField
+                ariaLabel="Cartão"
+                value={formData.tipo_cartao}
+                onChange={(v) => setFormData({ ...formData, tipo_cartao: v as '' | TipoCartao })}
+                options={[{ value: '', label: 'Nenhum' }, ...TIPOS_CARTAO.map(tipo => ({ value: tipo, label: labelsCartao[tipo] }))]}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Valor previsto (R$)</label>
+              <input type="text" inputMode="decimal" value={formData.valor_previsto} onChange={(e) => setFormData({ ...formData, valor_previsto: mascaraMoeda(e.target.value) })} className={CAMPO} placeholder="0,00" />
+            </div>
+            <div>
+              <label className={LABEL}>
+                Data de Vencimento
+                {formData.categoria !== 'Cartão' && <span className="text-red-400 ml-0.5">*</span>}
+              </label>
+              <input
+                type="date"
+                value={formData.data_vencimento}
+                onChange={(e) => setFormData({ ...formData, data_vencimento: e.target.value })}
+                className={CAMPO}
+              />
+            </div>
+            <div className="bg-gray-50 rounded-xl p-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aplicarFuturos}
+                  onChange={(e) => setAplicarFuturos(e.target.checked)}
+                  className="w-4 h-4 rounded accent-primary-600"
+                />
+                {modalAberto === 'adicionar' ? 'Repetir nos meses futuros' : 'Aplicar também aos meses futuros'}
+              </label>
+              {modalAberto === 'adicionar' ? (
+                aplicarFuturos && (
+                  <div className="mt-2">
+                    <label className={LABEL}>Por quantos meses</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={MESES_FUTUROS_MAXIMO}
+                      value={quantidadeMesesFuturos}
+                      onChange={(e) => setQuantidadeMesesFuturos(e.target.value)}
+                      className={CAMPO}
+                    />
+                  </div>
+                )
+              ) : (
+                <p className="text-xs text-gray-400 mt-1">
+                  Aplica às ocorrências futuras deste item apenas os campos que você alterou aqui. Se a data de vencimento mudar, ela avança um mês a cada ocorrência, mantendo o dia e adiantando para o próximo dia útil quando cair em fim de semana ou feriado nacional.
+                </p>
+              )}
             </div>
           </div>
-        </div>
-        </ModalPortal>
+          {modalAberto === 'editar' && (
+            <BotaoExcluir onClick={() => { setAplicarFuturos(false); setModalAberto('excluir') }}>Excluir item</BotaoExcluir>
+          )}
+          <div className="flex gap-3 mt-6">
+            <button onClick={() => setModalAberto(null)} className={BTN_CANCELAR}>Cancelar</button>
+            <button onClick={modalAberto === 'adicionar' ? adicionarItem : editarItem} className={BTN_PRIMARIO}>Salvar</button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* Modal: Importar mês anterior */}
       {modalAberto === 'importar' && previewImport && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 max-h-[80vh] flex flex-col shadow-float">
-            <h3 className="text-lg font-bold mb-1">Importar do mês anterior</h3>
-            <p className="text-sm text-gray-500 mb-3">
-              Origem: <span className="font-semibold capitalize">{previewImport.mesOrigem}</span>
-            </p>
+        <BottomSheet variante="dialogo" sheetClassName="p-6 flex flex-col sm:max-w-sm" onClose={() => { setModalAberto(null); setPreviewImport(null) }}>
+          <h3 className="text-lg font-bold mb-1">Importar do mês anterior</h3>
+          <p className="text-sm text-gray-500 mb-3">
+            Origem: <span className="font-semibold capitalize">{previewImport.mesOrigem}</span>
+          </p>
 
-            <div className="bg-amber-50 rounded-xl p-3 mb-3 text-xs text-amber-800 space-y-1">
-              <p className="font-semibold">⚠️ Atenção — esta ação irá:</p>
-              <p>• Apagar todos os itens de despesa do mês atual</p>
-              <p>• Copiar {previewImport.itens.length} item(ns) do mês anterior</p>
-              <p>• Parcelas serão avançadas em +1 automaticamente</p>
-              <p>• Parcelas encerradas não serão copiadas</p>
-            </div>
-
-            <div className="overflow-y-auto flex-1 mb-4 space-y-1">
-              {previewImport.itens.map((i, idx) => {
-                const parcelaLabel = i.parcela_atual && i.total_parcelas
-                  ? ` (${i.parcela_atual + 1}/${i.total_parcelas})`
-                  : ''
-                return (
-                  <div key={idx} className="text-xs flex justify-between bg-gray-50 px-2 py-1.5 rounded-xl">
-                    <span className="truncate max-w-[180px] text-gray-700">
-                      {removerPrefixoCartao(i.item)}{parcelaLabel}
-                    </span>
-                    <span className="text-gray-500 shrink-0 ml-2">{formatBRL(i.valor_previsto)}</span>
-                  </div>
-                )
-              })}
-              {previewImport.itens.length === 0 && (
-                <p className="text-sm text-gray-400 text-center py-4">Nenhum item encontrado no mês anterior.</p>
-              )}
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => { setModalAberto(null); setPreviewImport(null) }}
-                className="flex-1 py-2.5 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmarImportarMesAnterior}
-                disabled={importandoMesAnterior || previewImport.itens.length === 0}
-                className="flex-1 py-2.5 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.97]"
-              >
-                {importandoMesAnterior ? 'Importando…' : 'Confirmar'}
-              </button>
-            </div>
+          <div className="bg-amber-50 rounded-xl p-3 mb-3 text-xs text-amber-800 space-y-1">
+            <p className="font-semibold">⚠️ Atenção — esta ação irá:</p>
+            <p>• Apagar todos os itens de despesa do mês atual</p>
+            <p>• Copiar {previewImport.itens.length} item(ns) do mês anterior</p>
+            <p>• Parcelas serão avançadas em +1 automaticamente</p>
+            <p>• Parcelas encerradas não serão copiadas</p>
           </div>
-        </div>
-        </ModalPortal>
+
+          <div className="overflow-y-auto flex-1 mb-4 space-y-1">
+            {previewImport.itens.map((i, idx) => {
+              const parcelaLabel = i.parcela_atual && i.total_parcelas
+                ? ` (${i.parcela_atual + 1}/${i.total_parcelas})`
+                : ''
+              return (
+                <div key={idx} className="text-xs flex justify-between bg-gray-50 px-2 py-1.5 rounded-xl">
+                  <span className="truncate max-w-[180px] text-gray-700">
+                    {removerPrefixoCartao(i.item)}{parcelaLabel}
+                  </span>
+                  <span className="text-gray-500 shrink-0 ml-2">{formatBRL(i.valor_previsto)}</span>
+                </div>
+              )
+            })}
+            {previewImport.itens.length === 0 && (
+              <p className="text-sm text-gray-400 text-center py-4">Nenhum item encontrado no mês anterior.</p>
+            )}
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              onClick={() => { setModalAberto(null); setPreviewImport(null) }}
+              className={BTN_CANCELAR}
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={confirmarImportarMesAnterior}
+              disabled={importandoMesAnterior || previewImport.itens.length === 0}
+              className={BTN_PRIMARIO}
+            >
+              {importandoMesAnterior ? 'Importando…' : 'Confirmar'}
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* Modal: Excluir */}
       {modalAberto === 'excluir' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center">
-            <h3 className="text-lg font-bold mb-2">Excluir item</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Tem certeza que deseja excluir <span className="font-semibold text-gray-800">&quot;{removerPrefixoCartao(itemSelecionado.item)}&quot;</span>?
-            </p>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer bg-gray-50 rounded-xl p-3 mb-6">
-              <input
-                type="checkbox"
-                checked={aplicarFuturos}
-                onChange={(e) => setAplicarFuturos(e.target.checked)}
-                className="w-4 h-4 rounded accent-red-500"
-              />
-              Excluir também dos meses futuros
-            </label>
-            <div className="flex gap-3">
-              <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={() => excluirItem(itemSelecionado.id, aplicarFuturos)} className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-800 transition-all active:scale-[0.97]">Excluir</button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
+        <ConfirmSheet
+          titulo="Excluir item?"
+          descricao={<><span className="font-semibold text-gray-800">&quot;{removerPrefixoCartao(itemSelecionado.item)}&quot;</span> será removido.</>}
+          onFechar={() => setModalAberto(null)}
+          onConfirmar={() => excluirItem(itemSelecionado.id, aplicarFuturos)}
+        >
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer bg-gray-50 rounded-xl p-3">
+            <input
+              type="checkbox"
+              checked={aplicarFuturos}
+              onChange={(e) => setAplicarFuturos(e.target.checked)}
+              className="w-4 h-4 rounded accent-red-500"
+            />
+            Excluir também dos meses futuros
+          </label>
+        </ConfirmSheet>
       )}
 
       {/* Modal: Desfazer pagamento */}
       {modalAberto === 'desfazer' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center">
-            <h3 className="text-lg font-bold mb-2">Desfazer pagamento</h3>
-            <p className="text-sm text-gray-500 mb-1">
-              <span className="font-semibold text-gray-800">{removerPrefixoCartao(itemSelecionado.item)}</span>
-            </p>
-            {itemSelecionado.valor_real !== null && (
-              <p className="text-sm text-gray-400 mb-5">
-                Valor registrado: {formatBRL(itemSelecionado.valor_real)}
-              </p>
-            )}
-            <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-5">
-              O item voltará para o status de pendente e o valor registrado será apagado.
-            </p>
-            <div className="flex gap-3">
-              <button onClick={() => setModalAberto(null)} className="flex-1 py-3 rounded-xl bg-gray-100 font-medium text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]">Cancelar</button>
-              <button onClick={() => desfazerPagamento(itemSelecionado.id)} className="flex-1 py-3 rounded-xl bg-amber-700 text-white font-semibold hover:bg-amber-800 transition-all active:scale-[0.97] shadow-sm">Desfazer</button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
+        <ConfirmSheet
+          titulo="Desfazer pagamento?"
+          tom="alerta"
+          icone={RotateCcw}
+          botao="Desfazer"
+          descricao={<>
+            <span className="font-semibold text-gray-800">{removerPrefixoCartao(itemSelecionado.item)}</span> volta a ficar pendente
+            {itemSelecionado.valor_real !== null && <> e o valor registrado ({formatBRL(itemSelecionado.valor_real)}) será apagado</>}.
+          </>}
+          onFechar={() => setModalAberto(null)}
+          onConfirmar={() => desfazerPagamento(itemSelecionado.id)}
+        />
       )}
     </div>
   )

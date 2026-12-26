@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, type ReactNode, type CSSPrope
 import ModalPortal from './ModalPortal'
 
 const ANIM_MS = 220
+const PAINEL_DIALOGO = 'px-6 pt-6 pb-[calc(1.5rem+var(--safe-bottom))] sm:pb-6 overflow-y-auto sm:max-w-sm'
 
 // Pilha dos sheets abertos: o Escape fecha apenas o do topo, e não todos os
 // que estiverem montados ao mesmo tempo (ex: sheet de item sobre sheet da lista).
@@ -14,17 +15,25 @@ const sheetStack: symbol[] = []
  * Diferente de montar/desmontar via CSS `animation` (que só anima a entrada),
  * usa um estado `visible` + transition, então `close()` espera a transição de
  * saída terminar antes de desmontar de fato — evita o corte seco ao fechar.
+ *
+ * `variante="dialogo"` é o modal padrão de formulários e confirmações: sheet
+ * ancorado embaixo no celular e caixa centralizada a partir de `sm`. Sem
+ * `sheetClassName`, já vem com o espaçamento e a largura padrão.
  */
 export function BottomSheet({
   onClose,
   children,
-  sheetClassName = '',
+  variante = 'sheet',
+  sheetClassName = variante === 'dialogo' ? PAINEL_DIALOGO : '',
   overlayStyle,
+  ariaLabel,
 }: {
   onClose: () => void
   children: ReactNode | ((close: () => void) => ReactNode)
+  variante?: 'sheet' | 'dialogo'
   sheetClassName?: string
   overlayStyle?: CSSProperties
+  ariaLabel?: string
 }) {
   const [visible, setVisible] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -73,7 +82,9 @@ export function BottomSheet({
   // dentro do sheet — normalmente não estava, e Esc não fechava nada.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
+      // defaultPrevented: um select/seletor de mês aberto dentro do sheet já
+      // consumiu este Esc para se fechar.
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       if (sheetStack[sheetStack.length - 1] !== id) return // não é o sheet do topo
       close()
     }
@@ -81,24 +92,34 @@ export function BottomSheet({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [close, id])
 
+  // Só fecha se o clique também começou no overlay: selecionar texto num campo e
+  // soltar o mouse fora do painel não pode descartar o formulário.
+  const pressionouOverlay = useRef(false)
+  const dialogo = variante === 'dialogo'
+
   return (
     <ModalPortal>
       <div
         role="dialog"
         aria-modal="true"
-        className="fixed inset-0 z-[200] flex items-end"
+        aria-label={ariaLabel}
+        className={`fixed inset-0 z-[200] flex items-end ${dialogo ? 'justify-center sm:items-center sm:p-4' : ''}`}
         style={{
           backgroundColor: visible ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)',
           transition: `background-color ${ANIM_MS}ms ease`,
           ...overlayStyle,
         }}
-        onClick={e => e.target === e.currentTarget && close()}
+        onMouseDown={e => { pressionouOverlay.current = e.target === e.currentTarget }}
+        onClick={e => {
+          if (e.target === e.currentTarget && pressionouOverlay.current) close()
+        }}
       >
         <div
-          className={`w-full bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl ${sheetClassName}`}
+          className={`w-full bg-white dark:bg-gray-900 rounded-t-3xl shadow-2xl ${dialogo ? 'max-h-[90dvh] sm:rounded-3xl' : ''} ${sheetClassName}`}
           style={{
             transform: visible ? 'translateY(0)' : 'translateY(100%)',
-            transition: `transform ${ANIM_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`,
+            opacity: dialogo && !visible ? 0 : 1,
+            transition: `transform ${ANIM_MS}ms cubic-bezier(0.32, 0.72, 0, 1), opacity ${ANIM_MS}ms ease`,
           }}
           onClick={e => e.stopPropagation()}
         >

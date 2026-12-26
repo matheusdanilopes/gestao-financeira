@@ -1,7 +1,7 @@
 'use client'
 
 import { X } from 'lucide-react'
-import ModalPortal from '@/components/ModalPortal'
+import { BottomSheet } from '@/components/BottomSheet'
 import { useFormatarValor } from '@/components/ValoresOcultos'
 import type { TipoGasto } from '@/lib/composicaoFatura'
 
@@ -45,10 +45,9 @@ export default function ComposicaoFaturaModal({ aberto, onClose, dados, onVerCom
   const cores = CORES_RESPONSAVEL[dados.responsavel] ?? CORES_PADRAO
 
   return (
-    <ModalPortal>
-      <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-[190] modal-overlay" onClick={onClose} />
-
-      <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-900 rounded-t-3xl shadow-float z-[200] max-h-[84vh] overflow-y-auto modal-sheet">
+    <BottomSheet onClose={onClose} sheetClassName="max-h-[84vh] overflow-y-auto">
+      {close => (
+        <>
         <div className="flex justify-center pt-3 pb-1">
           <div className="w-10 h-1 rounded-full bg-gray-200 dark:bg-gray-700" />
         </div>
@@ -62,7 +61,7 @@ export default function ComposicaoFaturaModal({ aberto, onClose, dados, onVerCom
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{dados.mes}</p>
             </div>
             <button
-              onClick={onClose}
+              onClick={close}
               className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors active:scale-90"
               aria-label="Fechar"
             >
@@ -111,7 +110,8 @@ export default function ComposicaoFaturaModal({ aberto, onClose, dados, onVerCom
             </p>
           )}
         </div>
-      </div>
-    </ModalPortal>
+        </>
+      )}
+    </BottomSheet>
   )
 }

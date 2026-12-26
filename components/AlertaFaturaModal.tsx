@@ -3,7 +3,7 @@
 import { Layers, Calendar } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import ModalPortal from '@/components/ModalPortal'
+import { BottomSheet } from '@/components/BottomSheet'
 import { formatBRL } from '@/lib/format'
 import type { AlertasFaturaResponse } from '@/app/api/alertas-fatura/route'
 
@@ -91,14 +91,8 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
   const responsavelAtual = parcelamento.porResponsavel[0]?.responsavel ?? fatura.porResponsavel[0]?.responsavel
 
   return (
-    <ModalPortal>
-      <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-[250] modal-overlay flex items-center justify-center p-4">
-        <div
-          className="bg-white dark:bg-gray-900 rounded-3xl shadow-float w-full max-w-sm max-h-[85vh] overflow-y-auto modal-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="alerta-fatura-titulo"
-        >
+    <BottomSheet variante="dialogo" ariaLabel="Resumo do cartão" sheetClassName="overflow-y-auto sm:max-w-sm" onClose={onFechar}>
+      {close => (
           <div className="p-5">
             <div className="flex items-center gap-2.5 mb-4">
               <div>
@@ -216,15 +210,14 @@ export default function AlertaFaturaModal({ aberto, dados, onFechar }: Props) {
             </div>
 
             <button
-              onClick={onFechar}
+              onClick={close}
               autoFocus
               className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-xl active:scale-[0.98] transition-all"
             >
               OK
             </button>
           </div>
-        </div>
-      </div>
-    </ModalPortal>
+      )}
+    </BottomSheet>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Line } from 'react-chartjs-2'
 import {
@@ -338,9 +339,9 @@ export default function GraficoEvolucaoInvestimentos({ mesAtual, ativo = true }:
         <span className="text-sm text-center">
           Nenhum dado de investimento nos últimos 6 meses.
         </span>
-        <a href="/investimentos" className="text-xs text-violet-500 underline">
+        <Link href="/investimentos" className="text-xs text-violet-500 underline">
           Configurar metas
-        </a>
+        </Link>
       </div>
     )
   }

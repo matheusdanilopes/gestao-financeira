@@ -7,6 +7,7 @@ import {
   MoreHorizontal, Check, Pencil, ShoppingBag,
 } from 'lucide-react'
 import { BottomSheet } from '@/components/BottomSheet'
+import EmptyState from '@/components/EmptyState'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { useListasCompras, type ListaComMeta } from '@/lib/useListasCompras'
 import { formatBRL } from '@/lib/format'
@@ -377,13 +378,7 @@ export default function ListasComprasPage() {
               <ListaCardSkeleton />
             </>
           ) : ativas.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-16 h-16 rounded-full bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center mb-4">
-                <Crown className="w-8 h-8 text-amber-400 dark:text-amber-500" strokeWidth={1.5} />
-              </div>
-              <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">Nenhuma lista ainda</p>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Crie sua primeira lista acima</p>
-            </div>
+            <EmptyState icon={Crown} iconClassName="text-amber-400" title="Nenhuma lista ainda" description="Crie sua primeira lista acima" />
           ) : (
             ativas.map(lista => (
               <ListaCard
@@ -406,12 +401,7 @@ export default function ListasComprasPage() {
               <ListaCardSkeleton />
             </>
           ) : arquivadas.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
-                <Archive className="w-8 h-8 text-gray-400 dark:text-gray-500" strokeWidth={1.5} />
-              </div>
-              <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">Nenhuma lista arquivada</p>
-            </div>
+            <EmptyState icon={Archive} title="Nenhuma lista arquivada" />
           ) : (
             arquivadas.map(lista => (
               <ListaCard

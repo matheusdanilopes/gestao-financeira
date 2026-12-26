@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { RefreshCw, X } from 'lucide-react'
+import MonthField from '@/components/MonthField'
+import SelectField, { opcoesDe } from '@/components/SelectField'
 import { BottomSheet } from '@/components/BottomSheet'
 import { InfoPopover } from '@/components/InfoPopover'
 import type { Indices, NomeIndice, ResumoImovel } from '@/lib/imovel/correcao'
@@ -139,11 +141,14 @@ export default function ParametrosImovelSheet(props: Props) {
             </summary>
             <div className="mt-3 space-y-2">
               <div className="grid grid-cols-3 gap-2">
-                <select value={indiceManual} onChange={e => setIndiceManual(e.target.value as NomeIndice)} className={INPUT_CLASS} aria-label="Índice">
-                  <option value="INCC-M">INCC-M</option>
-                  <option value="IGP-M">IGP-M</option>
-                </select>
-                <input type="month" value={mesManual} onChange={e => setMesManual(e.target.value)} className={INPUT_CLASS} aria-label="Mês do índice" />
+                <SelectField
+                  ariaLabel="Índice"
+                  value={indiceManual}
+                  onChange={v => setIndiceManual(v as NomeIndice)}
+                  options={opcoesDe(['INCC-M', 'IGP-M'])}
+                  className={INPUT_CLASS}
+                />
+                <MonthField value={mesManual} onChange={setMesManual} className={INPUT_CLASS} ariaLabel="Mês do índice" />
                 <input inputMode="decimal" value={valorManual} onChange={e => setValorManual(e.target.value)} className={INPUT_CLASS} placeholder="% ex 0,35" aria-label="Variação em %" />
               </div>
               <button onClick={salvarManual} className="tap-scale w-full py-2 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">

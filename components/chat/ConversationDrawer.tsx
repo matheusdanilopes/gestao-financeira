@@ -48,6 +48,15 @@ export function ConversationDrawer({
     return () => { vivo = false }
   }, [aberto, carregar])
 
+  useEffect(() => {
+    if (!aberto) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.defaultPrevented) onFechar()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [aberto, onFechar])
+
   function excluir(id: string) {
     setConversas(prev => prev.filter(c => c.id !== id))
     setConfirmando(null)

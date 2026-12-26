@@ -1,7 +1,8 @@
 'use client'
 
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { RotateCcw, X } from 'lucide-react'
 import { BottomSheet } from '@/components/BottomSheet'
 import { formatBRL, formatarMoedaInput, mascaraMoeda, parseMoeda } from '@/lib/format'
 import { log } from '@/lib/logger'
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props) {
+  const confirmar = useConfirmar()
   const hoje = hojeIso()
   const pag = p.pagamento
   const pagoNaDespesa = pag?.fonte === 'despesa'
@@ -70,7 +72,7 @@ export default function PrestacaoSheet({ prestacao: p, onClose, onSalvo }: Props
   }
 
   async function desfazer(close: () => void) {
-    if (!confirm(`Desfazer o pagamento da prestação ${p.numero}? A despesa "${despesaNome}" volta a ficar em aberto.`)) return
+    if (!(await confirmar({ titulo: `Desfazer o pagamento da prestação ${p.numero}?`, descricao: `A despesa “${despesaNome}” volta a ficar em aberto.`, botao: 'Desfazer', tom: 'alerta', icone: RotateCcw }))) return
     setSalvando(true); setErro(null)
     try {
       const json = await chamar(`/api/financiamento/pagamento?numero=${p.numero}`, { method: 'DELETE' }, 'Falha ao desfazer')

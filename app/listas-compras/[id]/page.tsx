@@ -1,14 +1,15 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react'
+import { useState, useRef, useEffect, type FormEvent } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import {
   Plus, Minus, Check, Pencil, MoreHorizontal, Crown, Heart,
   Trash2, X, ChevronRight,
 } from 'lucide-react'
 import Link from 'next/link'
-import ModalPortal from '@/components/ModalPortal'
 import { BottomSheet } from '@/components/BottomSheet'
+import { useToast } from '@/components/ToastProvider'
+import EmptyState from '@/components/EmptyState'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { useItensLista, useSublistasLista, type ItemListaCompras, type ListaComMeta } from '@/lib/useListasCompras'
 import { supabase } from '@/lib/supabaseClient'
@@ -55,34 +56,6 @@ function labelPessoa(email: string): string {
 function parsearPreco(s: string): number | null {
   const v = parseMoeda(s)
   return isNaN(v) || v < 0 ? null : v
-}
-
-// ── Toast ─────────────────────────────────────────────────────────────────────
-
-function Toast({ mensagem, onClose }: { mensagem: string; onClose: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 4000)
-    return () => clearTimeout(t)
-  }, [onClose])
-
-  return (
-    <ModalPortal>
-      <div className="fixed bottom-24 left-4 right-4 z-[300] max-w-md mx-auto toast-enter">
-        <div className="flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-4 py-3.5 shadow-float">
-          <Heart className="w-4 h-4 text-pink-400 flex-none" strokeWidth={1.8} />
-          <p className="flex-1 text-sm font-medium">{mensagem}</p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-300 transition-colors"
-            aria-label="Fechar"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-    </ModalPortal>
-  )
 }
 
 // ── Bottom Sheet Preço Pago ───────────────────────────────────────────────────
@@ -942,8 +915,7 @@ export default function DetalheListaPage() {
   const [itemCheckbox, setItemCheckbox] = useState<ItemListaCompras | null>(null)
   const [itemEdicao, setItemEdicao] = useState<ItemListaCompras | null>(null)
   const [sublistaAcoes, setSublistaAcoes] = useState<ListaComMeta | null>(null)
-  const [toastMsg, setToastMsg] = useState<string | null>(null)
-  const fecharToast = useCallback(() => setToastMsg(null), [])
+  const showToast = useToast()
 
   // Busca cadeia de ancestrais com queries simples sequenciais (até 4 níveis)
   useEffect(() => {
@@ -1024,7 +996,7 @@ export default function DetalheListaPage() {
 
   async function handleMoverWishlist(itemId: string) {
     await moverParaWishlist(itemId)
-    setToastMsg('Item movido para a Wishlist')
+    showToast('Item movido para a Wishlist')
   }
 
   const isLoading = itensLoading || sublistasLoading
@@ -1110,13 +1082,7 @@ export default function DetalheListaPage() {
 
       {/* Estado vazio total */}
       {!isLoading && isEmpty && !canAddSublistas && (
-        <div className="flex flex-col items-center justify-center py-16 text-center px-8">
-          <div className="w-16 h-16 rounded-full bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center mb-4">
-            <Crown className="w-8 h-8 text-amber-400 dark:text-amber-500" strokeWidth={1.5} />
-          </div>
-          <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">Lista vazia</p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Adicione o primeiro item acima</p>
-        </div>
+        <EmptyState icon={Crown} iconClassName="text-amber-400" title="Lista vazia" description="Adicione o primeiro item acima" />
       )}
       {isLoading && isEmpty && !canAddSublistas && (
         <div className="mt-2">
@@ -1183,8 +1149,6 @@ export default function DetalheListaPage() {
         />
       )}
 
-      {/* Toast */}
-      {toastMsg && <Toast mensagem={toastMsg} onClose={fecharToast} />}
     </div>
   )
 }

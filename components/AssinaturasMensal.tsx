@@ -1,7 +1,13 @@
 'use client'
 
 import { useState, useCallback, useMemo, useEffect } from 'react'
-import ModalPortal from '@/components/ModalPortal'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ConfirmSheet } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import BotaoExcluir from '@/components/BotaoExcluir'
+import SelectField, { opcoesDe } from '@/components/SelectField'
+import MonthField from '@/components/MonthField'
+import { BTN_ALERTA, BTN_CANCELAR, BTN_PRIMARIO, CAMPO, CAMPO_VALOR, LABEL } from '@/lib/estilosUi'
 import { supabase } from '@/lib/supabaseClient'
 import { format, startOfMonth, addMonths, endOfMonth } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -147,7 +153,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
   const [filtroFatura, setFiltroFatura] = useState('todas')
   const [dropdownFiltro, setDropdownFiltro] = useState(false)
 
-  const [toast, setToast] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null)
+  const showToast = useToast()
 
   // nextMesRefStr = mês+1, usado como projeto_fatura (regra do sistema)
   const mesRefStr = format(startOfMonth(mesSelecionado), 'yyyy-MM-dd')
@@ -215,11 +221,6 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
 
   function ativaNoMes(assinatura: Assinatura, mes: Date, hist: HistoricoStatusEntry[]): boolean {
     return ativaEfetivaNoMes(assinatura.id, assinatura.ativa, format(endOfMonth(mes), 'yyyy-MM-dd'), hist)
-  }
-
-  function showToast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
-    setToast({ msg, tipo })
-    setTimeout(() => setToast(null), 3500)
   }
 
   async function verificarNaFatura() {
@@ -357,7 +358,8 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
   async function salvar() {
     const nome = formData.nome.trim()
     const valor = parseMoeda(formData.valor)
-    if (!nome || isNaN(valor) || valor <= 0) return
+    if (!nome) { showToast('Informe o nome do serviço', 'erro'); return }
+    if (isNaN(valor) || valor <= 0) { showToast('Informe um valor válido', 'erro'); return }
 
     const vigenteDe  = format(startOfMonth(mesSelecionado), 'yyyy-MM-dd')
     const vigenteFim = format(endOfMonth(mesSelecionado),   'yyyy-MM-dd')
@@ -379,9 +381,10 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
     if (modalAberto === 'adicionar') {
       const { data: newItem, error } = await supabase.from('assinaturas').insert([payload]).select().single()
       if (error || !newItem) { showToast('Erro ao adicionar', 'erro'); return }
-      await supabase.from('assinaturas_historico').insert([{ assinatura_id: newItem.id, valor, vigente_desde: vigenteDe }])
+      const { error: histErr } = await supabase.from('assinaturas_historico').insert([{ assinatura_id: newItem.id, valor, vigente_desde: vigenteDe }])
       log('inserir', 'assinaturas', `Nova assinatura: ${nome} — ${formatBRL(valor)}`, valor)
-      showToast('Assinatura adicionada!')
+      if (histErr) showToast('Assinatura adicionada, mas o histórico de valor não foi salvo', 'erro')
+      else showToast('Assinatura adicionada!')
     } else if (itemSelecionado) {
       const valorEfetivoAtual = valorParaMes(itemSelecionado, mesSelecionado, historico)
       const valorMudou = valor !== valorEfetivoAtual
@@ -486,7 +489,12 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
     setItens(prev => prev.map(i => i.id === item.id ? { ...i, ativa: true, pausada_ate: null } : i))
 
     // Remove qualquer reativação futura pendente (ex.: pausa em andamento sendo cancelada agora).
-    await supabase.from('assinaturas_status_historico').delete().eq('assinatura_id', item.id).gt('vigente_desde', hoje)
+    const { error: limpezaErr } = await supabase.from('assinaturas_status_historico').delete().eq('assinatura_id', item.id).gt('vigente_desde', hoje)
+    if (limpezaErr) {
+      setItens(prev => prev.map(i => i.id === item.id ? item : i))
+      showToast('Erro ao ativar', 'erro')
+      return
+    }
     const { data: novaEntrada, error: histErr } = await supabase
       .from('assinaturas_status_historico')
       .insert([{ assinatura_id: item.id, ativa: true, vigente_desde: hoje }])
@@ -521,7 +529,12 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
     fecharModal()
 
     // Limpa qualquer entrada futura pendente (ex.: reativação agendada de uma pausa anterior).
-    await supabase.from('assinaturas_status_historico').delete().eq('assinatura_id', item.id).gt('vigente_desde', hoje)
+    const { error: limpezaErr } = await supabase.from('assinaturas_status_historico').delete().eq('assinatura_id', item.id).gt('vigente_desde', hoje)
+    if (limpezaErr) {
+      setItens(prev => prev.map(i => i.id === item.id ? item : i))
+      showToast('Erro ao desativar', 'erro')
+      return
+    }
     const novasEntradas: { assinatura_id: string; ativa: boolean; vigente_desde: string }[] = [
       { assinatura_id: item.id, ativa: false, vigente_desde: hoje },
     ]
@@ -582,15 +595,6 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
 
   return (
     <div className="space-y-3">
-
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium shadow-float ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
-        }`}>
-          {toast.msg}
-        </div>
-      )}
 
       {/* Resumo: Total ativo/mês + Detectado no mês */}
       <div className="grid grid-cols-2 gap-3">
@@ -880,292 +884,256 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
 
       {/* Modal: adicionar / editar */}
       {(modalAberto === 'adicionar' || modalAberto === 'editar') && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 max-h-[90vh] overflow-y-auto shadow-float modal-sheet sm:modal-center">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-bold">
-                {modalAberto === 'adicionar' ? 'Nova Assinatura' : 'Editar Assinatura'}
-              </h3>
-              <button onClick={fecharModal} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
-                <X className="w-5 h-5" />
-              </button>
+        <BottomSheet variante="dialogo" onClose={fecharModal}>
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-lg font-bold">
+              {modalAberto === 'adicionar' ? 'Nova Assinatura' : 'Editar Assinatura'}
+            </h3>
+            <button onClick={fecharModal} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {modalAberto === 'editar' && (
+            <div className="mb-4 rounded-2xl bg-amber-50 px-3 py-2.5 text-xs text-amber-800 leading-relaxed">
+              Novo valor aplicado apenas a partir deste mês. Registros históricos permanecem inalterados.
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <label className={LABEL}>Nome do serviço</label>
+              <input
+                type="text"
+                className={CAMPO}
+                placeholder="Ex: Netflix, Spotify…"
+                value={formData.nome}
+                onChange={e => setFormData(f => ({ ...f, nome: e.target.value }))}
+                autoFocus
+              />
             </div>
 
-            {modalAberto === 'editar' && (
-              <div className="mb-4 rounded-2xl bg-amber-50 px-3 py-2.5 text-xs text-amber-800 leading-relaxed">
-                Novo valor aplicado apenas a partir deste mês. Registros históricos permanecem inalterados.
-              </div>
-            )}
+            <div>
+              <label className={LABEL}>Valor mensal (R$)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO_VALOR}
+                placeholder="0,00"
+                value={formData.valor}
+                onChange={e => setFormData(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
+              />
+            </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Nome do serviço</label>
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  placeholder="Ex: Netflix, Spotify…"
-                  value={formData.nome}
-                  onChange={e => setFormData(f => ({ ...f, nome: e.target.value }))}
-                  autoFocus
-                />
-              </div>
+            <div>
+              <label className={LABEL}>Moeda</label>
+              <SelectField
+                ariaLabel="Moeda"
+                value={formData.moeda}
+                onChange={v => setFormData(f => ({ ...f, moeda: v, ...(v === 'BRL' ? { valorOrigem: '' } : {}) }))}
+                options={opcoesDe(MOEDAS)}
+              />
+            </div>
 
+            {formData.moeda !== 'BRL' && (
               <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Valor mensal (R$)</label>
+                <label className={LABEL}>
+                  Valor original ({formData.moeda})
+                  <span className="ml-1 text-gray-400 font-normal">(referência, opcional)</span>
+                </label>
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow num"
-                  placeholder="0,00"
-                  value={formData.valor}
-                  onChange={e => setFormData(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
+                  className={`${CAMPO} num`}
+                  placeholder="Ex: 9,99"
+                  value={formData.valorOrigem}
+                  onChange={e => setFormData(f => ({ ...f, valorOrigem: mascaraMoeda(e.target.value) }))}
                 />
               </div>
+            )}
 
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Moeda</label>
-                <select
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white"
-                  value={formData.moeda}
-                  onChange={e => setFormData(f => ({
-                    ...f,
-                    moeda: e.target.value,
-                    ...(e.target.value === 'BRL' ? { valorOrigem: '' } : {}),
-                  }))}
-                >
-                  {MOEDAS.map(m => <option key={m} value={m}>{m}</option>)}
-                </select>
-              </div>
-
-              {formData.moeda !== 'BRL' && (
-                <div>
-                  <label className="text-xs font-semibold text-gray-500 mb-1.5 block">
-                    Valor original ({formData.moeda})
-                    <span className="ml-1 text-gray-400 font-normal">(referência, opcional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow num"
-                    placeholder="Ex: 9,99"
-                    value={formData.valorOrigem}
-                    onChange={e => setFormData(f => ({ ...f, valorOrigem: mascaraMoeda(e.target.value) }))}
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Cartão</label>
-                <select
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white"
-                  value={formData.cartao}
-                  onChange={e => setFormData(f => ({ ...f, cartao: e.target.value }))}
-                >
-                  {CARTOES_KEYS.map(k => (
-                    <option key={k} value={k}>{cartaoLabels[k]}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Responsável</label>
-                <select
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white"
-                  value={formData.responsavel}
-                  onChange={e => setFormData(f => ({ ...f, responsavel: e.target.value }))}
-                >
-                  {RESPONSAVEIS.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Categoria</label>
-                <select
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white"
-                  value={formData.categoria}
-                  onChange={e => setFormData(f => ({ ...f, categoria: e.target.value }))}
-                >
-                  {/* Garante que categoria existente (mesmo legada) sempre aparece */}
-                  {!categoriasDisponiveis.includes(formData.categoria) && formData.categoria && (
-                    <option value={formData.categoria}>{formData.categoria}</option>
-                  )}
-                  {categoriasDisponiveis.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">
-                  Dia de cobrança
-                  <span className="ml-1 text-gray-400 font-normal">(opcional)</span>
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  placeholder="Ex: 15"
-                  value={formData.dia_cobranca}
-                  onChange={e => setFormData(f => ({ ...f, dia_cobranca: e.target.value.replace(/\D/g, '') }))}
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">
-                  Observação
-                  <span className="ml-1 text-gray-400 font-normal">(opcional)</span>
-                </label>
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  placeholder="Ex: Plano família, conta compartilhada…"
-                  value={formData.observacao}
-                  onChange={e => setFormData(f => ({ ...f, observacao: e.target.value }))}
-                />
-              </div>
+            <div>
+              <label className={LABEL}>Cartão</label>
+              <SelectField
+                ariaLabel="Cartão"
+                value={formData.cartao}
+                onChange={v => setFormData(f => ({ ...f, cartao: v }))}
+                options={CARTOES_KEYS.map(k => ({ value: k, label: cartaoLabels[k] }))}
+              />
             </div>
 
-            {modalAberto === 'editar' && itemSelecionado && (() => {
-              const entradasHistorico = historico
-                .filter(h => h.assinatura_id === itemSelecionado.id)
-                .sort((a, b) => b.vigente_desde.localeCompare(a.vigente_desde))
-              if (entradasHistorico.length <= 1) return null
-              return (
-                <details className="mt-4">
-                  <summary className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none hover:text-gray-700 transition-colors">
-                    <History className="w-3.5 h-3.5" />
-                    Histórico de valores ({entradasHistorico.length})
-                  </summary>
-                  <ul className="mt-2.5 space-y-1.5 pl-1">
-                    {entradasHistorico.map((h, idx) => (
-                      <li key={h.id} className="flex justify-between text-xs text-gray-500">
-                        <span>{format(new Date(h.vigente_desde + 'T12:00:00'), "dd/MM/yyyy")}</span>
-                        <span className={`font-semibold num ${idx === 0 ? 'text-primary-600' : 'text-gray-400'}`}>
-                          {idx === 0 && <span className="mr-1 text-xs text-primary-400">atual</span>}
-                          {formatBRL(Number(h.valor))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )
-            })()}
+            <div>
+              <label className={LABEL}>Responsável</label>
+              <SelectField
+                ariaLabel="Responsável"
+                value={formData.responsavel}
+                onChange={v => setFormData(f => ({ ...f, responsavel: v }))}
+                options={opcoesDe(RESPONSAVEIS)}
+              />
+            </div>
 
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={fecharModal}
-                className="flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={salvar}
-                className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-all active:scale-[0.97]"
-              >
-                Salvar
-              </button>
+            <div>
+              <label className={LABEL}>Categoria</label>
+              <SelectField
+                ariaLabel="Categoria"
+                value={formData.categoria}
+                onChange={v => setFormData(f => ({ ...f, categoria: v }))}
+                options={opcoesDe(
+                  // Categoria legada, fora da configuração, continua visível
+                  formData.categoria && !categoriasDisponiveis.includes(formData.categoria)
+                    ? [formData.categoria, ...categoriasDisponiveis]
+                    : categoriasDisponiveis
+                )}
+              />
+            </div>
+
+            <div>
+              <label className={LABEL}>
+                Dia de cobrança
+                <span className="ml-1 text-gray-400 font-normal">(opcional)</span>
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                className={CAMPO}
+                placeholder="Ex: 15"
+                value={formData.dia_cobranca}
+                onChange={e => setFormData(f => ({ ...f, dia_cobranca: e.target.value.replace(/\D/g, '') }))}
+              />
+            </div>
+
+            <div>
+              <label className={LABEL}>
+                Observação
+                <span className="ml-1 text-gray-400 font-normal">(opcional)</span>
+              </label>
+              <input
+                type="text"
+                className={CAMPO}
+                placeholder="Ex: Plano família, conta compartilhada…"
+                value={formData.observacao}
+                onChange={e => setFormData(f => ({ ...f, observacao: e.target.value }))}
+              />
             </div>
           </div>
-        </div>
-        </ModalPortal>
+
+          {modalAberto === 'editar' && itemSelecionado && (() => {
+            const entradasHistorico = historico
+              .filter(h => h.assinatura_id === itemSelecionado.id)
+              .sort((a, b) => b.vigente_desde.localeCompare(a.vigente_desde))
+            if (entradasHistorico.length <= 1) return null
+            return (
+              <details className="mt-4">
+                <summary className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none hover:text-gray-700 transition-colors">
+                  <History className="w-3.5 h-3.5" />
+                  Histórico de valores ({entradasHistorico.length})
+                </summary>
+                <ul className="mt-2.5 space-y-1.5 pl-1">
+                  {entradasHistorico.map((h, idx) => (
+                    <li key={h.id} className="flex justify-between text-xs text-gray-500">
+                      <span>{format(new Date(h.vigente_desde + 'T12:00:00'), "dd/MM/yyyy")}</span>
+                      <span className={`font-semibold num ${idx === 0 ? 'text-primary-600' : 'text-gray-400'}`}>
+                        {idx === 0 && <span className="mr-1 text-xs text-primary-400">atual</span>}
+                        {formatBRL(Number(h.valor))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )
+          })()}
+
+          {modalAberto === 'editar' && (
+            <BotaoExcluir onClick={() => setModalAberto('excluir')}>Excluir assinatura</BotaoExcluir>
+          )}
+
+          <div className="flex gap-3 mt-6">
+            <button
+              onClick={fecharModal}
+              className={BTN_CANCELAR}
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={salvar}
+              className={BTN_PRIMARIO}
+            >
+              Salvar
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* Modal: excluir */}
       {modalAberto === 'excluir' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center">
-            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-              <XCircle className="w-6 h-6 text-red-500" />
-            </div>
-            <h3 className="text-lg font-bold text-center mb-1">Excluir assinatura?</h3>
-            <p className="text-sm text-gray-500 text-center mb-6">
-              <span className="font-semibold text-gray-800">&quot;{itemSelecionado.nome}&quot;</span>{' '}
-              será removida permanentemente.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={fecharModal}
-                className="flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={excluir}
-                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-800 transition-all active:scale-[0.97]"
-              >
-                Excluir
-              </button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
+        <ConfirmSheet
+          titulo="Excluir assinatura?"
+          descricao={<><span className="font-semibold text-gray-800">&quot;{itemSelecionado.nome}&quot;</span> será removida permanentemente.</>}
+          onFechar={fecharModal}
+          onConfirmar={excluir}
+        />
       )}
 
       {/* Modal: desativar (definitiva ou por um período) */}
       {modalAberto === 'desativar' && itemSelecionado && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-float modal-sheet sm:modal-center">
-            <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-4">
-              <MinusCircle className="w-6 h-6 text-amber-500" />
-            </div>
-            <h3 className="text-lg font-bold text-center mb-1">Desativar assinatura?</h3>
-            <p className="text-sm text-gray-500 text-center mb-5">
-              <span className="font-semibold text-gray-800">&quot;{itemSelecionado.nome}&quot;</span>
-            </p>
-
-            <div className="space-y-2 mb-4">
-              <button
-                onClick={() => setTipoDesativacao('definitiva')}
-                className={`w-full text-left px-4 py-3 rounded-2xl border transition-colors ${
-                  tipoDesativacao === 'definitiva' ? 'border-primary-400 bg-primary-50' : 'border-gray-200'
-                }`}
-              >
-                <p className="text-sm font-semibold text-gray-800">Desativar definitivamente</p>
-                <p className="text-xs text-gray-400 mt-0.5">Fica inativa até você reativar manualmente</p>
-              </button>
-              <button
-                onClick={() => setTipoDesativacao('temporaria')}
-                className={`w-full text-left px-4 py-3 rounded-2xl border transition-colors ${
-                  tipoDesativacao === 'temporaria' ? 'border-primary-400 bg-primary-50' : 'border-gray-200'
-                }`}
-              >
-                <p className="text-sm font-semibold text-gray-800">Pausar por um período</p>
-                <p className="text-xs text-gray-400 mt-0.5">Reativa automaticamente no mês escolhido</p>
-              </button>
-            </div>
-
-            {tipoDesativacao === 'temporaria' && (
-              <div className="mb-5">
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Reativar em (mês/ano)</label>
-                <input
-                  type="month"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  value={dataRetorno}
-                  min={format(addMonths(startOfMonth(new Date()), 1), 'yyyy-MM')}
-                  onChange={e => setDataRetorno(e.target.value)}
-                />
-              </div>
-            )}
-
-            <div className="flex gap-3">
-              <button
-                onClick={fecharModal}
-                className="flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmarDesativacao}
-                disabled={tipoDesativacao === 'temporaria' && !dataRetorno}
-                className="flex-1 py-3 rounded-2xl bg-amber-700 text-white font-semibold hover:bg-amber-800 transition-all active:scale-[0.97] shadow-sm disabled:opacity-50"
-              >
-                Desativar
-              </button>
-            </div>
+        <BottomSheet variante="dialogo" onClose={fecharModal}>
+          <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-4">
+            <MinusCircle className="w-6 h-6 text-amber-500" />
           </div>
-        </div>
-        </ModalPortal>
+          <h3 className="text-lg font-bold text-center mb-1">Desativar assinatura?</h3>
+          <p className="text-sm text-gray-500 text-center mb-5">
+            <span className="font-semibold text-gray-800">&quot;{itemSelecionado.nome}&quot;</span>
+          </p>
+
+          <div className="space-y-2 mb-4">
+            <button
+              onClick={() => setTipoDesativacao('definitiva')}
+              className={`w-full text-left px-4 py-3 rounded-2xl border transition-colors ${
+                tipoDesativacao === 'definitiva' ? 'border-primary-400 bg-primary-50' : 'border-gray-200'
+              }`}
+            >
+              <p className="text-sm font-semibold text-gray-800">Desativar definitivamente</p>
+              <p className="text-xs text-gray-400 mt-0.5">Fica inativa até você reativar manualmente</p>
+            </button>
+            <button
+              onClick={() => setTipoDesativacao('temporaria')}
+              className={`w-full text-left px-4 py-3 rounded-2xl border transition-colors ${
+                tipoDesativacao === 'temporaria' ? 'border-primary-400 bg-primary-50' : 'border-gray-200'
+              }`}
+            >
+              <p className="text-sm font-semibold text-gray-800">Pausar por um período</p>
+              <p className="text-xs text-gray-400 mt-0.5">Reativa automaticamente no mês escolhido</p>
+            </button>
+          </div>
+
+          {tipoDesativacao === 'temporaria' && (
+            <div className="mb-5">
+              <label className={LABEL}>Reativar em (mês/ano)</label>
+              <MonthField
+                ariaLabel="Mês de reativação"
+                value={dataRetorno}
+                min={format(addMonths(startOfMonth(new Date()), 1), 'yyyy-MM')}
+                onChange={setDataRetorno}
+              />
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <button
+              onClick={fecharModal}
+              className={BTN_CANCELAR}
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={confirmarDesativacao}
+              disabled={tipoDesativacao === 'temporaria' && !dataRetorno}
+              className={BTN_ALERTA}
+            >
+              Desativar
+            </button>
+          </div>
+        </BottomSheet>
       )}
     </div>
   )

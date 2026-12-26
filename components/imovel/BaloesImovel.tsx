@@ -1,5 +1,7 @@
 'use client'
 
+import MonthField from '@/components/MonthField'
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, ChevronDown, Database, PiggyBank, Plus, Trash2 } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
@@ -128,6 +130,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
   bloqueado: boolean
   onMudou: () => void
 }) {
+  const confirmar = useConfirmar()
   const pago = balao.status === 'paga'
   const valorBalao = pago ? balao.pagamento!.valorPago : balao.valorCorrigido
   const r = resumirPlanoBalao(valorBalao, balao.vencimentoEfetivo, itens, hoje)
@@ -162,9 +165,10 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
   }
 
   async function remover(item: ItemPlanoBalao) {
-    if (!confirm(`Remover "${item.descricao}" do planejamento?`)) return
+    if (!(await confirmar({ titulo: 'Remover do planejamento?', descricao: `“${item.descricao}” será removido.`, botao: 'Remover' }))) return
     const res = await fetch(`/api/imovel/balao?id=${encodeURIComponent(item.id)}`, { method: 'DELETE', credentials: 'include' })
     if (res.ok) onMudou()
+    else setErro('Falha ao remover')
   }
 
   return (
@@ -265,7 +269,7 @@ function CardBalao({ balao, itens, hoje, bloqueado, onMudou }: {
           <input value={descricao} onChange={e => setDescricao(e.target.value)} className={INPUT_CLASS} placeholder="De onde vem (ex.: 13º salário)" maxLength={120} />
           <div className="grid grid-cols-2 gap-2">
             <input inputMode="numeric" value={valor} onChange={e => setValor(mascaraMoeda(e.target.value))} className={INPUT_CLASS} placeholder="Valor (R$)" aria-label="Valor" />
-            <input type="month" value={mes} onChange={e => setMes(e.target.value)} className={INPUT_CLASS} aria-label="Mês previsto" />
+            <MonthField opcional value={mes} onChange={setMes} className={INPUT_CLASS} ariaLabel="Mês previsto" />
           </div>
           {erro && <p className="text-xs text-red-600">{erro}</p>}
           <button

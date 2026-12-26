@@ -2,11 +2,16 @@
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import ModalPortal from '@/components/ModalPortal'
+import { BTN_CANCELAR, BTN_PRIMARIO, CAMPO, LABEL } from '@/lib/estilosUi'
+import { BottomSheet } from '@/components/BottomSheet'
+import { ConfirmSheet } from '@/components/ConfirmSheet'
+import { useToast } from '@/components/ToastProvider'
+import SelectField, { opcoesDe } from '@/components/SelectField'
+import BotaoExcluir from '@/components/BotaoExcluir'
 import { supabase } from '@/lib/supabaseClient'
 import { useGlobalSync } from '@/lib/useGlobalSync'
 import { SwipeableItem } from '@/components/SwipeableItem'
-import { Trash2, X, ShoppingBag, Lock, WifiOff, SlidersHorizontal, Calendar, Search, CreditCard } from 'lucide-react'
+import { X, ShoppingBag, Lock, WifiOff, SlidersHorizontal, Calendar, Search, CreditCard } from 'lucide-react'
 import MonthSelector from '@/components/MonthSelector'
 import EmptyState from '@/components/EmptyState'
 import ImportacaoRapida from '@/components/ImportacaoRapida'
@@ -196,7 +201,7 @@ export default function ComprasPage() {
   })
   const [salvando, setSalvando] = useState(false)
   const [filtrosExpandidos, setFiltrosExpandidos] = useState(false)
-  const [toast, setToast] = useState<{ msg: string; tipo: 'ok' | 'erro' } | null>(null)
+  const showToast = useToast()
   const [faturaFechada, setFaturaFechada] = useState(false)
   const [diaVencimento, setDiaVencimento] = useState(10)
   const [ajusteFechamento, setAjusteFechamento] = useState(0)
@@ -329,11 +334,6 @@ export default function ComprasPage() {
     const limite = ultimaVisualizacaoAnterior ? ultimaVisualizacaoAnterior.getTime() : 0
     return createdAt > limite && createdAt > Date.now() - JANELA_COMPRA_NOVA_MS
   }, [tagsNovasVisiveis, ultimaVisualizacaoAnterior])
-
-  function showToast(msg: string, tipo: 'ok' | 'erro' = 'ok') {
-    setToast({ msg, tipo })
-    setTimeout(() => setToast(null), 3000)
-  }
 
   async function carregarCategorias() {
     const res = await fetch('/api/configuracoes')
@@ -481,23 +481,19 @@ export default function ComprasPage() {
     refetch()
   }
 
-  async function confirmarExclusao() {
-    if (!modalExcluir) return
-    setSalvando(true)
+  async function excluirCompra(compra: Compra) {
     const { error } = await supabase
       .from('transacoes_nubank')
       .delete()
-      .eq('hash_linha', modalExcluir.hash_linha)
+      .eq('hash_linha', compra.hash_linha)
 
-    setSalvando(false)
     if (error) { showToast('Erro ao excluir', 'erro'); return }
 
     log('excluir', 'transacoes_nubank',
-      `Excluído: ${modalExcluir.descricao} — ${formatBRL(modalExcluir.valor)} (${modalExcluir.responsavel})`,
-      modalExcluir.valor
+      `Excluído: ${compra.descricao} — ${formatBRL(compra.valor)} (${compra.responsavel})`,
+      compra.valor
     )
     showToast('Compra excluída')
-    setModalExcluir(null)
     refetch()
   }
 
@@ -675,14 +671,6 @@ export default function ComprasPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 page-content page-bottom-safe page-enter">
-
-      {toast && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold shadow-float transition-all ${
-          toast.tipo === 'ok' ? 'bg-gray-900 text-white' : 'bg-red-600 text-white'
-        }`}>
-          {toast.msg}
-        </div>
-      )}
 
       <PageHeader
         title="Compras"
@@ -1080,159 +1068,137 @@ export default function ComprasPage() {
 
       {/* Modal: editar compra */}
       {modalEditar && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm lg:max-w-lg p-6 shadow-float modal-sheet sm:modal-center">
-            <div className="flex items-start justify-between mb-5">
-              <div>
-                <h3 className="text-lg font-bold">Editar Compra</h3>
-                {!!modalEditar.total_parcelas && modalEditar.total_parcelas > 1 && (
-                  <span className="inline-flex items-center gap-1.5 mt-1.5 text-xs font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-md">
-                    <CreditCard className="w-3 h-3" />
-                    Parcela {modalEditar.parcela_atual} de {modalEditar.total_parcelas}
-                  </span>
-                )}
-              </div>
-              <button onClick={() => setModalEditar(null)} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
-                <X className="w-5 h-5" />
-              </button>
+        <BottomSheet variante="dialogo" sheetClassName="px-6 pt-6 pb-[calc(1.5rem+var(--safe-bottom))] sm:pb-6 overflow-y-auto sm:max-w-sm lg:max-w-lg" onClose={() => setModalEditar(null)}>
+          <div className="flex items-start justify-between mb-5">
+            <div>
+              <h3 className="text-lg font-bold">Editar Compra</h3>
+              {!!modalEditar.total_parcelas && modalEditar.total_parcelas > 1 && (
+                <span className="inline-flex items-center gap-1.5 mt-1.5 text-xs font-bold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-md">
+                  <CreditCard className="w-3 h-3" />
+                  Parcela {modalEditar.parcela_atual} de {modalEditar.total_parcelas}
+                </span>
+              )}
             </div>
+            <button onClick={() => setModalEditar(null)} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 transition-all hover:rotate-90 duration-200">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">
-                  Descrição personalizada <span className="font-normal text-gray-400">(opcional)</span>
-                </label>
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  placeholder={formEditar.descricao}
-                  value={formEditar.descricao_personalizada}
-                  onChange={(e) => setFormEditar(f => ({ ...f, descricao_personalizada: e.target.value }))}
-                />
-                <p className="text-xs text-gray-400 mt-1">Exibida na lista no lugar da descrição original.</p>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Descrição original</label>
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  value={formEditar.descricao}
-                  onChange={(e) => setFormEditar(f => ({ ...f, descricao: e.target.value }))}
-                />
-                <p className="text-xs text-gray-400 mt-1">Usada para identificar a compra na importação — evite alterar.</p>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Valor (R$)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  placeholder="0,00"
-                  value={formEditar.valor}
-                  onChange={(e) => setFormEditar(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Responsável</label>
-                <div className="flex gap-2">
-                  {(['Matheus', 'Jeniffer', 'Conjunto'] as const).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setFormEditar(f => ({ ...f, responsavel: r }))}
-                      className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] border ${
-                        formEditar.responsavel === r
-                          ? r === 'Matheus'
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : r === 'Jeniffer'
-                              ? 'bg-pink-500 text-white border-pink-500'
-                              : 'bg-primary-600 text-white border-primary-600'
-                          : 'bg-white text-gray-500 border-gray-200'
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Categoria</label>
-                <select
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow bg-white"
-                  value={formEditar.categoria}
-                  onChange={(e) => setFormEditar(f => ({ ...f, categoria: e.target.value }))}
-                >
-                  <option value="">Sem categoria</option>
-                  {categorias.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 mb-1.5 block">Data da compra</label>
-                <input
-                  type="date"
-                  className="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
-                  value={formEditar.data_compra}
-                  onChange={(e) => setFormEditar(f => ({ ...f, data_compra: e.target.value }))}
-                />
+          <div className="space-y-4">
+            <div>
+              <label className={LABEL}>
+                Descrição personalizada <span className="font-normal text-gray-400">(opcional)</span>
+              </label>
+              <input
+                type="text"
+                className={CAMPO}
+                placeholder={formEditar.descricao}
+                value={formEditar.descricao_personalizada}
+                onChange={(e) => setFormEditar(f => ({ ...f, descricao_personalizada: e.target.value }))}
+              />
+              <p className="text-xs text-gray-400 mt-1">Exibida na lista no lugar da descrição original.</p>
+            </div>
+            <div>
+              <label className={LABEL}>Descrição original</label>
+              <input
+                type="text"
+                className={CAMPO}
+                value={formEditar.descricao}
+                onChange={(e) => setFormEditar(f => ({ ...f, descricao: e.target.value }))}
+              />
+              <p className="text-xs text-gray-400 mt-1">Usada para identificar a compra na importação — evite alterar.</p>
+            </div>
+            <div>
+              <label className={LABEL}>Valor (R$)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                className={CAMPO}
+                placeholder="0,00"
+                value={formEditar.valor}
+                onChange={(e) => setFormEditar(f => ({ ...f, valor: mascaraMoeda(e.target.value) }))}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Responsável</label>
+              <div className="flex gap-2">
+                {(['Matheus', 'Jeniffer', 'Conjunto'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setFormEditar(f => ({ ...f, responsavel: r }))}
+                    className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] border ${
+                      formEditar.responsavel === r
+                        ? r === 'Matheus'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : r === 'Jeniffer'
+                            ? 'bg-pink-500 text-white border-pink-500'
+                            : 'bg-primary-600 text-white border-primary-600'
+                        : 'bg-white text-gray-500 border-gray-200'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
               </div>
             </div>
-
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setModalEditar(null)}
-                className="flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={salvarEdicao}
-                disabled={salvando}
-                className="flex-1 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.97]"
-              >
-                {salvando ? 'Salvando…' : 'Salvar'}
-              </button>
+            <div>
+              <label className={LABEL}>Categoria</label>
+              <SelectField
+                ariaLabel="Categoria"
+                value={formEditar.categoria}
+                onChange={(categoria) => setFormEditar(f => ({ ...f, categoria }))}
+                options={[
+                  { value: '', label: 'Sem categoria' },
+                  // Categoria legada, fora da configuração, continua visível
+                  ...opcoesDe(formEditar.categoria && !categorias.includes(formEditar.categoria)
+                    ? [formEditar.categoria, ...categorias]
+                    : categorias),
+                ]}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Data da compra</label>
+              <input
+                type="date"
+                className={CAMPO}
+                value={formEditar.data_compra}
+                onChange={(e) => setFormEditar(f => ({ ...f, data_compra: e.target.value }))}
+              />
             </div>
           </div>
-        </div>
-        </ModalPortal>
+
+          <BotaoExcluir onClick={() => { setModalEditar(null); setModalExcluir(modalEditar) }}>Excluir compra</BotaoExcluir>
+
+          <div className="flex gap-3 mt-6">
+            <button
+              onClick={() => setModalEditar(null)}
+              className={BTN_CANCELAR}
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={salvarEdicao}
+              disabled={salvando}
+              className={BTN_PRIMARIO}
+            >
+              {salvando ? 'Salvando…' : 'Salvar'}
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {/* Modal: excluir compra */}
       {modalExcluir && (
-        <ModalPortal>
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-[200] p-4 modal-overlay">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm lg:max-w-lg p-6 shadow-float modal-sheet sm:modal-center">
-            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-6 h-6 text-red-500" />
-            </div>
-            <h3 className="text-lg font-bold text-center mb-1">Excluir compra?</h3>
-            <p className="text-sm text-gray-500 text-center mb-1">
-              <span className="font-semibold text-gray-800">{nomeExibido(modalExcluir)}</span>
-            </p>
-            <p className="text-sm text-gray-400 text-center mb-6">
-              <span className="num">{formatBRL(modalExcluir.valor)}</span> · {modalExcluir.responsavel}
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setModalExcluir(null)}
-                className="flex-1 py-3 rounded-2xl bg-gray-100 font-semibold text-gray-600 hover:bg-gray-200 transition-colors active:scale-[0.97]"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmarExclusao}
-                disabled={salvando}
-                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-800 disabled:opacity-50 transition-all active:scale-[0.97]"
-              >
-                {salvando ? 'Excluindo…' : 'Excluir'}
-              </button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
+        <ConfirmSheet
+          titulo="Excluir compra?"
+          descricao={<>
+            <span className="font-semibold text-gray-800">{nomeExibido(modalExcluir)}</span>
+            {' · '}<span className="num">{formatBRL(modalExcluir.valor)}</span> · {modalExcluir.responsavel}
+          </>}
+          onFechar={() => setModalExcluir(null)}
+          onConfirmar={() => excluirCompra(modalExcluir)}
+        />
       )}
 
     </div>

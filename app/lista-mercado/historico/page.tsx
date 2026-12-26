@@ -6,6 +6,10 @@ import {
   ShoppingBasket, ChevronDown, ChevronUp,
   Calendar, Package, RefreshCw, Inbox, Filter,
 } from 'lucide-react'
+import { useToast } from '@/components/ToastProvider'
+import EmptyState from '@/components/EmptyState'
+import BotaoExcluir from '@/components/BotaoExcluir'
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import { useHistoricoCompras, type RegistroCompra } from '@/lib/useHistoricoCompras'
 import { formatBRL } from '@/lib/format'
@@ -40,8 +44,14 @@ function filtrarPorPeriodo(historico: RegistroCompra[], periodo: Periodo): Regis
 
 function CardRegistro({ registro, onExcluir }: { registro: RegistroCompra; onExcluir: (id: string) => void }) {
   const [expandido, setExpandido] = useState(false)
+  const confirmar = useConfirmar()
 
   const dataFormatada = format(parseISO(registro.data_hora), "dd 'de' MMMM", { locale: ptBR })
+  async function pedirExclusao() {
+    const ok = await confirmar({ titulo: 'Remover este item?', descricao: `Compra de ${dataFormatada} — ${formatBRL(registro.valor_total)}. Essa ação não pode ser desfeita.` })
+    if (ok) onExcluir(registro.id)
+  }
+
   const horaFormatada = format(parseISO(registro.data_hora), 'HH:mm', { locale: ptBR })
 
   return (
@@ -116,6 +126,11 @@ function CardRegistro({ registro, onExcluir }: { registro: RegistroCompra; onExc
           </div>
         </div>
       )}
+      {expandido && (
+        <div className="px-4 py-3">
+          <BotaoExcluir className="" onClick={pedirExclusao}>Excluir do histórico</BotaoExcluir>
+        </div>
+      )}
       </div>
       </SwipeableItem>
     </div>
@@ -138,9 +153,19 @@ function agruparPorMes(registros: RegistroCompra[]): Map<string, RegistroCompra[
 
 export default function HistoricoComprasPage() {
   const router = useRouter()
+  const showToast = useToast()
   const { historico, loading, error, buscar, excluir } = useHistoricoCompras()
   const [periodo, setPeriodo] = useState<Periodo>('30d')
   const [filtroAberto, setFiltroAberto] = useState(false)
+
+  async function excluirRegistro(id: string) {
+    try {
+      await excluir(id)
+      showToast('Compra excluída do histórico')
+    } catch {
+      showToast('Erro ao excluir a compra', 'erro')
+    }
+  }
 
   useEffect(() => {
     buscar()
@@ -235,20 +260,13 @@ export default function HistoricoComprasPage() {
         )}
 
         {!loading && !error && filtrado.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center px-8 gap-4">
-            <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center">
-              <Inbox className="w-7 h-7 text-gray-200" strokeWidth={1.5} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-gray-700 mb-1.5">Nenhuma compra encontrada</p>
-              <p className="text-xs text-gray-400 leading-relaxed max-w-[220px] mx-auto">
-                {periodo === 'tudo'
-                  ? 'Finalize uma compra na lista de mercado para registrá-la aqui.'
-                  : `Sem compras no período selecionado. Tente um período mais amplo.`
-                }
-              </p>
-            </div>
-            {periodo !== 'tudo' && (
+          <EmptyState
+            icon={Inbox}
+            title="Nenhuma compra encontrada"
+            description={periodo === 'tudo'
+              ? 'Finalize uma compra na lista de mercado para registrá-la aqui.'
+              : 'Sem compras no período selecionado. Tente um período mais amplo.'}
+            action={periodo !== 'tudo' && (
               <button
                 type="button"
                 onClick={() => setPeriodo('tudo')}
@@ -257,7 +275,7 @@ export default function HistoricoComprasPage() {
                 Ver todas as compras
               </button>
             )}
-          </div>
+          />
         )}
 
         {/* Timeline por mês */}
@@ -276,7 +294,7 @@ export default function HistoricoComprasPage() {
             {/* Cards do mês */}
             <div className="flex flex-col gap-3">
               {registros.map(r => (
-                <CardRegistro key={r.id} registro={r} onExcluir={excluir} />
+                <CardRegistro key={r.id} registro={r} onExcluir={excluirRegistro} />
               ))}
             </div>
           </div>

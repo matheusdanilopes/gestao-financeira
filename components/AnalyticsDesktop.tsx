@@ -1,5 +1,6 @@
 'use client'
 
+import MonthField from '@/components/MonthField'
 import { useState, useMemo } from 'react'
 import {
   Chart as ChartJS,
@@ -296,16 +297,16 @@ export default function AnalyticsDesktop() {
                 Período
               </span>
               <div className="flex flex-col gap-1.5">
-                <input
-                  type="month"
+                <MonthField
+                  ariaLabel="Mês inicial"
                   value={toMonthInput(dateFrom)}
-                  onChange={(e) => setDateFrom(fromMonthInput(e.target.value))}
+                  onChange={(mes) => setDateFrom(fromMonthInput(mes))}
                   className="w-full text-xs rounded-xl border border-gray-200 dark:border-white/[0.08] bg-gray-50 dark:bg-[#0f172a] text-gray-700 dark:text-gray-200 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
                 />
-                <input
-                  type="month"
+                <MonthField
+                  ariaLabel="Mês final"
                   value={toMonthInput(dateTo)}
-                  onChange={(e) => setDateTo(fromMonthInput(e.target.value))}
+                  onChange={(mes) => setDateTo(fromMonthInput(mes))}
                   className="w-full text-xs rounded-xl border border-gray-200 dark:border-white/[0.08] bg-gray-50 dark:bg-[#0f172a] text-gray-700 dark:text-gray-200 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow"
                 />
               </div>

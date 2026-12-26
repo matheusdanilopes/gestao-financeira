@@ -1,5 +1,6 @@
 'use client'
 
+import SelectField, { opcoesDe } from '@/components/SelectField'
 import {
   useState, useEffect, useRef, useCallback,
   type FormEvent, type ChangeEvent, type CSSProperties, type RefObject,
@@ -128,16 +129,13 @@ function QuickAddWishlist({
         />
       </div>
 
-      <select
+      <SelectField
+        ariaLabel="Categoria"
         value={categoria}
-        onChange={e => setCategoria(e.target.value)}
+        onChange={setCategoria}
+        options={[{ value: '', label: 'Sem categoria' }, ...opcoesDe(CATEGORIAS)]}
         className="input-base"
-      >
-        <option value="">Sem categoria</option>
-        {CATEGORIAS.map(cat => (
-          <option key={cat} value={cat}>{cat}</option>
-        ))}
-      </select>
+      />
 
       <div className="flex gap-2">
         {PRIORIDADES.map(p => (
@@ -737,7 +735,7 @@ export default function FabQuickLaunchSheet({
 
   useEffect(() => {
     function handleEsc(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       if (view === 'menu') fecharRadial()
       else if (view === 'wishlist' || view === 'wishlist-ai') setView('wishlist-method')
       else setView('menu')

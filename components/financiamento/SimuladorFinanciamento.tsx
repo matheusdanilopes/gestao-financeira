@@ -1,5 +1,6 @@
 'use client'
 
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, ChevronDown, Plus, Save, Trash2, X } from 'lucide-react'
 import { formatBRL, mascaraMoeda, parseMoeda } from '@/lib/format'
@@ -27,6 +28,7 @@ interface AporteForm { data: string; valor: string; fonte: FonteAporte }
 const novoAporte = (mesHoje: string): AporteForm => ({ data: `${somarMeses(mesHoje, 1)}-15`, valor: '', fonte: 'reserva' })
 
 export default function SimuladorFinanciamento({ config, registradas, extras, base, cenarios, mesHoje, bloqueado, onMudou }: Props) {
+  const confirmar = useConfirmar()
   const [aportes, setAportes] = useState<AporteForm[]>(() => [novoAporte(mesHoje)])
   const [nome, setNome] = useState('')
   const [cenarioId, setCenarioId] = useState<string | null>(null)
@@ -96,11 +98,13 @@ export default function SimuladorFinanciamento({ config, registradas, extras, ba
   }
 
   async function excluir(cen: CenarioSalvo) {
-    if (!confirm(`Excluir o cenário "${cen.nome}"?`)) return
+    if (!(await confirmar({ titulo: 'Excluir cenário?', descricao: `“${cen.nome}” será removido.` }))) return
     const res = await fetch(`/api/financiamento/cenario?id=${cen.id}`, { method: 'DELETE', credentials: 'include' })
     if (res.ok) {
       if (cen.id === cenarioId) limpar()
       onMudou()
+    } else {
+      setMsg({ tipo: 'erro', texto: 'Falha ao excluir o cenário' })
     }
   }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useConfirmar } from '@/components/ConfirmSheet'
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, Unlink, RefreshCw, Send, BellRing } from 'lucide-react'
 import {
@@ -30,6 +31,7 @@ interface EstadoVinculo {
  * escolhe quais notificações chegam por lá e permite desconectar.
  */
 export default function TelegramVinculo() {
+  const confirmar = useConfirmar()
   const [estado, setEstado] = useState<EstadoVinculo | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
@@ -89,7 +91,7 @@ export default function TelegramVinculo() {
   }
 
   async function desvincular() {
-    if (!confirm('Desconectar este Telegram? O assessor deixará de responder por lá.')) return
+    if (!(await confirmar({ titulo: 'Desconectar este Telegram?', descricao: 'O assessor deixará de responder por lá.', botao: 'Desconectar' }))) return
     setOcupado(true)
     setErro(null)
     try {
