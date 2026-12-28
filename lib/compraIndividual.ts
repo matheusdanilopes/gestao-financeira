@@ -46,7 +46,7 @@ export interface ErroCampo { campo: string; mensagem: string }
 
 export type Validacao = { ok: true; compra: CompraEntrada } | { ok: false; erros: ErroCampo[] }
 
-interface CompraGravada {
+export interface CompraGravada {
   id: string
   descricao: string
   valor: number
