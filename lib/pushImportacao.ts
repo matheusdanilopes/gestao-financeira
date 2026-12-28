@@ -185,7 +185,7 @@ export async function notificarCompraIndividual(
   const nome = labelCartao(compra.cartao, await buscarNomeCartao(supabase, compra.cartao))
   const payload = montarNotificacaoCompra(compra, nome, ts)
   await Promise.all([
-    notificarTelegram('importacao', () => ({ titulo: payload.title, corpo: payload.body, caminho: payload.url })),
+    notificarTelegram('compra_individual', () => ({ titulo: payload.title, corpo: payload.body, caminho: payload.url })),
     enviarPush(supabase, payload),
   ])
 }

@@ -11,6 +11,7 @@ export type CategoriaNotificacaoTelegram =
   | 'vencimento'
   | 'resumo_semanal'
   | 'importacao'
+  | 'compra_individual'
   | 'movimentacoes'
   | 'mercado'
   | 'wishlist'
@@ -26,6 +27,7 @@ export const CATEGORIAS_NOTIFICACAO_TELEGRAM: InfoCategoriaTelegram[] = [
   { id: 'vencimento', titulo: 'Contas a vencer', descricao: 'Na véspera e no dia do vencimento, às 09:00' },
   { id: 'resumo_semanal', titulo: 'Resumo semanal', descricao: 'Gastos da semana, toda segunda às 09:00' },
   { id: 'importacao', titulo: 'Importação de faturas', descricao: 'Compras novas, estornos e falhas na importação' },
+  { id: 'compra_individual', titulo: 'Compras individuais', descricao: 'Cada compra registrada via API, com valor, cartão e fatura' },
   { id: 'movimentacoes', titulo: 'Pagamentos e aportes', descricao: 'Quando a outra pessoa registra pagamento, receita ou aporte' },
   { id: 'mercado', titulo: 'Lista de mercado', descricao: 'Itens adicionados pela outra pessoa' },
   { id: 'wishlist', titulo: 'Wishlist', descricao: 'Desejos novos da outra pessoa' },

@@ -70,6 +70,7 @@ Quem conectou o Telegram também recebe por lá os avisos do app, com um botão 
 | Contas a vencer | Na véspera e no dia, às 09:00 (as suas e as do Conjunto, com valor) |
 | Resumo semanal | Segundas às 09:00: total da semana, tendência, maiores categorias e o Conjunto |
 | Importação de faturas | Compras novas, estornos, falhas e divergências de fatura (importações sem nada novo não geram mensagem) |
+| Compras individuais | Cada compra registrada por `POST /api/compras`, com valor, cartão e fatura |
 | Pagamentos e aportes | Quando a outra pessoa registra pagamento, receita ou aporte |
 | Lista de mercado / Wishlist | Itens e desejos adicionados pela outra pessoa |
 
