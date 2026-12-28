@@ -4,9 +4,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireAuth } from '@/lib/serverAuth'
 import { criarSupabaseAdmin } from '@/lib/supabaseAdmin'
 import { criarSupabaseServer } from '@/lib/supabaseServer'
-import { registrarCompra, validarCompra } from '@/lib/compraIndividual'
+import { registrarCompra, validarCompra, type CompraGravada } from '@/lib/compraIndividual'
 import { categorizarTransacoes } from '@/lib/categorizarTransacoes'
-import { notificarImportacao } from '@/lib/pushImportacao'
+import { notificarCompraIndividual } from '@/lib/pushImportacao'
 
 export const maxDuration = 120
 const PRAZO_CATEGORIZACAO_MS = 100_000
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
 /** Depois da resposta: histórico, aviso (push/Telegram) e categoria automática. */
 async function finalizar(
   supabase: SupabaseClient,
-  compra: { descricao: string; valor: number; data_compra: string; cartao: string; categoria: string | null; projeto_fatura: string },
+  compra: CompraGravada,
   hash: string,
   inicio: number,
 ) {
@@ -121,9 +121,7 @@ async function finalizar(
   }
   const resultados = await Promise.allSettled([
     registrarLog(),
-    notificarImportacao(supabase, 'sucesso', 1, 0, compra.cartao, undefined, {
-      purchaseDates: [compra.data_compra], projetoFaturas: [compra.projeto_fatura], importTs: inicio,
-    }),
+    notificarCompraIndividual(supabase, compra, inicio),
     categorizar(),
   ])
   for (const r of resultados) if (r.status === 'rejected') console.error('[compras] Falha pós-registro:', r.reason)

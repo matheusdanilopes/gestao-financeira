@@ -1,6 +1,7 @@
 import webpush from 'web-push'
 import { SupabaseClient, createClient } from '@supabase/supabase-js'
 import { notificarTelegram } from './telegram/notificacoes'
+import { montarNotificacaoCompra, type CompraNotificada } from './notificacaoCompra'
 
 const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY ?? ''
@@ -25,6 +26,23 @@ const LABELS_PADRAO: Record<string, string> = {
 
 export function labelCartao(cartao: string, nomeCartao?: string): string {
   return nomeCartao || LABELS_PADRAO[cartao] || cartao
+}
+
+/**
+ * Nome real do cartão (ex.: "PicPay"), lido da linha de planejamento "[CARTAO1] <nome>" /
+ * "[CARTAO2] <nome>" — mesmo critério usado em app/api/import/cartao/route.ts. Sem isso,
+ * os avisos mostrariam o rótulo genérico "Cartão 1"/"Cartão 2".
+ */
+export async function buscarNomeCartao(supabase: SupabaseClient, cartao: string): Promise<string | undefined> {
+  if (cartao !== 'cartao1' && cartao !== 'cartao2') return undefined
+  const prefixo = cartao === 'cartao1' ? '[CARTAO1]' : '[CARTAO2]'
+  const { data } = await supabase
+    .from('planejamento')
+    .select('item')
+    .ilike('item', `${prefixo}%`)
+  return (data ?? [])
+    .map((p: { item: string }) => p.item?.replace(prefixo, '').trim())
+    .find(Boolean) || undefined
 }
 
 /** Contexto da importação para construir o deep link da notificação. */
@@ -156,6 +174,20 @@ export async function notificarImportacao(
     : Promise.resolve(0)
 
   await Promise.all([telegram, enviarPush(supabase, payload)])
+}
+
+/** Avisa (push e Telegram) uma compra avulsa registrada via POST /api/compras. */
+export async function notificarCompraIndividual(
+  supabase: SupabaseClient,
+  compra: CompraNotificada & { cartao: string },
+  ts: number
+) {
+  const nome = labelCartao(compra.cartao, await buscarNomeCartao(supabase, compra.cartao))
+  const payload = montarNotificacaoCompra(compra, nome, ts)
+  await Promise.all([
+    notificarTelegram('importacao', () => ({ titulo: payload.title, corpo: payload.body, caminho: payload.url })),
+    enviarPush(supabase, payload),
+  ])
 }
 
 async function enviarPush(supabase: SupabaseClient, payload: Record<string, unknown>) {
