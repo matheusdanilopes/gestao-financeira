@@ -1003,7 +1003,7 @@ export default function DetalheListaPage() {
   const isEmpty = pendentes.length === 0 && comprados.length === 0 && sublistas.length === 0
 
   return (
-    <div className="min-h-screen pb-40 page-enter">
+    <div className="min-h-screen pb-40">
       {/* Header sticky */}
       <PageHeader
         onBack={handleBack}

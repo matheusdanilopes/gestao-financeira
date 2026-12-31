@@ -6,127 +6,8 @@ import dynamic from 'next/dynamic'
 import MonthSelector from '@/components/MonthSelector'
 import { useMes } from '@/components/MesProvider'
 import PageHeader from '@/components/PageHeader'
-
-// ── Skeletons por contexto de cada tab ──────────────────────────────────────
-
-function SkeletonDespesas() {
-  return (
-    <div className="space-y-3 skeleton-group">
-      <div className="bg-white rounded-3xl shadow-soft p-4 space-y-3">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="h-16 bg-gray-100 rounded-2xl" />
-          <div className="h-16 bg-gray-100 rounded-2xl" />
-          <div className="h-16 bg-gray-100 rounded-2xl" />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex justify-between">
-            <div className="h-3 bg-gray-100 rounded-full w-24" />
-            <div className="h-3 bg-gray-100 rounded-full w-8" />
-          </div>
-          <div className="h-2 bg-gray-100 rounded-full" />
-        </div>
-      </div>
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="bg-white rounded-3xl shadow-soft overflow-hidden">
-          <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-            <div className="h-4 bg-gray-100 rounded-full w-24" />
-          </div>
-          <div className="divide-y divide-gray-100">
-            {[1, 2].map((j) => (
-              <div key={j} className="px-4 py-3 flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-gray-100 shrink-0" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 bg-gray-100 rounded-full w-3/4" />
-                  <div className="h-3 bg-gray-100 rounded-full w-1/3" />
-                </div>
-                <div className="h-4 bg-gray-100 rounded-full w-16 shrink-0" />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function SkeletonReceitas() {
-  return (
-    <div className="space-y-3 skeleton-group">
-      <div className="bg-white rounded-3xl shadow-soft p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 bg-gray-100 rounded-lg shrink-0" />
-          <div className="h-4 bg-gray-100 rounded-full w-40" />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="h-20 bg-gray-100 rounded-2xl" />
-          <div className="h-20 bg-gray-100 rounded-2xl" />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex justify-between">
-            <div className="h-3 bg-gray-100 rounded-full w-28" />
-            <div className="h-3 bg-gray-100 rounded-full w-8" />
-          </div>
-          <div className="h-2 bg-gray-100 rounded-full" />
-        </div>
-      </div>
-      <div className="bg-white rounded-3xl shadow-soft overflow-hidden">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="px-4 py-3 flex items-center gap-3 border-b border-gray-100 last:border-b-0">
-            <div className="w-2 h-2 rounded-full bg-gray-100 shrink-0" />
-            <div className="flex-1 space-y-1.5">
-              <div className="h-3.5 bg-gray-100 rounded-full w-2/3" />
-              <div className="h-2 bg-gray-100 rounded-full w-full" />
-            </div>
-            <div className="h-4 bg-gray-100 rounded-full w-16 shrink-0" />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function SkeletonInvestimentos() {
-  return (
-    <div className="space-y-3 skeleton-group">
-      <div className="bg-white rounded-3xl shadow-soft p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 bg-gray-100 rounded-lg shrink-0" />
-          <div className="h-4 bg-gray-100 rounded-full w-48" />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="h-20 bg-gray-100 rounded-2xl" />
-          <div className="h-20 bg-gray-100 rounded-2xl" />
-          <div className="h-20 bg-gray-100 rounded-2xl" />
-          <div className="h-20 bg-gray-100 rounded-2xl" />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex justify-between">
-            <div className="h-3 bg-gray-100 rounded-full w-32" />
-            <div className="h-3 bg-gray-100 rounded-full w-8" />
-          </div>
-          <div className="h-2 bg-gray-100 rounded-full" />
-        </div>
-      </div>
-      <div className="bg-white rounded-3xl shadow-soft overflow-hidden">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="px-4 py-3 border-b border-gray-100 last:border-b-0">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-2 h-2 rounded-full bg-gray-100 shrink-0" />
-              <div className="flex-1 space-y-1.5">
-                <div className="h-3.5 bg-gray-100 rounded-full w-2/3" />
-                <div className="h-3 bg-gray-100 rounded-full w-1/3" />
-              </div>
-              <div className="h-4 bg-gray-100 rounded-full w-20 shrink-0" />
-            </div>
-            <div className="pl-5">
-              <div className="h-1.5 bg-gray-100 rounded-full w-full" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
+import PilulaDeslizante from '@/components/PilulaDeslizante'
+import { SkeletonDespesas, SkeletonReceitas, SkeletonInvestimentos } from '@/components/Skeletons'
 
 // Lazy-loaded — cada tab só carrega quando ativada pela primeira vez
 const ChecklistMensal = dynamic(() => import('@/components/ChecklistMensal'), {
@@ -193,10 +74,11 @@ function FinancasContent() {
   const carregandoInvest = status === 'loading'
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader title="Finanças" bell sync periodo={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />}>
         {/* Tab bar */}
-        <div className="bg-gray-100 rounded-2xl p-1 flex gap-1" role="tablist">
+        <div className="bg-gray-100 rounded-2xl p-1 flex gap-1 relative" role="tablist">
+          <PilulaDeslizante />
           {(Object.keys(TAB_CONFIG) as Tab[]).map((tab) => {
             const cfg = TAB_CONFIG[tab]
             const isActive = abaAtual === tab
@@ -208,11 +90,11 @@ function FinancasContent() {
                 aria-label={cfg.label}
                 onClick={() => setAbaAtual(tab)}
                 className={`
-                  flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl
+                  relative flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl
                   text-xs font-semibold transition-all duration-200 ease-smooth
                   tap-scale min-h-[36px]
                   ${isActive
-                    ? 'bg-white text-gray-900 shadow-sm'
+                    ? 'text-gray-900'
                     : 'text-gray-600 hover:text-gray-900'}
                 `}
               >

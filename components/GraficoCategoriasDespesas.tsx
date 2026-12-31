@@ -360,7 +360,7 @@ export default function GraficoCategoriasDespesas({ mesAtual, ativo = true, onCa
   const overCount = dados.categorias.filter(c => c.overBudget).length
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="overflow-x-auto -mx-1 px-1 pb-1">
         <div style={{ minWidth }} className={`h-56 md:h-64 lg:h-72 ${onCategoriaClicada ? 'cursor-pointer' : ''}`}>
           <Bar data={chartData} options={options} />

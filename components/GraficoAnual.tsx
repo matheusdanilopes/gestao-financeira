@@ -268,7 +268,7 @@ export default function GraficoAnual({ ano }: Props) {
   }
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="h-64">
         <Chart type="bar" data={chartData as ChartData<'bar'>} options={options} />
       </div>

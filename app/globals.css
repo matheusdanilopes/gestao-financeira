@@ -419,14 +419,79 @@ button, a, [role="button"] {
   }
 }
 
-/* ─── Fade-in page transition ────────────────────────────────────────────── */
+/* ─── Transição de tela (components/TransicaoTela.tsx) ───────────────────── */
+/* A tela nova desliza por cima da antiga, que recua um pouco e escurece. As duas
+   ficam opacas o tempo todo: sem fundo vazio no meio, a tela não pisca. */
+:root {
+  --tela-ms: 460ms;
+  --tela-curva: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Fundo próprio: sem ele a tela antiga apareceria através da nova */
+.tela { min-height: 100vh; background-color: var(--color-bg); }
+
+@keyframes tela-entra-direita { from { transform: translateX(100%); } }
+@keyframes tela-entra-esquerda { from { transform: translateX(-100%); } }
+@keyframes tela-sai-esquerda { to { transform: translateX(-28%); filter: brightness(0.82); } }
+@keyframes tela-sai-direita  { to { transform: translateX(28%);  filter: brightness(0.82); } }
+
+::view-transition-group(.tela) { animation: none; overflow: clip; }
+::view-transition-image-pair(.tela) { isolation: auto; }
+::view-transition-old(.tela) {
+  mix-blend-mode: normal;
+  animation: tela-sai-esquerda var(--tela-ms) var(--tela-curva) both;
+}
+::view-transition-new(.tela) {
+  mix-blend-mode: normal;
+  animation: tela-entra-direita var(--tela-ms) var(--tela-curva) both;
+}
+html[data-direcao='voltar']::view-transition-old(.tela) { animation-name: tela-sai-direita; }
+html[data-direcao='voltar']::view-transition-new(.tela) { animation-name: tela-entra-esquerda; }
+
+/* Tela larga: cruzar a janela inteira cansa; desliza pouco, com fusão. */
+@keyframes tela-fade-in  { from { opacity: 0; } }
+@keyframes tela-fade-out { to { opacity: 0; } }
+@keyframes tela-desliza-de   { from { transform: translateX(var(--tela-dx)); } }
+@keyframes tela-desliza-para { to { transform: translateX(calc(var(--tela-dx) * -1)); } }
+@media (min-width: 1024px) {
+  :root { --tela-dx: 120px; }
+  html[data-direcao='voltar'] { --tela-dx: -120px; }
+  html::view-transition-old(.tela),
+  html[data-direcao='voltar']::view-transition-old(.tela) {
+    animation: tela-desliza-para var(--tela-ms) var(--tela-curva) both, tela-fade-out 200ms ease-in both;
+  }
+  html::view-transition-new(.tela),
+  html[data-direcao='voltar']::view-transition-new(.tela) {
+    animation: tela-desliza-de var(--tela-ms) var(--tela-curva) both, tela-fade-in 280ms ease-out both;
+  }
+}
+
+/* A barra de navegação fica parada, acima das telas que deslizam */
+[data-bottom-nav='true'] { view-transition-name: nav-app; }
+::view-transition-group(nav-app) { animation: none; z-index: 100; }
+::view-transition-old(nav-app) { display: none; }
+::view-transition-new(nav-app) { animation: none; }
+
+/* Skeleton da rota → tela pronta: o skeleton se dissolve sobre o conteúdo */
+::view-transition-group(.esqueleto) { animation: none; z-index: 1; }
+::view-transition-old(.esqueleto) { animation: tela-fade-out 260ms ease-out both; }
+
+/* Navegador sem View Transitions: só o conteúdo desliza, com o topo parado */
+@supports not (view-transition-name: none) {
+  :root { --tela-dx: 48px; }
+  html[data-direcao='voltar'] { --tela-dx: -48px; }
+  .tela { overflow-x: clip; }
+  .tela > * > :not([data-page-header]):not(.fixed) {
+    animation: tela-desliza-de 360ms var(--tela-curva) backwards;
+  }
+}
+
+/* ─── Entrada de blocos soltos (login, estados vazios) ───────────────────── */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .page-enter {
-  animation: fade-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity;
+  animation: fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ─── Dashboard badge (Previsão / Histórico) ─────────────────────────────── */
@@ -442,6 +507,8 @@ button, a, [role="button"] {
   to   { opacity: 1; transform: translateY(0); }
 }
 .toast-enter { animation: toast-up 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes toast-down { to { opacity: 0; transform: translateY(-12px); } }
+.toast-exit { animation: toast-down 0.2s ease-in both; }
 
 /* ─── Utility: hide scrollbar ────────────────────────────────────────────── */
 .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
@@ -588,45 +655,71 @@ button, a, [role="button"] {
 
 /* Revelação de conteúdo após skeleton */
 @keyframes content-reveal {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.content-enter { animation: content-reveal 0.20s cubic-bezier(0.16, 1, 0.3, 1); }
+.content-enter { animation: content-reveal 0.42s cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* Item de lista — stagger via animationDelay inline */
 @keyframes list-item-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .list-item-enter {
-  animation: list-item-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: list-item-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* Cascata: os filhos entram um após o outro quando os dados chegam. `backwards`
+   (e não `both`) para não deixar um transform residual em cada bloco. */
+.cascata > * { animation: list-item-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.cascata > :nth-child(2) { animation-delay: 55ms; }
+.cascata > :nth-child(3) { animation-delay: 110ms; }
+.cascata > :nth-child(4) { animation-delay: 165ms; }
+.cascata > :nth-child(5) { animation-delay: 220ms; }
+.cascata > :nth-child(n+6) { animation-delay: 275ms; }
+
+/* Fundo da aba ativa (components/PilulaDeslizante.tsx) */
+.pilula-deslizante {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Rótulo do mês desliza para o lado da seta tocada */
+@keyframes mes-entra { from { opacity: 0; transform: translateX(var(--mes-dx, 0)); } }
+.mes-entra { animation: mes-entra 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Ícone do destino atual na barra inferior */
+@keyframes nav-icone { 0% { transform: scale(0.8); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.nav-icone-ativo { animation: nav-icone 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* Barra de progresso cresce de 0 → --bar-w ao montar */
 @keyframes bar-grow {
   from { width: 0%; }
   to   { width: var(--bar-w, 0%); }
 }
-.bar-enter { animation: bar-grow 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bar-enter { animation: bar-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* Cross-fade de conteúdo ao trocar aba */
 @keyframes tab-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.tab-content-enter { animation: tab-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-content-enter { animation: tab-fade-in 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* Troca de aba direcional — o conteúdo entra pelo lado da aba escolhida */
 @keyframes tab-from-right {
-  from { opacity: 0; transform: translateX(24px); }
+  from { opacity: 0; transform: translateX(48px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 @keyframes tab-from-left {
-  from { opacity: 0; transform: translateX(-24px); }
+  from { opacity: 0; transform: translateX(-48px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-.tab-enter-right { animation: tab-from-right 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
-.tab-enter-left  { animation: tab-from-left  0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-enter-right { animation: tab-from-right 0.36s cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-enter-left  { animation: tab-from-left  0.36s cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* Barra fina de progresso no topo durante a troca de rota (loading.tsx) */
 @keyframes route-progress {
@@ -710,8 +803,15 @@ html {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
   .animate-pulse,
   .animate-spin,

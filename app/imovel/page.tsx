@@ -19,6 +19,7 @@ import PrestacaoSheet from '@/components/financiamento/PrestacaoSheet'
 import ParametrosSheet from '@/components/financiamento/ParametrosSheet'
 import { useFinanciamento } from '@/lib/financiamento/useFinanciamento'
 import { CARD_CLASS, hojeIso } from '@/components/imovel/formato'
+import PilulaDeslizante from '@/components/PilulaDeslizante'
 import { CONTRATO_GIARDINI_303 as CONTRATO } from '@/lib/imovel/contrato'
 import {
   calcularImovel, incc12Meses, mesDe, montarCenarios, somarMeses,
@@ -202,7 +203,7 @@ export default function ImovelPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader
         title="Imóveis"
         subtitle={imovel === 'giardini'
@@ -227,7 +228,8 @@ export default function ImovelPage() {
             </button>
           ))}
         </div>
-        <div className="bg-gray-100 rounded-2xl p-1 flex gap-1" role="tablist">
+        <div className="bg-gray-100 rounded-2xl p-1 flex gap-1 relative" role="tablist">
+          <PilulaDeslizante />
           {ABAS.map(([id, label]) => {
             const ativa = aba === id
             return (
@@ -236,8 +238,8 @@ export default function ImovelPage() {
                 role="tab"
                 aria-selected={ativa}
                 onClick={() => setAba(id)}
-                className={`flex-1 flex items-center justify-center py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-200 ease-smooth tap-scale min-h-[36px] ${ativa
-                  ? 'bg-white text-gray-900 shadow-sm'
+                className={`relative flex-1 flex items-center justify-center py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-200 ease-smooth tap-scale min-h-[36px] ${ativa
+                  ? 'text-gray-900'
                   : 'text-gray-600 hover:text-gray-900'}`}
               >
                 {label}

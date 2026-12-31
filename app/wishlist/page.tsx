@@ -22,6 +22,8 @@ import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { useOnline } from '@/lib/useOnline'
 import PageHeader, { PAGE_HEADER_ACTION, PAGE_HEADER_ACTION_ATIVA, PAGE_HEADER_PRIMARIA } from '@/components/PageHeader'
+import PilulaDeslizante from '@/components/PilulaDeslizante'
+import { SkeletonCartoes } from '@/components/Skeletons'
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -797,7 +799,7 @@ function WishlistContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const {
-    ativos, historico,
+    primeiraCarga, ativos, historico,
     adicionar, editar, patchItem, marcarRealizado, desfazerRealizado, toggleFavorito, excluir,
   } = useWishlist()
   const isOnline = useOnline()
@@ -1118,7 +1120,7 @@ function WishlistContent() {
   }, [patchItem])
 
   return (
-    <div className="min-h-screen pb-32 page-enter">
+    <div className="min-h-screen pb-32">
       <PageHeader
         title="Wishlist Familiar"
         subtitle={
@@ -1208,14 +1210,16 @@ function WishlistContent() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 p-1 bg-gray-100 rounded-2xl">
+        <div className="relative flex gap-1 p-1 bg-gray-100 rounded-2xl">
+          <PilulaDeslizante />
           {(['ativos', 'historico'] as const).map(tab => (
             <button
               key={tab}
               type="button"
               onClick={() => { setAba(tab); setFiltroUsuario(null) }}
-              className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-150
-                          ${aba === tab ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              aria-pressed={aba === tab}
+              className={`relative flex-1 py-2 rounded-xl text-xs font-semibold transition-all duration-150
+                          ${aba === tab ? 'text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
             >
               {tab === 'ativos'
                 ? `Desejos${ativos.length > 0 ? ` (${ativos.length})` : ''}`
@@ -1283,7 +1287,9 @@ function WishlistContent() {
 
       {/* Content */}
       <div className="px-4 pt-3">
-        {(aba === 'ativos' ? ativosFiltrados : historicoDis).length === 0 ? (
+        {primeiraCarga ? (
+          <SkeletonCartoes quantidade={6} grade />
+        ) : (aba === 'ativos' ? ativosFiltrados : historicoDis).length === 0 ? (
           <EmptyState
             icon={Heart}
             iconClassName="text-pink-400"
@@ -1308,7 +1314,7 @@ function WishlistContent() {
             )}
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div key={aba} className="cascata grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {aba === 'ativos'
               ? ativosFiltrados.map((item, idx) => (
                   <WishlistCard

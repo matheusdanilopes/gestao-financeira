@@ -20,6 +20,8 @@ import {
 import FilterSelect from '@/components/FilterSelect'
 import { SwipeableItem } from '@/components/SwipeableItem'
 import EmptyState from '@/components/EmptyState'
+import ValorAnimado from '@/components/ValorAnimado'
+import { SkeletonResumoLista } from '@/components/Skeletons'
 import { log } from '@/lib/logger'
 import { mascaraMoeda, formatarMoedaInput, parseMoeda, formatBRL } from '@/lib/format'
 import { CATEGORIAS_PADRAO, parseCategoriasConfig } from '@/lib/categorias'
@@ -201,7 +203,7 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
     }
   }, [mesRefStr, nextMesRefStr])
 
-  const { isOnline, refetch } = useGlobalSync({
+  const { isOnline, refetch, primeiraCarga } = useGlobalSync({
     cacheKey: `assinaturas:${mesRefStr}`,
     tables: ['assinaturas', 'transacoes_nubank', 'planejamento', 'assinaturas_historico', 'assinaturas_status_historico'],
     fetcher,
@@ -593,8 +595,10 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
     return <span title="Inativa"><MinusCircle className="w-4 h-4 text-gray-200 shrink-0" /></span>
   }
 
+  if (primeiraCarga) return <SkeletonResumoLista />
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 cascata">
 
       {/* Resumo: Total ativo/mês + Detectado no mês */}
       <div className="grid grid-cols-2 gap-3">
@@ -603,12 +607,12 @@ export default function AssinaturasMensal({ mesSelecionado }: Props) {
             <Repeat className="w-3.5 h-3.5 text-primary-500 dark:text-primary-400" />
             <p className="text-xs text-gray-400 font-medium">Total ativo/mês</p>
           </div>
-          <p className="text-xl font-bold text-primary-700 num leading-none">{formatBRL(totalAtivo)}</p>
+          <p className="text-xl font-bold text-primary-700 num leading-none"><ValorAnimado valor={totalAtivo} /></p>
           <p className="text-xs text-gray-400 mt-1">{itensAtivosNoMes.length} ativa(s)</p>
         </div>
         <div className="bg-white rounded-2xl shadow-soft p-4 text-center">
           <p className="text-xs text-gray-400 font-medium mb-1.5">Detectado em {mesFmt}</p>
-          <p className="text-xl font-bold text-green-700 num leading-none">{formatBRL(detectadasValor)}</p>
+          <p className="text-xl font-bold text-green-700 num leading-none"><ValorAnimado valor={detectadasValor} /></p>
           <p className="text-xs text-gray-400 mt-1">{detectadasCount}/{itensAtivosNoMes.length} identificadas</p>
         </div>
       </div>

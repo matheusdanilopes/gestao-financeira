@@ -258,7 +258,7 @@ function MobileMenuButton({
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400
                  focus-visible:ring-offset-1 rounded-xl"
     >
-      <span className={`flex items-center justify-center w-10 h-6`}>
+      <span className={`flex items-center justify-center w-10 h-6 ${isActive ? 'nav-icone-ativo' : ''}`}>
         <Icon
           className={`transition-colors duration-200 w-[20px] h-[20px]
                       ${isActive ? 'text-primary-600' : 'text-gray-500'}`}
@@ -291,7 +291,7 @@ function MobileNavItem({
                  focus-visible:ring-offset-1 rounded-xl"
       aria-current={isActive ? 'page' : undefined}
     >
-      <span className={`flex items-center justify-center w-10 h-6`}>
+      <span className={`flex items-center justify-center w-10 h-6 ${isActive ? 'nav-icone-ativo' : ''}`}>
         <Icon
           className={`transition-colors duration-200 w-[20px] h-[20px]
                       ${isActive ? 'text-primary-600' : 'text-gray-500'}`}

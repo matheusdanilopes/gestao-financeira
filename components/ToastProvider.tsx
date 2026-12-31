@@ -13,6 +13,7 @@ export type ShowToast = (msg: string, tipo?: TipoToast, opcoes?: OpcoesToast) =>
 
 const DURACAO_MS = 3500
 const DURACAO_ACAO_MS = 5000
+const SAIDA_MS = 200 // .toast-exit em globals.css
 
 const ToastContext = createContext<ShowToast | null>(null)
 
@@ -20,6 +21,7 @@ const ToastContext = createContext<ShowToast | null>(null)
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ id: number; msg: string; tipo: TipoToast; acao?: OpcoesToast['acao'] } | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [saindo, setSaindo] = useState(false)
   const idRef = useRef(0)
 
   const limparTimer = useCallback(() => {
@@ -31,7 +33,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     limparTimer()
     idRef.current += 1
     setToast({ id: idRef.current, msg, tipo, acao: opcoes?.acao })
-    timerRef.current = setTimeout(() => setToast(null), opcoes?.acao ? DURACAO_ACAO_MS : DURACAO_MS)
+    setSaindo(false)
+    timerRef.current = setTimeout(() => {
+      setSaindo(true)
+      timerRef.current = setTimeout(() => setToast(null), SAIDA_MS)
+    }, opcoes?.acao ? DURACAO_ACAO_MS : DURACAO_MS)
   }, [limparTimer])
 
   useEffect(() => limparTimer, [limparTimer])
@@ -50,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.tipo === 'erro' ? 'alert' : 'status'}
-            className={`toast-enter pointer-events-auto max-w-md flex items-center gap-2.5 px-4 py-2.5 rounded-2xl shadow-float text-sm font-medium text-white ${
+            className={`${saindo ? 'toast-exit' : 'toast-enter'} pointer-events-auto max-w-md flex items-center gap-2.5 px-4 py-2.5 rounded-2xl shadow-float text-sm font-medium text-white ${
               toast.tipo === 'erro' ? 'bg-red-600' : 'bg-gray-900 dark:bg-gray-700'
             }`}
           >

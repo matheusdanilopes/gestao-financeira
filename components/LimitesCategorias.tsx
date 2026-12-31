@@ -172,7 +172,7 @@ export default function LimitesCategorias({ mesAtual, cartao1Nome = 'Cartão 1',
   if (embutido) return conteudo
 
   return (
-    <div className="bg-white rounded-3xl shadow-soft p-4">
+    <div className="content-enter bg-white rounded-3xl shadow-soft p-4">
       <div className="flex items-center gap-2 mb-3">
         <h2 className="text-base font-semibold text-gray-800">Limites de Orçamento</h2>
       </div>

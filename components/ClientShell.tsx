@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient'
 import { AUTH_DISABLED } from '@/lib/authConfig'
 import { useOnline } from '@/lib/useOnline'
 import BottomNav from './BottomNav'
+import TransicaoTela from './TransicaoTela'
 import AlertaFaturaController from './AlertaFaturaController'
 import WakeWordListener from './WakeWordListener'
 import { useNotificationAutoClear } from '@/lib/notificationRouter'
@@ -82,7 +83,7 @@ export default function ClientShell({ children }: { children: React.ReactNode })
   return (
     <>
       <main className={`w-full max-w-md md:max-w-2xl lg:max-w-5xl xl:max-w-7xl mx-auto relative lg:pt-14 lg:pb-0 main-pb-transition ${mainPb}`}>
-        {children}
+        <TransicaoTela>{children}</TransicaoTela>
       </main>
       <BottomNav />
       <AlertaFaturaController />

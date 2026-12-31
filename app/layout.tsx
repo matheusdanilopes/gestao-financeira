@@ -48,7 +48,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR">
+    // data-scroll-behavior: o Next desliga o scroll suave do CSS ao trocar de rota
+    <html lang="pt-BR" data-scroll-behavior="smooth">
       <head>
         {/* Anti-FOUC: aplica a classe dark antes da hidratação */}
         <script

@@ -25,6 +25,7 @@ import {
 } from '@/lib/reservasFatura'
 import { BTN_CANCELAR, BTN_PRIMARIO, CAMPO, CAMPO_VALOR, LABEL } from '@/lib/estilosUi'
 import PageHeader from '@/components/PageHeader'
+import ValorAnimado from '@/components/ValorAnimado'
 
 // Cartões de filtro por pessoa — classes literais completas (o Tailwind não enxerga
 // nomes montados com template string).
@@ -190,7 +191,7 @@ export default function ComprasPrevistasPage() {
   const visiveis = filtro ? RESPONSAVEIS.filter(r => r === filtro) : RESPONSAVEIS
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader
         title="Compras previstas"
         info="Cadastre compras que você sabe que vão cair na fatura do NuBank — pontuais (só neste mês), parceladas (o total dividido pelos meses das parcelas) ou recorrentes (todo mês até você encerrar). O 'Restante' de cada pessoa no Dashboard já desconta o que ainda não caiu. Com palavras-chave, as compras importadas que casarem abatem a previsão sozinhas; você também pode marcar 'Já caiu' manualmente — numa parcelada, isso tira também as parcelas seguintes, que passam a vir das compras importadas."
@@ -216,7 +217,7 @@ export default function ComprasPrevistasPage() {
           )}
 
           {!erro && dados && (
-            <>
+            <div className="space-y-3 cascata">
               {/* Resumo: o que ainda vai cair + o que já caiu */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-white rounded-2xl shadow-soft p-4 text-center">
@@ -224,7 +225,7 @@ export default function ComprasPrevistasPage() {
                     <Clock className="w-3.5 h-3.5 text-primary-500 dark:text-primary-400" />
                     <p className="text-xs text-gray-400 font-medium">A cair na fatura</p>
                   </div>
-                  <p className="text-xl font-bold text-primary-700 num leading-none">{formatBRL(totais.pendente)}</p>
+                  <p className="text-xl font-bold text-primary-700 num leading-none"><ValorAnimado valor={totais.pendente} /></p>
                   <p className="text-xs text-gray-400 mt-1 num">de {formatBRL(totais.previsto)} previstos</p>
                 </div>
                 <div className="bg-white rounded-2xl shadow-soft p-4 text-center">
@@ -232,7 +233,7 @@ export default function ComprasPrevistasPage() {
                     <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
                     <p className="text-xs text-gray-400 font-medium">Já na fatura</p>
                   </div>
-                  <p className="text-xl font-bold text-green-700 num leading-none">{formatBRL(totais.previsto - totais.pendente)}</p>
+                  <p className="text-xl font-bold text-green-700 num leading-none"><ValorAnimado valor={totais.previsto - totais.pendente} /></p>
                   <p className="text-xs text-gray-400 mt-1">{totais.concluidas}/{calculadas.length} concluída(s)</p>
                 </div>
               </div>
@@ -316,7 +317,7 @@ export default function ComprasPrevistasPage() {
                 <Plus className="w-5 h-5" />
                 Adicionar compra prevista
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>

@@ -955,7 +955,7 @@ export default function Dashboard() {
 
   return (
     <ValoresOcultosProvider ocultar={ocultarSaldo}>
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
 
       <PeriodSelectorSheet
         isOpen={seletorAberto}

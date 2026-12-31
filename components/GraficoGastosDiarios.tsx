@@ -598,7 +598,7 @@ export default function GraficoGastosDiarios({
   }
 
   return (
-    <div>
+    <div className="content-enter">
       {/* Filters — pílulas de filtro (mesma aparência da Wishlist) */}
       <div className="flex gap-2 mb-4">
         <FilterSelect

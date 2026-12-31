@@ -313,7 +313,7 @@ export default function GraficoEvolucaoMensal({ mesAtual, ativo = true }: Props)
   const showHint = dados !== null && dados.currentMonthIndex >= 0
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="h-56 md:h-64 lg:h-72">
         <Line data={chartData} options={options} plugins={plugins} />
       </div>
