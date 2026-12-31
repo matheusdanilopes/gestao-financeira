@@ -2,11 +2,16 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabaseClient'
+import { AUTH_DISABLED } from '@/lib/authConfig'
 import { useOnline } from '@/lib/useOnline'
 import BottomNav from './BottomNav'
 import AlertaFaturaController from './AlertaFaturaController'
 import WakeWordListener from './WakeWordListener'
 import { useNotificationAutoClear } from '@/lib/notificationRouter'
+
+const RECARGA_KEY = 'gestao:recarga-versao'
 
 export default function ClientShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -16,6 +21,34 @@ export default function ClientShell({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  }, [])
+
+  // O Dashboard abre do cache do SW, sem passar pelo proxy.ts: a sessão encerrada
+  // precisa ser percebida aqui. Falha de rede não conta como sessão encerrada.
+  useEffect(() => {
+    if (AUTH_DISABLED || window.location.pathname === '/login') return
+    supabase.auth.getSession()
+      .then(({ data: { session }, error }) => {
+        if (session || isAuthRetryableFetchError(error) || !navigator.onLine) return
+        window.location.replace('/login')
+      })
+      .catch(() => {})
+  }, [])
+
+  // O SW avisa quando a página em cache pede um arquivo que saiu do ar após um deploy.
+  // No máximo uma recarga por minuto, para nunca entrar em laço.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    function handleMensagem(event: MessageEvent) {
+      if (event.data?.type !== 'VERSAO_DESATUALIZADA') return
+      try {
+        if (Date.now() - Number(sessionStorage.getItem(RECARGA_KEY) ?? 0) < 60_000) return
+        sessionStorage.setItem(RECARGA_KEY, String(Date.now()))
+      } catch { return }
+      window.location.reload()
+    }
+    navigator.serviceWorker.addEventListener('message', handleMensagem)
+    return () => navigator.serviceWorker.removeEventListener('message', handleMensagem)
   }, [])
 
   // Fecha notificações de importação concluída ao abrir o app (cold start)
