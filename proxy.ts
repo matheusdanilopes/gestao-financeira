@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { AUTH_DISABLED } from '@/lib/authConfig'
 
@@ -35,20 +36,24 @@ export async function proxy(req: NextRequest) {
   const isLoginPage = req.nextUrl.pathname === '/login'
 
   try {
-    const authPromise = supabase.auth.getUser()
+    // getClaims() confere a assinatura do token localmente (chave ES256 em memória) em
+    // vez de ir ao Supabase a cada página, como getUser(). Token expirado continua
+    // sendo renovado aqui. As rotas /api seguem usando getUser() (lib/serverAuth.ts).
+    const authPromise = supabase.auth.getClaims()
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => reject(new Error('timeout')), AUTH_CHECK_TIMEOUT_MS)
     })
 
-    const {
-      data: { user },
-    } = await Promise.race([authPromise, timeoutPromise])
+    const { data, error } = await Promise.race([authPromise, timeoutPromise])
+    // Supabase fora do ar não é sessão inválida: cai no tratamento de falha de rede.
+    if (isAuthRetryableFetchError(error)) throw error
+    const autenticado = Boolean(data?.claims)
 
-    if (user && isLoginPage) {
+    if (autenticado && isLoginPage) {
       return NextResponse.redirect(new URL('/dashboard', req.url))
     }
 
-    if (!user && !isLoginPage) {
+    if (!autenticado && !isLoginPage) {
       return NextResponse.redirect(new URL('/login', req.url))
     }
   } catch {

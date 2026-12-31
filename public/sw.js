@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestao-financeira-v18'
+const CACHE_NAME = 'gestao-financeira-v19'
 // Cache separado e permanente para ícones/splash screens (Add to Home Screen do iOS).
 // Nunca é apagado em bumps de CACHE_NAME — só esses assets mudam de conteúdo (raro),
 // nunca de nome de arquivo. Misturar com CACHE_NAME fazia o activate() apagar os ícones
@@ -155,6 +155,43 @@ function fetchWithTimeout(request, timeoutMs) {
   })
 }
 
+// ── Dashboard: cache primeiro ──────────────────────────────────────────────
+// O Android mantém a splash do manifest até chegar o primeiro HTML. Esperar a rede
+// aqui significava esperar o proxy.ts renovar e validar a sessão (vários segundos com
+// o app fechado há algum tempo). O HTML do Dashboard é estático, sem dados do usuário:
+// abre do cache e é atualizado em segundo plano. Sessão encerrada é tratada no
+// cliente (ClientShell), que redireciona para /login.
+const PAGINA_INICIAL = '/dashboard'
+
+// Só troca o HTML em cache depois de garantir os arquivos que ele referencia: assim a
+// próxima abertura, já na versão nova, não depende da rede.
+async function salvarPaginaInicial(response) {
+  const cache = await caches.open(CACHE_NAME)
+  const html = await response.clone().text()
+  const arquivos = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css)(?:\?[^"'\\\s)]*)?/g) || [])]
+  await Promise.all(arquivos.map(async arquivo => {
+    if (await cache.match(arquivo)) return
+    const res = await fetch(arquivo)
+    if (!res.ok) throw new Error('arquivo indisponível: ' + arquivo)
+    await cache.put(arquivo, res)
+  }))
+  await cache.put(PAGINA_INICIAL, response)
+}
+
+async function atualizarPaginaInicial(request) {
+  const response = await fetch(new Request(request, { redirect: 'manual' }))
+  if (response.ok) await salvarPaginaInicial(response)
+}
+
+// Depois de um deploy, a página em cache pode pedir um arquivo que não existe mais no
+// servidor. Descarta essa página e pede ao cliente que recarregue na versão nova.
+async function tratarArquivoAusente(clientId) {
+  const cache = await caches.open(CACHE_NAME)
+  await cache.delete(PAGINA_INICIAL, { ignoreVary: true })
+  const client = clientId && await self.clients.get(clientId)
+  if (client) client.postMessage({ type: 'VERSAO_DESATUALIZADA' })
+}
+
 // ── Lifecycle ──────────────────────────────────────────────────────────────
 
 self.addEventListener('install', (event) => {
@@ -166,7 +203,8 @@ self.addEventListener('install', (event) => {
           PRECACHE_ROUTES.map(url =>
             fetch(url, { redirect: 'follow' })
               .then(res => {
-                if (res.ok && !res.redirected) return cache.put(url, res)
+                if (!res.ok || res.redirected) return
+                return url === PAGINA_INICIAL ? salvarPaginaInicial(res) : cache.put(url, res)
               })
               .catch(() => {})
           )
@@ -217,6 +255,8 @@ self.addEventListener('fetch', (event) => {
           if (response.ok) {
             const clone = response.clone()
             caches.open(CACHE_NAME).then(cache => cache.put(request, clone))
+          } else if (response.status === 404) {
+            event.waitUntil(tratarArquivoAusente(event.clientId).catch(() => {}))
           }
           return response
         }).catch(() => new Response('', { status: 503, statusText: 'Service Unavailable' }))
@@ -252,7 +292,27 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
-    event.respondWith(
+    // start_url do manifest: o servidor só redirecionaria para o Dashboard.
+    if (url.pathname === '/') {
+      event.respondWith(Response.redirect(PAGINA_INICIAL, 302))
+      return
+    }
+
+    if (url.pathname === PAGINA_INICIAL && !url.search) {
+      const emCache = caches.open(CACHE_NAME)
+        .then(cache => cache.match(PAGINA_INICIAL, { ignoreVary: true }))
+        .catch(() => undefined)
+      event.respondWith(emCache.then(cached => cached || navegarPelaRede(request)))
+      event.waitUntil(emCache.then(cached => cached && atualizarPaginaInicial(request)).catch(() => {}))
+      return
+    }
+
+    event.respondWith(navegarPelaRede(request))
+  }
+})
+
+function navegarPelaRede(request) {
+  return (
       // redirect:'manual' means if the server returns a redirect, we get an opaque redirect
       // response (type:'opaqueredirect') which we pass back to the browser to follow itself —
       // this is iOS-safe. Contrast with redirect:'follow' which produces response.redirected=true
@@ -301,10 +361,8 @@ self.addEventListener('fetch', (event) => {
           // Last-resort guard: if any step in the cache chain itself throws, still return a valid Response.
           .catch(() => OFFLINE_RESPONSE())
         )
-    )
-    return
-  }
-})
+  )
+}
 
 // ── Push Notifications ─────────────────────────────────────────────────────
 
