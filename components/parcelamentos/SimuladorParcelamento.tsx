@@ -168,7 +168,9 @@ export default function SimuladorParcelamento({ relatorio }: Props) {
           </div>
 
           {!relatorio || limites === null ? (
-            <p className="text-xs text-gray-400 dark:text-gray-500 py-4 text-center">Carregando dados da projeção…</p>
+            <div className="space-y-1.5 pt-1" role="status" aria-label="Carregando dados da projeção">
+              {[0, 1, 2].map(i => <div key={i} className="skeleton h-9 rounded-xl" />)}
+            </div>
           ) : !simulavel ? (
             <p className="text-xs text-gray-400 dark:text-gray-500 py-2 text-center">Informe o valor e o número de parcelas para simular.</p>
           ) : (

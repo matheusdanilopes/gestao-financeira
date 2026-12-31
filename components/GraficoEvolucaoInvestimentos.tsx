@@ -353,7 +353,7 @@ export default function GraficoEvolucaoInvestimentos({ mesAtual, ativo = true }:
   const pctMeta       = totalMeta > 0 ? (totalAportado / totalMeta) * 100 : null
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="h-56 md:h-64 lg:h-72">
         <Line data={chartData} options={options} plugins={plugins} />
       </div>

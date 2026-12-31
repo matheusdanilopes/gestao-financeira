@@ -5,7 +5,7 @@
 
 /** Base animation used by every chart */
 export const CHART_ANIMATION = {
-  duration: 450,
+  duration: 700,
   easing: 'easeOutQuart' as const,
 }
 

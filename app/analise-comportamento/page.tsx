@@ -246,7 +246,7 @@ export default function AnaliseDoFinPage() {
   const mostrarFormulario = !ultima || mostrarPedido || fase === 'erro'
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader
         title="Análise do Fin"
         subtitle={

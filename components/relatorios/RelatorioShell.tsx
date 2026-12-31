@@ -119,7 +119,7 @@ export default function RelatorioShell({
   const desabilitado = status !== 'ready' || atualizando || gerando !== null
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader
         title={titulo}
         onBack={() => router.push('/relatorios')}
@@ -195,7 +195,7 @@ export default function RelatorioShell({
           </div>
         )}
 
-        {status === 'ready' && children}
+        {status === 'ready' && <div className="space-y-3 cascata">{children}</div>}
 
         {erroExport && (
           <p className="text-xs text-red-500 text-center" role="alert">{erroExport}</p>

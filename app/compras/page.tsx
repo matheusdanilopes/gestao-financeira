@@ -670,7 +670,7 @@ export default function ComprasPage() {
   useEffect(() => { carregarCategorias(); carregarLabelsCartao(); verificarFaturaFechada(); carregarAssinaturasAtivas() }, []) // eslint-disable-line react-hooks/set-state-in-effect
 
   return (
-    <div className="min-h-screen bg-gray-50 page-content page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-content page-bottom-safe">
 
       <PageHeader
         title="Compras"

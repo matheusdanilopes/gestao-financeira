@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Anima um número do valor anterior até `alvo` (ease-out cúbico) — usado no
  * saldo do Dashboard para o valor "contar" ao carregar ou trocar de mês.
+ * `inicial` faz contar também na montagem (por padrão já nasce no valor final).
  * Com "reduzir movimento" ativo no sistema, devolve o valor final direto.
  */
-export function useCountUp(alvo: number, duracaoMs = 650): number {
-  const [valor, setValor] = useState(alvo)
-  const atualRef = useRef(alvo)
+export function useCountUp(alvo: number, duracaoMs = 650, inicial = alvo): number {
+  const [valor, setValor] = useState(inicial)
+  const atualRef = useRef(inicial)
 
   useEffect(() => {
     const inicio = atualRef.current

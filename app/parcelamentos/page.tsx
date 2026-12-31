@@ -26,7 +26,7 @@ export default function ParcelamentosPage() {
   }, [mesAtual])
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader
         title="Parcelamentos"
         info="Apoio estratégico para gerir suas compras parceladas: seu limite mensal em destaque, projeção dos próximos meses, um simulador para testar uma compra antes de parcelar, e o controle de limite mensal por pessoa. Se um mês não tiver limite próprio, ele herda o valor do mês anterior configurado, e você pode alterá-lo livremente sem afetar o histórico."

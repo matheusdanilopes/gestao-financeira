@@ -141,7 +141,7 @@ export function useListaMercado() {
   }, [])
 
   // ── Sincronização de dados ─────────────────────────────────────────────────
-  const { isOnline } = useDataSync({
+  const { isOnline, primeiraCarga } = useDataSync({
     cacheKey: 'lista-mercado',
     tables: ['lista_mercado_itens'],
     fetcher: async () => {
@@ -405,6 +405,7 @@ export function useListaMercado() {
 
   return {
     itens,
+    primeiraCarga,
     total,
     semPreco,
     adicionar,

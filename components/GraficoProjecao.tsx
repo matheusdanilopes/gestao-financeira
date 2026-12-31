@@ -360,7 +360,7 @@ export default function GraficoProjecao({ mesInicio, onPontoClicado, ativo = tru
   if (!chartData) return null
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="h-56 md:h-64 lg:h-72">
         <Line data={chartData} options={options} plugins={plugins} />
       </div>

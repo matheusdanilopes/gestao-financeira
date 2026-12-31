@@ -10,7 +10,7 @@ export default function AssinaturasPage() {
   const { mesAtual, setMesAtual } = useMes()
 
   return (
-    <div className="min-h-screen bg-gray-50 page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-bottom-safe">
       <PageHeader title="Assinaturas" periodo={<MonthSelector compact value={mesAtual} onChange={setMesAtual} />} />
 
       <div className="page-content">

@@ -851,7 +851,7 @@ function ConfiguracoesContent() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 page-content page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-content page-bottom-safe">
       {/* Header */}
       <PageHeader title="Configurações" bell bleed />
 

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import EmptyState from '@/components/EmptyState'
+import ValorAnimado from '@/components/ValorAnimado'
+import { SkeletonReceitas } from '@/components/Skeletons'
 import { BottomSheet } from '@/components/BottomSheet'
 import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { useToast } from '@/components/ToastProvider'
@@ -118,7 +120,7 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
   }, [mesRefStr])
 
   // Sincronização automática: Realtime + polling 45s + cache localStorage
-  const { isOnline, refetch } = useGlobalSync({
+  const { isOnline, refetch, primeiraCarga } = useGlobalSync({
     cacheKey: `receitas:${mesRefStr}`,
     tables: ['planejamento', 'receitas_recebimentos'],
     fetcher: fetcherReceitas,
@@ -452,8 +454,10 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
     return itens
   }, [itens, filtroStatus, recebimentos])
 
+  if (primeiraCarga) return <SkeletonReceitas />
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 cascata">
 
       {/* Resumo */}
       <div className="bg-white rounded-3xl shadow-soft p-4">
@@ -463,11 +467,11 @@ export default function ReceitasMensal({ mesSelecionado, autoOpen }: { mesSeleci
         <div className="grid grid-cols-2 gap-2.5 mb-3.5">
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-gray-500 mb-0.5">Previsto</p>
-            <p className="text-base font-bold text-gray-800 num">{formatBRL(totalPrevisto)}</p>
+            <p className="text-base font-bold text-gray-800 num"><ValorAnimado valor={totalPrevisto} /></p>
           </div>
           <div className="bg-emerald-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-emerald-500 mb-0.5">Recebido</p>
-            <p className="text-base font-bold text-emerald-700 num">{formatBRL(totalRecebido)}</p>
+            <p className="text-base font-bold text-emerald-700 num"><ValorAnimado valor={totalRecebido} /></p>
           </div>
         </div>
         <div>

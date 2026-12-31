@@ -299,7 +299,7 @@ export default function GraficoComposicaoFatura({ mesAtual, ativo = true }: Prop
   const pctComprometido = totalUltimo > 0 ? (comprometido / totalUltimo) * 100 : 0
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="h-56 md:h-64 lg:h-72">
         <Bar data={chartData} options={options} />
       </div>

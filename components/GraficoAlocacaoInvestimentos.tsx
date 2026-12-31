@@ -166,7 +166,7 @@ export default function GraficoAlocacaoInvestimentos({ mesAtual, ativo = true }:
   const totalMeta = fatias.reduce((s, f) => s + f.percentualMeta, 0)
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="flex items-center gap-4">
         <div className="relative h-40 w-40 shrink-0">
           <Doughnut data={chartData} options={options} />

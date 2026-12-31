@@ -339,7 +339,7 @@ export default function GraficoVariacaoCategorias({
   const alturaGrafico = Math.max(dados.variacoes.length * 34 + 28, 160)
 
   return (
-    <div>
+    <div className="content-enter">
       {/* Resumo do período */}
       <div className="flex items-end justify-between mb-4 gap-3">
         <div>

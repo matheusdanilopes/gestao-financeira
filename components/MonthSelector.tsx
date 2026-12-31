@@ -1,7 +1,8 @@
 'use client'
 
+import { useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, ChevronDown, RotateCcw } from 'lucide-react'
-import { addMonths, subMonths, format } from 'date-fns'
+import { addMonths, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 interface MonthSelectorProps {
@@ -14,6 +15,14 @@ interface MonthSelectorProps {
 }
 
 export default function MonthSelector({ value, onChange, onOpenSelector, className = '', compact }: MonthSelectorProps) {
+  // Lado de onde o novo mês entra; 0 até a primeira troca, para não animar ao abrir a tela
+  const [sentido, setSentido] = useState(0)
+  function mover(passo: 1 | -1) {
+    setSentido(passo)
+    onChange(addMonths(value, passo))
+  }
+  const animMes = sentido ? 'mes-entra' : ''
+  const estiloMes = { '--mes-dx': `${sentido * 18}px` } as CSSProperties
   const isMesAtual = format(value, 'yyyy-MM') === format(new Date(), 'yyyy-MM')
 
   if (compact) {
@@ -24,7 +33,7 @@ export default function MonthSelector({ value, onChange, onOpenSelector, classNa
     const texto = format(value, onOpenSelector ? 'MMMM yyyy' : 'MMM yyyy', { locale: ptBR })
     return (
       <div className={`inline-flex items-center min-w-0 ${className}`}>
-        <button onClick={(e) => { onChange(subMonths(value, 1)); e.currentTarget.blur() }} className={seta} aria-label="Mês anterior">
+        <button onClick={(e) => { mover(-1); e.currentTarget.blur() }} className={seta} aria-label="Mês anterior">
           <ChevronLeft className="w-5 h-5" />
         </button>
         {onOpenSelector ? (
@@ -34,11 +43,11 @@ export default function MonthSelector({ value, onChange, onOpenSelector, classNa
                         transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 touch-manipulation`}
             aria-label={`${texto}, abrir seletor de período`}
           >
-            <span className="first-letter:uppercase inline-block">{texto}</span>
+            <span key={texto} style={estiloMes} className={`first-letter:uppercase inline-block ${animMes}`}>{texto}</span>
             <ChevronDown className="w-3.5 h-3.5 text-gray-400 shrink-0" />
           </button>
         ) : isMesAtual ? (
-          <span className={`${rotulo} num inline-block min-w-[4.25rem] text-center first-letter:uppercase`}>{texto}</span>
+          <span key={texto} style={estiloMes} className={`${rotulo} num inline-block min-w-[4.25rem] text-center first-letter:uppercase ${animMes}`}>{texto}</span>
         ) : (
           // Fora do mês atual o próprio rótulo volta a ele: um botão a mais não
           // caberia na linha do título e faria o topo mudar de altura.
@@ -49,11 +58,11 @@ export default function MonthSelector({ value, onChange, onOpenSelector, classNa
             aria-label={`${texto}. Voltar ao mês atual`}
             title="Voltar ao mês atual"
           >
-            <span className="first-letter:uppercase inline-block">{texto}</span>
+            <span key={texto} style={estiloMes} className={`first-letter:uppercase inline-block ${animMes}`}>{texto}</span>
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
           </button>
         )}
-        <button onClick={(e) => { onChange(addMonths(value, 1)); e.currentTarget.blur() }} className={seta} aria-label="Próximo mês">
+        <button onClick={(e) => { mover(1); e.currentTarget.blur() }} className={seta} aria-label="Próximo mês">
           <ChevronRight className="w-5 h-5" />
         </button>
         {onOpenSelector && !isMesAtual && (
@@ -73,7 +82,7 @@ export default function MonthSelector({ value, onChange, onOpenSelector, classNa
   return (
     <div className={`flex items-center justify-between bg-white dark:bg-gray-900 rounded-2xl shadow-soft dark:border-gray-800 px-1 py-1 ${className}`}>
       <button
-        onClick={(e) => { onChange(subMonths(value, 1)); e.currentTarget.blur() }}
+        onClick={(e) => { mover(-1); e.currentTarget.blur() }}
         className="p-2.5 rounded-xl tap-scale hover:bg-gray-50 dark:hover:bg-gray-800
                    transition-colors focus:outline-none touch-manipulation"
         aria-label="Mês anterior"
@@ -115,7 +124,7 @@ export default function MonthSelector({ value, onChange, onOpenSelector, classNa
       </div>
 
       <button
-        onClick={(e) => { onChange(addMonths(value, 1)); e.currentTarget.blur() }}
+        onClick={(e) => { mover(1); e.currentTarget.blur() }}
         className="p-2.5 rounded-xl tap-scale hover:bg-gray-50 dark:hover:bg-gray-800
                    transition-colors focus:outline-none touch-manipulation"
         aria-label="Próximo mês"

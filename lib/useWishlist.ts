@@ -44,7 +44,7 @@ export function useWishlist() {
   const itensRef = useRef<WishlistItem[]>([])
   useEffect(() => { itensRef.current = itens }, [itens])
 
-  useGlobalSync({
+  const { primeiraCarga } = useGlobalSync({
     cacheKey: 'wishlist',
     tables: ['wishlist_items'],
     fetcher: async () => {
@@ -192,5 +192,5 @@ export function useWishlist() {
     setItens(prev => prev.map(i => i.id === id ? { ...i, ...campos } : i))
   }, [])
 
-  return { ativos, historico, adicionar, editar, patchItem, marcarRealizado, desfazerRealizado, toggleFavorito, excluir }
+  return { primeiraCarga, ativos, historico, adicionar, editar, patchItem, marcarRealizado, desfazerRealizado, toggleFavorito, excluir }
 }

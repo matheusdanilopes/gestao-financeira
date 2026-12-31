@@ -16,6 +16,7 @@ import { formatBRL } from '@/lib/format'
 import { format, subDays, startOfMonth, startOfYear, isAfter, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import PageHeader, { PAGE_HEADER_ACTION, PAGE_HEADER_PILL, PAGE_HEADER_PILL_ATIVA } from '@/components/PageHeader'
+import { SkeletonCartoes } from '@/components/Skeletons'
 
 // ── Filtros de período ────────────────────────────────────────────────────────
 
@@ -154,7 +155,7 @@ function agruparPorMes(registros: RegistroCompra[]): Map<string, RegistroCompra[
 export default function HistoricoComprasPage() {
   const router = useRouter()
   const showToast = useToast()
-  const { historico, loading, error, buscar, excluir } = useHistoricoCompras()
+  const { historico, loading, error, buscar, excluir } = useHistoricoCompras({ carregarAoAbrir: true })
   const [periodo, setPeriodo] = useState<Periodo>('30d')
   const [filtroAberto, setFiltroAberto] = useState(false)
 
@@ -181,7 +182,7 @@ export default function HistoricoComprasPage() {
   const periodoLabel = PERIODOS.find(p => p.id === periodo)?.label ?? ''
 
   return (
-    <div className="min-h-screen pb-24 page-enter">
+    <div className="min-h-screen pb-24">
       <PageHeader
         title="Histórico de Compras"
         onBack={() => router.back()}
@@ -234,14 +235,7 @@ export default function HistoricoComprasPage() {
 
       {/* Conteúdo */}
       <div className="px-4 pb-4">
-        {loading && historico.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <div className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center">
-              <RefreshCw className="w-5 h-5 text-gray-300 animate-spin" />
-            </div>
-            <p className="text-sm text-gray-400">Carregando histórico…</p>
-          </div>
-        )}
+        {loading && historico.length === 0 && <SkeletonCartoes />}
 
         {error && (
           <div className="flex flex-col items-center justify-center py-12 gap-4 text-center px-8">
@@ -280,7 +274,7 @@ export default function HistoricoComprasPage() {
 
         {/* Timeline por mês */}
         {!error && Array.from(grupos.entries()).map(([mes, registros]) => (
-          <div key={mes} className="mb-6">
+          <div key={mes} className="mb-6 content-enter">
             {/* Label do mês */}
             <div className="flex items-center gap-2 mb-3">
               <Calendar className="w-3.5 h-3.5 text-gray-400 flex-none" strokeWidth={2} />

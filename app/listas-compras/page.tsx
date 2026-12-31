@@ -12,6 +12,7 @@ import { SwipeableItem } from '@/components/SwipeableItem'
 import { useListasCompras, type ListaComMeta } from '@/lib/useListasCompras'
 import { formatBRL } from '@/lib/format'
 import PageHeader from '@/components/PageHeader'
+import PilulaDeslizante from '@/components/PilulaDeslizante'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -328,7 +329,7 @@ export default function ListasComprasPage() {
   const [listaAcoes, setListaAcoes] = useState<ListaComMeta | null>(null)
 
   return (
-    <div className="min-h-screen pb-40 page-enter">
+    <div className="min-h-screen pb-40">
       {/* Header sticky */}
       <PageHeader
         title="Listas da Princesa"
@@ -344,13 +345,15 @@ export default function ListasComprasPage() {
 
       {/* Tabs */}
       <div className="px-4 pt-3 pb-1">
-        <div className="flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl">
+        <div className="relative flex gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-xl">
+          <PilulaDeslizante className="bg-white shadow-sm rounded-lg" />
           <button
             type="button"
             onClick={() => setAba('pendentes')}
-            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all duration-150
+            aria-pressed={aba === 'pendentes'}
+            className={`relative flex-1 py-2 rounded-lg text-xs font-semibold transition-all duration-150
                         ${aba === 'pendentes'
-                          ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                          ? 'text-gray-900 dark:text-white'
                           : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
           >
             Pendentes{ativas.length > 0 ? ` (${ativas.length})` : ''}
@@ -358,9 +361,10 @@ export default function ListasComprasPage() {
           <button
             type="button"
             onClick={() => setAba('concluidas')}
-            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all duration-150
+            aria-pressed={aba === 'concluidas'}
+            className={`relative flex-1 py-2 rounded-lg text-xs font-semibold transition-all duration-150
                         ${aba === 'concluidas'
-                          ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                          ? 'text-gray-900 dark:text-white'
                           : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
           >
             Arquivadas{arquivadas.length > 0 ? ` (${arquivadas.length})` : ''}
@@ -370,7 +374,7 @@ export default function ListasComprasPage() {
 
       {/* Listas ativas */}
       {aba === 'pendentes' && (
-        <div className="px-4 pt-3 space-y-3">
+        <div key={isLoading ? 'carregando' : 'pronto'} className={`px-4 pt-3 space-y-3 ${isLoading ? '' : 'cascata'}`}>
           {isLoading ? (
             <>
               <ListaCardSkeleton />
@@ -394,7 +398,7 @@ export default function ListasComprasPage() {
 
       {/* Listas arquivadas */}
       {aba === 'concluidas' && (
-        <div className="px-4 pt-3 space-y-3">
+        <div key={isLoading ? 'carregando' : 'pronto'} className={`px-4 pt-3 space-y-3 ${isLoading ? '' : 'cascata'}`}>
           {isLoading ? (
             <>
               <ListaCardSkeleton />

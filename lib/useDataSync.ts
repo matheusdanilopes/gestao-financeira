@@ -22,6 +22,11 @@ export type SyncStatus = 'fresh' | 'stale' | 'offline' | 'loading'
 
 export interface UseDataSyncReturn {
   status: SyncStatus
+  /**
+   * Ainda não há nada para mostrar nesta cacheKey (nem cache, nem rede). Diferente
+   * de status === 'loading', não volta a true ao reconectar com dados na tela.
+   */
+  primeiraCarga: boolean
   lastUpdated: Date | null
   isOnline: boolean
   refetch: () => Promise<void>
@@ -69,6 +74,7 @@ export function useDataSync({
   enabled = true,
 }: UseDataSyncOptions): UseDataSyncReturn {
   const [status, setStatus] = useState<SyncStatus>('loading')
+  const [temDados, setTemDados] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [isOnline, setIsOnline] = useState<boolean>(
     // No servidor o Node também tem `navigator`, mas sem `onLine`: compara com false
@@ -166,6 +172,7 @@ export function useDataSync({
         // Só repropaga para a UI se os dados mudaram
         if (changed) onDataRef.current?.(data)
       }
+      setTemDados(true)
       setStatus('fresh')
       setLastUpdated(new Date())
     } catch (err) {
@@ -300,8 +307,10 @@ export function useDataSync({
     const cached = readCache()
     if (cached !== null) {
       onDataRef.current?.(cached)
+      setTemDados(true)
       setStatus('stale')
     } else {
+      setTemDados(false)
       // Sem cache para este cacheKey: reseta para 'loading' para que a UI
       // exiba o skeleton enquanto aguarda o primeiro fetch (ex: troca de mês
       // sem cache — sem isso o status do mês anterior permanece 'fresh' e
@@ -339,5 +348,5 @@ export function useDataSync({
     await doFetch()
   }, [doFetch])
 
-  return { status, lastUpdated, isOnline, refetch }
+  return { status, primeiraCarga: status === 'loading' && !temDados, lastUpdated, isOnline, refetch }
 }

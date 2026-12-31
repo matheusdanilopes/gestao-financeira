@@ -26,6 +26,7 @@ import {
   filtrarComprados, ORDENS_COMPRADOS, ehOrdemComprados, type OrdemComprados,
 } from '@/lib/compradosMercado'
 import PageHeader, { PAGE_HEADER_PILL, PAGE_HEADER_PILL_ATIVA } from '@/components/PageHeader'
+import { SkeletonLinhas } from '@/components/Skeletons'
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -1268,7 +1269,7 @@ function InputAdicionar({
 export default function ListaMercadoPage() {
   const router = useRouter()
   const {
-    itens: todosItens,
+    itens: todosItens, primeiraCarga,
     adicionar, alterarQuantidade, editarNome, definirSetor,
     toggleComprado, restaurar, excluir, limparComprados,
     isOnline, pendingCount, pendingOps, syncStatus, flushQueue, clearPendingQueue,
@@ -1481,7 +1482,7 @@ export default function ListaMercadoPage() {
   const totalItens = pendentes.length + comprados.length
 
   return (
-    <div className="min-h-screen pb-40 page-enter">
+    <div className="min-h-screen pb-40">
       <PageHeader
         title="Lista de Mercado"
         subtitle={
@@ -1555,7 +1556,9 @@ export default function ListaMercadoPage() {
       </PageHeader>
 
       {/* Lista */}
-      {itens.length === 0 ? (
+      {primeiraCarga && itens.length === 0 ? (
+        <div className="mx-4 mt-2"><SkeletonLinhas linhas={8} /></div>
+      ) : itens.length === 0 ? (
         <EmptyState
           icon={isOnline ? ShoppingBasket : WifiOff}
           iconClassName={isOnline ? 'text-green-500' : 'text-amber-500'}

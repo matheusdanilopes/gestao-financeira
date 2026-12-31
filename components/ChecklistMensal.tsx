@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import EmptyState from '@/components/EmptyState'
+import ValorAnimado from '@/components/ValorAnimado'
+import { SkeletonDespesas } from '@/components/Skeletons'
 import { BottomSheet } from '@/components/BottomSheet'
 import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { useToast } from '@/components/ToastProvider'
@@ -228,7 +230,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
     return data || []
   }, [mesRefStr])
 
-  const { isOnline, refetch } = useGlobalSync({
+  const { isOnline, refetch, primeiraCarga } = useGlobalSync({
     cacheKey: `checklist:${mesRefStr}`,
     tables: ['planejamento'],
     fetcher: fetcherItens,
@@ -967,8 +969,10 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
     )
   }
 
+  if (primeiraCarga) return <SkeletonDespesas />
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 cascata">
 
       {/* Alertas inline de vencimento próximo */}
       {(() => {
@@ -1008,17 +1012,17 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
         <div className="grid grid-cols-3 gap-2 mb-3.5">
           <div className="bg-gray-50 rounded-2xl px-1 py-2.5 text-center">
             <p className="text-xs font-semibold text-gray-500 mb-0.5">Previsto</p>
-            <p className="text-[13px] font-bold text-gray-800 whitespace-nowrap leading-tight num">{formatBRL(totalPrevisto)}</p>
+            <p className="text-[13px] font-bold text-gray-800 whitespace-nowrap leading-tight num"><ValorAnimado valor={totalPrevisto} /></p>
           </div>
           <div className="bg-primary-50 rounded-2xl px-1 py-2.5 text-center">
             <p className="text-xs font-semibold text-primary-500 mb-0.5">Pago</p>
-            <p className="text-[13px] font-bold text-primary-700 whitespace-nowrap leading-tight num">{formatBRL(totalPago)}</p>
+            <p className="text-[13px] font-bold text-primary-700 whitespace-nowrap leading-tight num"><ValorAnimado valor={totalPago} /></p>
           </div>
           <div className={`rounded-2xl px-1 py-2.5 text-center ${totalPendente <= 0.009 ? 'bg-green-50' : 'bg-red-50'}`}>
             <p className={`text-xs font-semibold mb-0.5 ${totalPendente <= 0.009 ? 'text-green-500' : 'text-red-500'}`}>A pagar</p>
             {totalPendente <= 0.009
               ? <p className="text-xs font-bold text-green-600 leading-tight">Quitado</p>
-              : <p className="text-[13px] font-bold text-red-600 whitespace-nowrap leading-tight num">{formatBRL(totalPendente)}</p>
+              : <p className="text-[13px] font-bold text-red-600 whitespace-nowrap leading-tight num"><ValorAnimado valor={totalPendente} /></p>
             }
           </div>
         </div>

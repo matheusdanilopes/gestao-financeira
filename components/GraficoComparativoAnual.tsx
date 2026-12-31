@@ -244,7 +244,7 @@ export default function GraficoComparativoAnual({ ano, ativo = true }: Props) {
     : null
 
   return (
-    <div>
+    <div className="content-enter">
       <div className="flex items-end justify-between mb-4 gap-3">
         <div>
           <p className="text-xs font-semibold text-gray-500 mb-0.5">

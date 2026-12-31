@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import EmptyState from '@/components/EmptyState'
+import ValorAnimado from '@/components/ValorAnimado'
+import { SkeletonInvestimentos } from '@/components/Skeletons'
 import { BottomSheet } from '@/components/BottomSheet'
 import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { useToast } from '@/components/ToastProvider'
@@ -120,7 +122,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
   }, [mesRefStr])
 
   // Sincronização automática: Realtime + polling 45s + cache localStorage
-  const { isOnline, refetch } = useGlobalSync({
+  const { isOnline, refetch, primeiraCarga } = useGlobalSync({
     cacheKey: `investimentos:${mesRefStr}`,
     tables: ['investimentos', 'investimentos_aportes'],
     fetcher: fetcherInvestimentos,
@@ -444,8 +446,10 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
 
   const progressoGeralPct = totalMeta > 0 ? Math.min((totalAportadoGeral / totalMeta) * 100, 100) : 0
 
+  if (primeiraCarga) return <SkeletonInvestimentos />
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 cascata">
 
       {/* Resumo */}
       <div className="bg-white rounded-3xl shadow-soft p-4">
@@ -456,7 +460,7 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-gray-500 mb-0.5">{receitasInvestimento > 0 ? 'Base para investir' : 'Saldo atual'}</p>
             <p className={`text-base font-bold num ${saldo >= 0 ? 'text-gray-800' : 'text-red-600'}`}>
-              {formatBRL(saldo)}
+              <ValorAnimado valor={saldo} />
             </p>
             {receitasInvestimento > 0 && (
               <p className="text-xs text-gray-500 tabular-nums mt-0.5">
@@ -467,13 +471,13 @@ export default function InvestimentosMensal({ mesSelecionado, saldo, saldoPrevis
           <div className="bg-violet-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-violet-600 mb-0.5">Meta prevista</p>
             <p className={`text-base font-bold num ${totalMetaPrevisto >= 0 ? 'text-violet-700' : 'text-red-600'}`}>
-              {formatBRL(totalMetaPrevisto)}
+              <ValorAnimado valor={totalMetaPrevisto} />
             </p>
             <p className="text-xs text-violet-600 tabular-nums mt-0.5">{totalPercentual.toFixed(0)}% do previsto</p>
           </div>
           <div className="bg-emerald-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-emerald-500 mb-0.5">Total aportado</p>
-            <p className="text-base font-bold text-emerald-700 num">{formatBRL(totalAportadoGeral)}</p>
+            <p className="text-base font-bold text-emerald-700 num"><ValorAnimado valor={totalAportadoGeral} /></p>
           </div>
           <div className="bg-gray-50 rounded-2xl p-3 text-center">
             <p className="text-xs font-semibold text-gray-500 mb-0.5">Restante</p>

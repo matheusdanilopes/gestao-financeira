@@ -25,9 +25,9 @@ async function getUsuario(): Promise<string | null> {
   return user?.email ?? null
 }
 
-export function useHistoricoCompras() {
+export function useHistoricoCompras({ carregarAoAbrir = false } = {}) {
   const [historico, setHistorico] = useState<RegistroCompra[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(carregarAoAbrir)
   const [error, setError] = useState<string | null>(null)
 
   const buscar = useCallback(async (inicio?: string, fim?: string) => {

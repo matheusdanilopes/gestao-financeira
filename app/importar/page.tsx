@@ -542,7 +542,7 @@ export default function ImportarPage() {
   const handleDragLeave = useCallback(() => setArrastando(false), [])
 
   return (
-    <div className="min-h-screen bg-gray-50 page-content page-bottom-safe page-enter">
+    <div className="min-h-screen bg-gray-50 page-content page-bottom-safe">
       <PageHeader
         title="Importar fatura"
         subtitle="Selecione o cartão e faça upload do arquivo"
