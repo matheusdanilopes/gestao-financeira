@@ -228,6 +228,8 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
   const [totalFatura, setTotalFatura] = useState('')
   const [dataPagamentoFatura, setDataPagamentoFatura] = useState('')
 
+  const [vencimentoFatura, setVencimentoFatura] = useState('')
+
   const mesRefStr = format(startOfMonth(mesSelecionado), 'yyyy-MM-dd')
 
   const fetcherItens = useCallback(async () => {
@@ -450,6 +452,59 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
         return original ? { ...i, pago: original.pago, valor_real: original.valor_real, data_pagamento: original.data_pagamento } : i
       }))
       showToast('Erro ao desfazer pagamento da fatura', 'erro')
+    }
+  }
+
+  function abrirModalVencimentoFatura(tipoCartao: TipoCartao, grupo: ItemPlanejamento[]) {
+    // Parte da lista completa: com o filtro "Pendentes" ativo, `grupo` não traz os
+    // cartões já pagos, e a data precisa valer para a fatura inteira.
+    const itensFatura = itens.filter(i => i.categoria === grupo[0].categoria && tipoCartaoPorItem(i.item) === tipoCartao)
+    const datas = grupo.map(i => i.data_vencimento).filter((d): d is string => !!d).sort()
+    setGrupoFatura({ tipoCartao, itens: itensFatura })
+    setVencimentoFatura(datas[0] ?? mesRefStr)
+    setAplicarFuturos(false)
+    setModalAberto('vencimentoFatura')
+  }
+
+  /** A fatura vence num dia só: grava a mesma data em todos os cartões do grupo. */
+  async function salvarVencimentoFatura() {
+    if (!grupoFatura) return
+    if (!vencimentoFatura) { showToast('Informe a data de vencimento', 'erro'); return }
+    const { tipoCartao, itens: grupo } = grupoFatura
+    const novaData = vencimentoFatura
+    const tambemFuturos = aplicarFuturos
+    const ids = grupo.map(i => i.id)
+    const nomeCartao = labelsCartao[tipoCartao]
+
+    setModalAberto(null)
+    setGrupoFatura(null)
+    setAplicarFuturos(false)
+    setItens(prev => prev.map(i => ids.includes(i.id) ? { ...i, data_vencimento: novaData } : i))
+
+    const { error } = await supabase.from('planejamento').update({ data_vencimento: novaData }).in('id', ids)
+    if (error) {
+      setItens(prev => prev.map(i => {
+        const original = grupo.find(g => g.id === i.id)
+        return original ? { ...i, data_vencimento: original.data_vencimento } : i
+      }))
+      showToast('Erro ao alterar o vencimento da fatura', 'erro')
+      return
+    }
+    log('editar', 'planejamento', `Vencimento da fatura ${nomeCartao} alterado para ${format(parseISO(novaData), 'dd/MM/yyyy')} (${ids.length} cartões)`)
+
+    if (!tambemFuturos) { showToast('Vencimento da fatura atualizado'); return }
+    try {
+      const alterados = await Promise.all(grupo.map(i => atualizarRegistrosFuturos(
+        'planejamento',
+        { item: i.item, responsavel: i.responsavel },
+        mesSelecionado,
+        {},
+        (mes) => ({ data_vencimento: ajustarVencimentoParaMes(novaData, mes, mesSelecionado) })
+      )))
+      const total = alterados.reduce((acc, n) => acc + n, 0)
+      showToast(total > 0 ? `Vencimento atualizado (e ${total} ocorrência(s) futura(s))` : 'Vencimento da fatura atualizado')
+    } catch {
+      showToast('Vencimento atualizado, mas houve erro ao aplicar aos meses futuros', 'erro')
     }
   }
 
@@ -969,16 +1024,24 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
             </div>
           )}
           {!expandido && (
-            <ul className="mt-2.5 space-y-2">
+            <ul className="mt-1.5">
               {grupo.map(i => (
-                <li key={i.id} className="flex items-center gap-2 text-[13px]">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${estiloResponsavel(i.responsavel).ponto}`} />
-                  <span className="text-gray-700 truncate">{nomeNaFatura(i.item, nomeCartao)}</span>
-                  {i.pago && !todosPagos && <StatusBadge status="Paga" />}
-                  <span className="ml-auto shrink-0 text-xs text-gray-500 num">
-                    {totalEfetivo > 0 ? `${Math.round((valorEfetivo(i) / totalEfetivo) * 100)}%` : ''}
-                  </span>
-                  <span className="w-24 shrink-0 text-right font-semibold text-gray-800 num">{formatBRL(valorEfetivo(i))}</span>
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    disabled={!isOnline}
+                    onClick={() => abrirModalEditar(i)}
+                    aria-label={`Editar ${nomeNaFatura(i.item, nomeCartao)}, ${formatBRL(valorEfetivo(i))}`}
+                    className="w-full min-h-[40px] flex items-center gap-2 text-[13px] text-left rounded-xl enabled:hover:bg-gray-50 enabled:active:bg-gray-100 dark:enabled:hover:bg-white/[0.06] dark:enabled:active:bg-white/[0.06] transition-colors"
+                  >
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${estiloResponsavel(i.responsavel).ponto}`} />
+                    <span className="text-gray-700 truncate">{nomeNaFatura(i.item, nomeCartao)}</span>
+                    {i.pago && !todosPagos && <StatusBadge status="Paga" />}
+                    <span className="ml-auto shrink-0 text-xs text-gray-500 num">
+                      {totalEfetivo > 0 ? `${Math.round((valorEfetivo(i) / totalEfetivo) * 100)}%` : ''}
+                    </span>
+                    <span className="w-24 shrink-0 text-right font-semibold text-gray-800 num">{formatBRL(valorEfetivo(i))}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -996,12 +1059,21 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
         {isOnline && (
           <div className="px-4 pb-3.5">
             {!todosPagos ? (
-              <button
-                onClick={() => abrirModalPagarFatura(tipoCartao, pendentes)}
-                className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-green-50 text-green-600 text-xs font-bold hover:bg-green-100 active:bg-green-200 transition"
-              >
-                <CheckCircle2 className="w-4 h-4" /> {algunsPagos ? 'Pagar restante da fatura' : 'Pagar fatura completa'}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => abrirModalPagarFatura(tipoCartao, pendentes)}
+                  className="flex-1 min-w-0 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-green-50 text-green-600 text-xs font-bold hover:bg-green-100 active:bg-green-200 transition"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" /> {algunsPagos ? 'Pagar restante' : 'Pagar fatura'}
+                </button>
+                <button
+                  onClick={() => abrirModalVencimentoFatura(tipoCartao, grupo)}
+                  className="shrink-0 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-semibold hover:bg-gray-200 transition"
+                  aria-label={`Alterar vencimento da fatura ${nomeCartao}`}
+                >
+                  <Calendar className="w-4 h-4" /> Vencimento
+                </button>
+              </div>
             ) : (
               <button
                 onClick={() => desfazerFatura(tipoCartao, grupo)}
@@ -1287,6 +1359,43 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
           <div className="flex gap-3">
             <button onClick={() => { setModalAberto(null); setGrupoFatura(null); setTotalFatura('') }} className={BTN_CANCELAR}>Cancelar</button>
             <button onClick={confirmarPagarFatura} className={BTN_PRIMARIO}>Confirmar</button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {/* Modal: vencimento único da fatura */}
+      {modalAberto === 'vencimentoFatura' && grupoFatura && (
+        <BottomSheet variante="dialogo" onClose={() => { setModalAberto(null); setGrupoFatura(null) }}>
+          <h3 className="text-lg font-bold mb-1">Vencimento da fatura {labelsCartao[grupoFatura.tipoCartao]}</h3>
+          <p className="text-sm text-gray-500 mb-4">
+            A data vale para os {grupoFatura.itens.length} cartões desta fatura.
+            {new Set(grupoFatura.itens.map(i => i.data_vencimento)).size > 1 && ' Hoje eles têm vencimentos diferentes.'}
+          </p>
+          <label className={LABEL} htmlFor="vencimento-fatura">Data de vencimento</label>
+          <input
+            id="vencimento-fatura"
+            type="date"
+            value={vencimentoFatura}
+            onChange={(e) => setVencimentoFatura(e.target.value)}
+            className={`${CAMPO} mb-4`}
+          />
+          <div className="bg-gray-50 rounded-xl p-3 mb-5">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aplicarFuturos}
+                onChange={(e) => setAplicarFuturos(e.target.checked)}
+                className="w-4 h-4 rounded accent-primary-600"
+              />
+              Aplicar também aos meses futuros
+            </label>
+            <p className="text-xs text-gray-400 mt-1">
+              Mantém o mesmo dia em cada mês, adiando para o próximo dia útil quando cair em fim de semana ou feriado nacional.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button onClick={() => { setModalAberto(null); setGrupoFatura(null) }} className={BTN_CANCELAR}>Cancelar</button>
+            <button onClick={salvarVencimentoFatura} className={BTN_PRIMARIO}>Salvar</button>
           </div>
         </BottomSheet>
       )}
