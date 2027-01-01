@@ -903,8 +903,8 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
               )}
             </div>
 
-            {/* Ação de pagamento */}
-            {isOnline && (
+            {/* Ação de pagamento — dentro de uma fatura não há: ela é paga (e desfeita) inteira */}
+            {isOnline && !nomeFatura && (
               <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
                 {!item.pago ? (
                   <button
@@ -1048,7 +1048,7 @@ export default function ChecklistMensal({ mesSelecionado, autoOpen }: Props) {
           )}
         </div>
 
-        {/* Expandido: cada cartão com as próprias ações (editar, pagar, excluir). O bloco
+        {/* Expandido: detalhe de cada cartão (editar, excluir). O bloco
             recuado sobre o fundo roxo separa estas linhas das demais despesas da lista. */}
         {expandido && (
           <div className="mx-4 mb-3 rounded-2xl overflow-hidden bg-white border border-purple-200 dark:border-purple-500/30 divide-y divide-gray-100">
