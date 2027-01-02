@@ -1,9 +1,7 @@
 import webpush from 'web-push'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { nomeDoUsuario } from './notificacoes'
-import { criarSupabaseServer } from './supabaseServer'
 import { notificarTelegramExceto } from './telegram/notificacoes'
-
-type SupabaseServer = ReturnType<typeof criarSupabaseServer>
 
 export type ItemNotificacao = {
   nome: string
@@ -11,8 +9,53 @@ export type ItemNotificacao = {
   unit: string
 }
 
+/** Push para todos, menos quem fez a ação. Remove as inscrições que expiraram. */
+async function enviarPushExceto(
+  supabase: SupabaseClient,
+  deUsuario: string,
+  aviso: { title: string; body: string; url: string; tag: string }
+) {
+  const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
+  const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY ?? ''
+  const VAPID_EMAIL = process.env.VAPID_EMAIL ?? 'mailto:admin@gestaofinanceira.app'
+  if (!VAPID_PUBLIC || !VAPID_PRIVATE) return
+
+  webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC, VAPID_PRIVATE)
+
+  const { data: subs } = await supabase
+    .from('push_subscriptions')
+    .select('*')
+    .neq('usuario', deUsuario)
+
+  if (!subs?.length) return
+
+  const payload = JSON.stringify({ ...aviso, requireInteraction: false })
+
+  const results = await Promise.allSettled(
+    subs.map((sub: { usuario: string; subscription: webpush.PushSubscription }) =>
+      webpush.sendNotification(sub.subscription, payload, {
+        urgency: 'normal',
+        TTL: 3600,
+      })
+    )
+  )
+
+  const expiradas = subs
+    .filter((_: unknown, i: number) => {
+      const r = results[i]
+      if (r.status !== 'rejected') return false
+      const status = (r.reason as { statusCode?: number })?.statusCode
+      return status === 410 || status === 404
+    })
+    .map((sub: { usuario: string }) => sub.usuario)
+
+  if (expiradas.length) {
+    await supabase.from('push_subscriptions').delete().in('usuario', expiradas)
+  }
+}
+
 export async function notificarListaMercadoServer(
-  supabase: SupabaseServer,
+  supabase: SupabaseClient,
   items: ItemNotificacao[],
   deUsuario: string
 ) {
@@ -47,56 +90,52 @@ export async function notificarListaMercadoServer(
 
     await notificarTelegramExceto('mercado', deUsuario, { titulo: title, corpo: body, caminho: '/lista-mercado' })
 
-    const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
-    const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY ?? ''
-    const VAPID_EMAIL = process.env.VAPID_EMAIL ?? 'mailto:admin@gestaofinanceira.app'
-    if (!VAPID_PUBLIC || !VAPID_PRIVATE) return
-
-    webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC, VAPID_PRIVATE)
-
-    const { data: subs } = await supabase
-      .from('push_subscriptions')
-      .select('*')
-      .neq('usuario', deUsuario)
-
-    if (!subs?.length) return
-
-    const payload = JSON.stringify({
+    await enviarPushExceto(supabase, deUsuario, {
       title,
       body,
       url: notifId ? `/lista-mercado?notif=${notifId}` : '/lista-mercado',
       tag: 'lista-mercado-novo-item',
-      requireInteraction: false,
     })
+  } catch {
+    // Notification failure is non-fatal
+  }
+}
 
-    const results = await Promise.allSettled(
-      subs.map((sub: { usuario: string; subscription: webpush.PushSubscription }) =>
-        webpush.sendNotification(sub.subscription, payload, {
-          urgency: 'normal',
-          TTL: 3600,
-        })
-      )
-    )
+/** Mesmo aviso de `notificarWishlist` (lib/notificacoes.ts), para rotas sem navegador. */
+export async function notificarWishlistServer(
+  supabase: SupabaseClient,
+  item: { id: string; nome: string },
+  deUsuario: string
+) {
+  const nome = nomeDoUsuario(deUsuario)
+  const title = `${nome} adicionou na Wishlist`
+  try {
+    const { data: rows } = await supabase
+      .from('notificacoes')
+      .insert([{
+        de_usuario: deUsuario,
+        nome_usuario: nome,
+        acao: 'wishlist_novo_item',
+        descricao: `${nome} adicionou um novo desejo na Wishlist`,
+        valor: null,
+        metadata: { wishlist_item_id: item.id, nome_item: item.nome },
+      }])
+      .select('id')
 
-    const expiradas = subs
-      .filter((_: unknown, i: number) => {
-        const r = results[i]
-        if (r.status !== 'rejected') return false
-        const status = (r.reason as { statusCode?: number })?.statusCode
-        return status === 410 || status === 404
-      })
-      .map((sub: { usuario: string }) => sub.usuario)
+    const notifId: string = rows?.[0]?.id ?? ''
+    const caminho = `/wishlist?${notifId ? `notif=${notifId}&` : ''}ordem=mais-novo`
 
-    if (expiradas.length) {
-      await supabase.from('push_subscriptions').delete().in('usuario', expiradas)
-    }
+    await notificarTelegramExceto('wishlist', deUsuario, { titulo: title, corpo: item.nome, caminho })
+    await enviarPushExceto(supabase, deUsuario, {
+      title, body: item.nome, url: caminho, tag: notifId || 'wishlist',
+    })
   } catch {
     // Notification failure is non-fatal
   }
 }
 
 export async function registrarHistoricoServer(
-  supabase: SupabaseServer,
+  supabase: SupabaseClient,
   params: {
     item_id: string | null
     action: 'created' | 'updated' | 'deleted' | 'checked' | 'unchecked'

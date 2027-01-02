@@ -1,0 +1,267 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "gestor da casa",
+      "intents": [
+        {
+          "name": "AdicionarMercadoIntent",
+          "slots": [
+            {
+              "name": "itens",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "adicionar {itens} na lista de compras",
+            "adicionar {itens} na lista de mercado",
+            "adicionar {itens} na lista",
+            "adiciona {itens} na lista de compras",
+            "adiciona {itens} na lista de mercado",
+            "adiciona {itens} na lista",
+            "adicione {itens} na lista de compras",
+            "adicione {itens} na lista de mercado",
+            "adicione {itens} na lista",
+            "colocar {itens} na lista de compras",
+            "colocar {itens} na lista de mercado",
+            "colocar {itens} na lista",
+            "coloca {itens} na lista de compras",
+            "coloca {itens} na lista de mercado",
+            "coloca {itens} na lista",
+            "coloque {itens} na lista de compras",
+            "coloque {itens} na lista de mercado",
+            "coloque {itens} na lista",
+            "incluir {itens} na lista de compras",
+            "incluir {itens} na lista de mercado",
+            "incluir {itens} na lista",
+            "anotar {itens} na lista de compras",
+            "anotar {itens} na lista de mercado",
+            "anotar {itens} na lista",
+            "anota {itens} na lista de compras",
+            "anota {itens} na lista de mercado",
+            "anota {itens} na lista",
+            "botar {itens} na lista de compras",
+            "botar {itens} na lista de mercado",
+            "botar {itens} na lista",
+            "bota {itens} na lista de compras",
+            "bota {itens} na lista de mercado",
+            "bota {itens} na lista",
+            "põe {itens} na lista de compras",
+            "põe {itens} na lista de mercado",
+            "põe {itens} na lista",
+            "adicionar {itens}",
+            "adiciona {itens}",
+            "adicione {itens}",
+            "colocar {itens}",
+            "coloca {itens}",
+            "coloque {itens}",
+            "incluir {itens}",
+            "anotar {itens}",
+            "anota {itens}",
+            "botar {itens}",
+            "bota {itens}",
+            "põe {itens}",
+            "adicionar na lista de compras {itens}",
+            "colocar na lista de compras {itens}",
+            "adicionar item na lista de compras",
+            "adicionar na lista de compras"
+          ]
+        },
+        {
+          "name": "AdicionarWishlistIntent",
+          "slots": [
+            {
+              "name": "desejo",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "adicionar {desejo} na lista de desejos",
+            "adicionar {desejo} na wishlist",
+            "adicionar {desejo} nos desejos",
+            "adiciona {desejo} na lista de desejos",
+            "adiciona {desejo} na wishlist",
+            "adiciona {desejo} nos desejos",
+            "adicione {desejo} na lista de desejos",
+            "adicione {desejo} na wishlist",
+            "adicione {desejo} nos desejos",
+            "colocar {desejo} na lista de desejos",
+            "colocar {desejo} na wishlist",
+            "colocar {desejo} nos desejos",
+            "coloca {desejo} na lista de desejos",
+            "coloca {desejo} na wishlist",
+            "coloca {desejo} nos desejos",
+            "coloque {desejo} na lista de desejos",
+            "coloque {desejo} na wishlist",
+            "coloque {desejo} nos desejos",
+            "incluir {desejo} na lista de desejos",
+            "incluir {desejo} na wishlist",
+            "incluir {desejo} nos desejos",
+            "anotar {desejo} na lista de desejos",
+            "anotar {desejo} na wishlist",
+            "anotar {desejo} nos desejos",
+            "anota {desejo} na lista de desejos",
+            "anota {desejo} na wishlist",
+            "anota {desejo} nos desejos",
+            "botar {desejo} na lista de desejos",
+            "botar {desejo} na wishlist",
+            "botar {desejo} nos desejos",
+            "bota {desejo} na lista de desejos",
+            "bota {desejo} na wishlist",
+            "bota {desejo} nos desejos",
+            "põe {desejo} na lista de desejos",
+            "põe {desejo} na wishlist",
+            "põe {desejo} nos desejos",
+            "adicionar na lista de desejos {desejo}",
+            "adicionar na wishlist {desejo}",
+            "adicionar um desejo",
+            "adicionar na lista de desejos",
+            "adicionar na wishlist"
+          ]
+        },
+        {
+          "name": "ListarMercadoIntent",
+          "slots": [],
+          "samples": [
+            "o que tem na lista de compras",
+            "o que tem na lista de mercado",
+            "o que tem na lista",
+            "o que está na lista de compras",
+            "o que está na lista de mercado",
+            "o que está na lista",
+            "quais itens estão na lista de compras",
+            "quais itens estão na lista de mercado",
+            "quais itens estão na lista",
+            "quantos itens tem na lista de compras",
+            "quantos itens tem na lista de mercado",
+            "quantos itens tem na lista",
+            "ler a lista de compras",
+            "ler a lista",
+            "ler lista de compras",
+            "me diga a lista de compras",
+            "qual é a lista de compras",
+            "o que falta comprar",
+            "o que preciso comprar",
+            "o que tem para comprar",
+            "lista de compras",
+            "lista de mercado"
+          ]
+        },
+        {
+          "name": "ListarWishlistIntent",
+          "slots": [],
+          "samples": [
+            "o que tem na lista de desejos",
+            "o que tem na wishlist",
+            "o que tem nos desejos",
+            "o que está na lista de desejos",
+            "o que está na wishlist",
+            "o que está nos desejos",
+            "quais itens estão na lista de desejos",
+            "quais itens estão na wishlist",
+            "quais itens estão nos desejos",
+            "quantos itens tem na lista de desejos",
+            "quantos itens tem na wishlist",
+            "quantos itens tem nos desejos",
+            "ler a lista de desejos",
+            "ler a wishlist",
+            "me diga a lista de desejos",
+            "qual é a lista de desejos",
+            "quais são os desejos",
+            "lista de desejos"
+          ]
+        },
+        {
+          "name": "VerificarItemIntent",
+          "slots": [
+            {
+              "name": "item",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "tem {item} na lista de compras",
+            "tem {item} na lista de mercado",
+            "tem {item} na lista",
+            "tem {item} na lista de desejos",
+            "tem {item} na wishlist",
+            "se tem {item} na lista de compras",
+            "se tem {item} na lista de mercado",
+            "se tem {item} na lista",
+            "se tem {item} na lista de desejos",
+            "se tem {item} na wishlist",
+            "já tem {item} na lista",
+            "verificar se tem {item}",
+            "verifica se tem {item}",
+            "procurar {item} na lista"
+          ]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": [
+            "só isso",
+            "mais nada",
+            "nada mais"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        }
+      ],
+      "types": []
+    },
+    "dialog": {
+      "delegationStrategy": "SKILL_RESPONSE",
+      "intents": [
+        {
+          "name": "AdicionarMercadoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "itens",
+              "type": "AMAZON.SearchQuery",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "AdicionarWishlistIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "desejo",
+              "type": "AMAZON.SearchQuery",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
