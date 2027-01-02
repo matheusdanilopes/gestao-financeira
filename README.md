@@ -61,6 +61,25 @@ O mesmo agente de IA do chat do app responde pelo Telegram, por texto ou áudio,
 
 O webhook (`/api/telegram/webhook`) é registrado automaticamente quando a tela de Configurações é aberta em produção, com um segredo derivado do token. Para fixar outra URL, defina `TELEGRAM_WEBHOOK_URL`. Comandos no bot: `/ajuda`, `/nova` e `/desvincular`.
 
+## Alexa: lista de mercado e Wishlist
+
+Uma skill própria da Alexa consulta e registra itens no **Mercado** ("lista de compras") e na **Wishlist** ("lista de desejos"). Ela não lê dados financeiros: qualquer pessoa perto do Echo ouve a resposta. Também não distingue quem fala — o item fica sem autor no Mercado e como "Conjunto" na Wishlist, e o aviso vai para todos em nome da Alexa.
+
+- "Alexa, peça para **gestor da casa** adicionar dois leites e café na lista de compras"
+- "Alexa, peça para **gestor da casa** adicionar um fone na lista de desejos"
+- "Alexa, pergunte para **gestor da casa** o que tem na lista de compras" / "se tem arroz na lista"
+- "Alexa, abrir **gestor da casa**" e ir falando os itens, até dizer "não" ou "só isso".
+
+Sem o nome da skill na frase, a Alexa usa a lista de compras dela mesma, não a do app. Um item que já está na lista não é duplicado: se a quantidade for dita, ela é atualizada; se estava marcado como comprado, volta para a lista. Ao ditar vários itens, diga "e" entre eles ("arroz e feijão e café"), porque a transcrição não traz vírgulas.
+
+1. **Skill:** em [developer.amazon.com/alexa/console/ask](https://developer.amazon.com/alexa/console/ask), entre com a **mesma conta Amazon do Echo** e crie uma skill em **Português (BR)**, modelo *Custom*, hospedagem *Provision your own*.
+2. **Modelo:** em *Interaction Model → JSON Editor*, cole `alexa/modelo-pt-BR.json`, salve e faça o *Build*. O nome de invocação pode ser trocado ali.
+3. **Endpoint:** em *Endpoint → HTTPS*, informe `https://<domínio do app>/api/alexa`. Num domínio `.vercel.app`, escolha a opção do certificado **wildcard**.
+4. **Vercel:** cadastre `ALEXA_SKILL_ID` (o *Skill ID* `amzn1.ask.skill...`) em Production e faça o redeploy. `SUPABASE_SERVICE_ROLE_KEY` também é necessária.
+5. **Ativar:** na aba *Test*, mude para **Development**. Não precisa publicar: a skill já funciona nos Echos dessa conta. Para outra conta Amazon, use o *Beta Test*.
+
+O endpoint só aceita requisições assinadas pela Amazon e dessa skill (`lib/alexa/verificacao.ts`).
+
 ## Notificações pelo Telegram
 
 Quem conectou o Telegram também recebe por lá os avisos do app, com um botão **Abrir no app** que leva à tela certa:
