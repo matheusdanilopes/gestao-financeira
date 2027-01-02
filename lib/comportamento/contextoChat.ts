@@ -13,6 +13,7 @@
 
 import type { ResultadoAnalise } from './tipos'
 import { rotuloJanela } from './tipos'
+import { notasForaDaMedia } from './documento'
 
 /** Começo do contexto: identifica, no histórico, a pergunta que levou a análise. */
 export const MARCA_CONTEXTO_ANALISE = 'ANÁLISE DO FIN'
@@ -59,7 +60,7 @@ export function contextoAnaliseParaChat(r: ResultadoAnalise): string {
       : '',
     a.padroes.length ? 'Descobertas: ' + a.padroes.map(x => `${x.titulo} (${x.destaque}): ${x.descricao}`).join(' ') : '',
     `Médias por mês: receita ${brl(m.resumo.receitaMedia)}, gasto ${brl(m.resumo.gastoMedio)}, ` +
-      `${m.resumo.saldoMedio >= 0 ? 'sobra' : 'falta'} ${brl(Math.abs(m.resumo.saldoMedio))}; ${m.resumo.mesesNoVermelho} meses no vermelho.`,
+      `${m.resumo.saldoMedio >= 0 ? 'sobra' : 'falta'} ${brl(Math.abs(m.resumo.saldoMedio))}; ${m.resumo.mesesNoVermelho} meses no vermelho. ${notasForaDaMedia(m).join(' ')}`.trim(),
     a.perfil.nome ? `Perfil: ${a.perfil.nome}. ${a.perfil.descricao}`.trim() : '',
     a.riscos.length ? 'Riscos: ' + a.riscos.map(x => `${x.titulo}: ${x.descricao}`).join(' ') : '',
     a.metas.length ? 'Metas: ' + a.metas.map(x => `${x.meta} — ${x.alvo} (${x.prazo})`).join('; ') : '',

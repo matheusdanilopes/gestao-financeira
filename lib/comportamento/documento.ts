@@ -6,7 +6,7 @@
 import { formatBRL } from '@/lib/format'
 import { formatarMes } from '@/lib/relatoriosFormat'
 import type { DocumentoRelatorio } from '@/lib/relatorioDocumento'
-import type { ResultadoAnalise } from './tipos'
+import type { MetricasComportamento, ResultadoAnalise } from './tipos'
 import { OBJETIVOS_ANALISE, PESOS_SAUDE, rotuloFaturaFoco } from './tipos'
 
 const NIVEL: Record<string, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' }
@@ -22,12 +22,78 @@ export function rotuloEscopo(escopo: string): string {
   return escopo === 'casal' ? 'Casal' : escopo
 }
 
+/** O quadro "entra − sai = sobra": o mês em foco ou a média dos meses fechados. */
+export interface Cenario {
+  titulo: string
+  subtitulo: string
+  entra: number
+  cartao: number
+  contas: number
+  saldo: number
+  /** O que ficou fora da conta (ou pesa nela uma vez só) e por quê. */
+  notas: string[]
+}
+
+/** null sem receita lançada: não há "sobra" para mostrar. */
+export function montarCenario(m: MetricasComportamento): Cenario | null {
+  const fechados = m.mensal.filter(x => !x.parcial)
+  const extraordinarios = m.resumo.gastosExtraordinarios ?? []
+  const f = m.mesFoco
+  if (f) {
+    if (!f.receita || !f.saldo) return null
+    const investida = f.receitaInvestida?.atual ?? 0
+    return {
+      titulo: rotuloMesIso(f.mes),
+      subtitulo: 'O que entrou e o que saiu no mês',
+      entra: f.receita.atual,
+      cartao: f.faturas.atual,
+      contas: f.contas.atual,
+      saldo: f.saldo.atual,
+      notas: [
+        ...(investida > 0 ? [`Fora desta conta: ${formatBRL(investida)} de receita que você destinou a investimentos.`] : []),
+        ...extraordinarios.filter(g => g.mes === f.mes).map(g => `As contas incluem ${g.item} (${formatBRL(g.valor)}), um gasto único.`),
+      ],
+    }
+  }
+  if (fechados.length === 0 || m.resumo.receitaMedia <= 0) return null
+  const cartao = Math.round((fechados.reduce((s, x) => s + x.gastoCartao, 0) / fechados.length) * 100) / 100
+  const investida = fechados.reduce((s, x) => s + (x.receitaInvestida ?? 0), 0)
+  const n = m.resumo.mesesNoVermelho
+  return {
+    titulo: 'Seu mês normal',
+    subtitulo: fechados.length === 1
+      ? rotuloMesIso(fechados[0].mes)
+      : `Média de ${fechados.length} meses, de ${rotuloMesIso(fechados[0].mes)} a ${rotuloMesIso(fechados[fechados.length - 1].mes)}`,
+    entra: m.resumo.receitaMedia,
+    cartao,
+    // Pela diferença: as médias arredondadas em separado deixariam a conta 1 centavo fora.
+    contas: m.resumo.receitaMedia - cartao - m.resumo.saldoMedio,
+    saldo: m.resumo.saldoMedio,
+    notas: [
+      n === 0 ? 'Nenhum mês fechou no vermelho.' : `${n} de ${fechados.length} meses fecharam no vermelho.`,
+      ...notasForaDaMedia(m, investida),
+    ],
+  }
+}
+
+/** O que o app deixou fora das médias, para a pessoa não ter de descobrir sozinha. */
+export function notasForaDaMedia(
+  m: MetricasComportamento,
+  investida = m.mensal.filter(x => !x.parcial).reduce((s, x) => s + (x.receitaInvestida ?? 0), 0),
+): string[] {
+  return [
+    ...(investida > 0 ? [`Fora da média: ${formatBRL(investida)} de receita que você destinou a investimentos no período.`] : []),
+    ...(m.resumo.gastosExtraordinarios ?? []).map(g => `Fora da média: ${g.item}, ${formatBRL(g.valor)} em ${rotuloMesIso(g.mes)}, um gasto único.`),
+  ]
+}
+
 export function montarDocumentoAnalise(r: ResultadoAnalise): DocumentoRelatorio {
   const { analise: a, metricas: m, parametros: p } = r
   // A tela não pede mais objetivo (padrão "entender"): só aparece quando foi escolhido.
   const objetivo = p.objetivo && p.objetivo !== 'entender'
     ? ` · objetivo: ${OBJETIVOS_ANALISE.find(o => o.chave === p.objetivo)?.label ?? p.objetivo}`
     : ''
+  const cenario = montarCenario(m)
   const economiaTotal = a.planoDeAcao.reduce((s, x) => s + x.economiaMensal, 0)
   const indicadores = m.saude.indicadores.map(i => ({ ...i, peso: PESOS_SAUDE[i.chave] ?? 0 }))
   const pesoSaude = indicadores.reduce((s, i) => s + i.peso, 0)
@@ -53,6 +119,19 @@ export function montarDocumentoAnalise(r: ResultadoAnalise): DocumentoRelatorio 
         colunas: ['Recado do Fin'],
         linhas: [[a.manchete], ...a.resumo.split(/\n\s*\n/).filter(Boolean).map(par => [par.trim()]), [`Perfil — ${a.perfil.nome}: ${a.perfil.descricao}`]],
       },
+      ...(cenario
+        ? [{
+            titulo: cenario.titulo,
+            explicacao: [cenario.subtitulo + '.', ...cenario.notas].join(' '),
+            colunas: ['Item', 'Valor'],
+            linhas: [
+              ['Entra (receita)', cenario.entra],
+              ['Cartão', -cenario.cartao],
+              ['Contas', -cenario.contas],
+              [cenario.saldo < 0 ? '= Falta' : '= Sobra', cenario.saldo],
+            ] as Array<[string, number]>,
+          }]
+        : []),
       {
         titulo: 'O que forma a nota',
         explicacao: `Nota calculada pelo app, não pela IA: cada indicador vale 100 no ideal e cai até 0 conforme se afasta dele; a nota geral é a média ponderada pelos pesos (${pontosSaude} ÷ ${pesoSaude}).`,
@@ -62,11 +141,10 @@ export function montarDocumentoAnalise(r: ResultadoAnalise): DocumentoRelatorio 
       ...(m.mesFoco && m.mesFoco.saldo && m.mesFoco.receita
         ? [{
             titulo: `${rotuloMesIso(m.mesFoco.mes)}: o saldo do mês`,
-            explicacao: `Das faturas, ${formatBRL(m.mesFoco.parcelasEmAndamento.valor.atual)} são parcelas de compras antigas.`,
+            explicacao: `Das faturas, ${formatBRL(m.mesFoco.parcelasEmAndamento.valor.atual)} são parcelas de compras antigas.${m.mesFoco.receitaInvestida ? ` Receita destinada a investimentos, fora desta conta: ${formatBRL(m.mesFoco.receitaInvestida.atual)}.` : ''}`,
             colunas: ['Item', 'No mês', `Normal (média de ${m.mesFoco.mesesBase} meses)`],
             linhas: [
               ['Receita', m.mesFoco.receita.atual, m.mesFoco.receita.base],
-              ...(m.mesFoco.receitaInvestida ? [['Receita destinada a investimentos', -m.mesFoco.receitaInvestida.atual, -m.mesFoco.receitaInvestida.base]] : []),
               ['Faturas do cartão', -m.mesFoco.faturas.atual, -m.mesFoco.faturas.base],
               ['Contas', -m.mesFoco.contas.atual, -m.mesFoco.contas.base],
               ['Saldo', m.mesFoco.saldo.atual, m.mesFoco.saldo.base],
@@ -75,7 +153,7 @@ export function montarDocumentoAnalise(r: ResultadoAnalise): DocumentoRelatorio 
         : []),
       {
         titulo: 'Seus números mês a mês',
-        explicacao: 'Mesma conta do Dashboard: cartão = valor pago da fatura (sem pagamento marcado, a soma das compras); contas = despesas do planejamento; saldo = receita − cartão − contas (sem a receita destinada a investimentos). O mês atual fica fora das médias.',
+        explicacao: ['Mesmo saldo do Dashboard: receita = a prevista, sem a destinada a investimentos; cartão = valor pago da fatura (sem pagamento marcado, a soma das compras); contas = despesas do planejamento; saldo = receita − cartão − contas. O mês atual fica fora das médias.', ...notasForaDaMedia(m)].join(' '),
         colunas: ['Mês', 'Receita', 'Cartão', 'Contas', 'Saldo', 'Poupança'],
         linhas: m.mensal.map(x => [
           `${rotuloMesIso(x.mes)}${x.parcial ? ' (parcial)' : ''}`,

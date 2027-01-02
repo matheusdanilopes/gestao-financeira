@@ -6,7 +6,7 @@ import SeletorOpcoes from '@/components/relatorios/SeletorOpcoes'
 import { RoboAvatar } from '@/components/chat/RoboAvatar'
 import { VerDetalhes } from '@/components/comportamento/ResultadoComportamento'
 import {
-  ConversarComFin, Descobertas, Dicas, ProximoMesSimples, RecadoFin, SaudeSimples, SeloConferencia,
+  CenarioSimples, ConversarComFin, Descobertas, Dicas, ProximoMesSimples, RecadoFin, SaudeSimples, SeloConferencia,
 } from '@/components/comportamento/AnaliseFin'
 import { lerSSE } from '@/lib/sseStream'
 import { copiarTexto, documentoParaMarkdown } from '@/lib/relatorioDocumento'
@@ -293,7 +293,8 @@ export default function AnaliseDoFinPage() {
           />
         )}
 
-        {/* Enquanto o Fin escreve, o número mais útil já aparece. */}
+        {/* Enquanto o Fin escreve, os números mais úteis já aparecem. */}
+        {analisando && previa && <CenarioSimples metricas={previa} />}
         {analisando && previa?.proximoMes && <ProximoMesSimples p={previa.proximoMes} />}
 
         {!analisando && ultima && (
@@ -309,6 +310,7 @@ export default function AnaliseDoFinPage() {
             )}
 
             <RecadoFin analise={ultima.analise} metricas={ultima.metricas} />
+            <CenarioSimples metricas={ultima.metricas} />
             <SaudeSimples metricas={ultima.metricas} notaAnterior={anterior?.nota ?? null} />
             {ultima.metricas.proximoMes && <ProximoMesSimples p={ultima.metricas.proximoMes} />}
             <Descobertas analise={ultima.analise} />

@@ -10,7 +10,7 @@
  */
 
 import { indexarEvidencias, verificarLastro, type IndiceEvidencias } from '@/lib/ai/agent/lastro'
-import type { AnaliseIA, MetricasComportamento } from './tipos'
+import { gastoTipico, saldoTipico, type AnaliseIA, type MetricasComportamento } from './tipos'
 import { oportunidadesParaPrompt, type Oportunidade } from './oportunidades'
 
 /** Contas derivadas legítimas, que não aparecem prontas no JSON. */
@@ -29,7 +29,7 @@ function valoresDerivados(m: MetricasComportamento, ops: Oportunidade[]): number
     ]
     for (const c of comps) v.push(c.atual - c.base)
   }
-  for (const x of m.mensal) v.push(x.saldo)
+  for (const x of m.mensal) v.push(x.saldo, saldoTipico(x), gastoTipico(x), x.receita + (x.receitaInvestida ?? 0))
   anual(m.resumo.gastoMedio)
   anual(m.resumo.saldoMedio)
   anual(m.ticket.microgastos.mediaMensal)

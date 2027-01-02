@@ -12,7 +12,7 @@ import { format } from 'date-fns'
 import type { ChartConfiguration } from 'chart.js'
 import type { jsPDF as JsPDF } from 'jspdf'
 import { formatBRL } from '@/lib/format'
-import { rotuloMesIso, rotuloEscopo } from './documento'
+import { montarCenario, notasForaDaMedia, rotuloMesIso, rotuloEscopo } from './documento'
 import {
   corDaRampa,
   graficoCategorias,
@@ -20,7 +20,7 @@ import {
   graficoSaldo,
 } from './graficos'
 import type { Comparativo, ResultadoAnalise } from './tipos'
-import { OBJETIVOS_ANALISE, PESOS_SAUDE, destaqueCurto, rotuloFaturaFoco, rotuloJanela } from './tipos'
+import { OBJETIVOS_ANALISE, PESOS_SAUDE, contasTipicas, destaqueCurto, saldoTipico, rotuloFaturaFoco, rotuloJanela } from './tipos'
 
 const A4_H = 297
 const MX = 14
@@ -223,6 +223,19 @@ export async function exportarAnalisePdf(r: ResultadoAnalise): Promise<void> {
   }
   const finalTabela = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
 
+  // ── O cenário: entra − sai = sobra ──
+  const cenario = montarCenario(m)
+  if (cenario) {
+    titulo(`${cenario.titulo} · ${cenario.subtitulo}`, 4 * 5.5 + 2)
+    conta([
+      ['Entra (receita)', cenario.entra, '+'],
+      ['Cartão', cenario.cartao, '-'],
+      ['Contas', cenario.contas, '-'],
+      [cenario.saldo < 0 ? 'Falta' : 'Sobra', cenario.saldo, '='],
+    ])
+    if (cenario.notas.length > 0) y += paragrafo(cenario.notas.join(' '), MX, y, W, 7.5, 'normal', CINZA) + 4
+  }
+
   // ── Indicadores de saúde: nota, medida e ideal de cada um, e a conta ──
   const ind = m.saude.indicadores.map(i => ({ ...i, peso: PESOS_SAUDE[i.chave] ?? 0 }))
   if (ind.length > 0) {
@@ -260,7 +273,6 @@ export async function exportarAnalisePdf(r: ResultadoAnalise): Promise<void> {
     if (f.saldo && f.receita) {
       conta([
         ['Receita', f.receita.atual, '+'],
-        ...(f.receitaInvestida ? [['Receita destinada a investimentos', f.receitaInvestida.atual, '-'] as [string, number, '-']] : []),
         ['Faturas do cartão', f.faturas.atual, '-'],
         ['Contas', f.contas.atual, '-'],
         [f.saldo.atual < 0 ? 'Faltou no mês' : 'Sobrou no mês', f.saldo.atual, '='],
@@ -334,7 +346,7 @@ export async function exportarAnalisePdf(r: ResultadoAnalise): Promise<void> {
     startY: y,
     head: [['Mês', 'Receita', 'Cartão', 'Contas', 'Saldo']],
     body: fechados.map(x => [rotuloMesIso(x.mes), formatBRL(x.receita), formatBRL(x.gastoCartao), formatBRL(x.contas), formatBRL(x.saldo)]),
-    foot: [['Média', formatBRL(mediaDe(x => x.receita)), formatBRL(mediaDe(x => x.gastoCartao)), formatBRL(mediaDe(x => x.contas)), formatBRL(mediaDe(x => x.saldo))]],
+    foot: [['Média', formatBRL(mediaDe(x => x.receita)), formatBRL(mediaDe(x => x.gastoCartao)), formatBRL(mediaDe(contasTipicas)), formatBRL(mediaDe(saldoTipico))]],
     margin: { left: MX, right: MX },
     styles: { fontSize: 7.5, cellPadding: 1.2 },
     headStyles: { fillColor: VIOLETA, fontSize: 7.5 },
@@ -345,13 +357,13 @@ export async function exportarAnalisePdf(r: ResultadoAnalise): Promise<void> {
   })
   y = finalTabela() + 3
   const receitaTotal = fechados.reduce((s, x) => s + x.receita, 0)
-  const saldoTotal = fechados.reduce((s, x) => s + x.saldo, 0)
+  const saldoTotal = fechados.reduce((s, x) => s + saldoTipico(x), 0)
   y += paragrafo(
-    'Como calculei: a mesma conta do Dashboard. Cartão = valor pago da fatura do mês (sem pagamento marcado, a soma das compras); contas = despesas do planejamento, sem a linha da fatura; receita = a recebida (sem a marcação, a prevista); saldo = receita - cartão - contas (sem a receita destinada a investimentos).'
+    'Como calculei: o mesmo saldo do Dashboard. Cartão = valor pago da fatura do mês (sem pagamento marcado, a soma das compras); contas = despesas do planejamento, sem a linha da fatura; receita = a prevista, sem a destinada a investimentos; saldo = receita - cartão - contas.'
       + (temReceita && m.resumo.taxaPoupancaMedia !== null
         ? ` % da receita que sobra = ${formatBRL(saldoTotal)} ÷ ${formatBRL(receitaTotal)} = ${m.resumo.taxaPoupancaMedia.toLocaleString('pt-BR')}%.`
         : '')
-      + ' O mês atual fica fora das médias.',
+      + [' O mês atual fica fora das médias.', ...notasForaDaMedia(m)].join(' '),
     MX, y, W, 7, 'normal', CINZA,
   ) + 5
 

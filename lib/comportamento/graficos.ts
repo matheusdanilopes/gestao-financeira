@@ -13,7 +13,7 @@
 import type { ChartConfiguration, Plugin } from 'chart.js'
 import { rotuloMesIso } from './documento'
 import type { MetricasComportamento } from './tipos'
-import { rotuloFaturaFoco } from './tipos'
+import { gastoTipico, rotuloFaturaFoco, saldoTipico } from './tipos'
 
 export interface TemaGrafico {
   escuro: boolean
@@ -122,7 +122,7 @@ function rotulosMeses(m: MetricasComportamento) {
   return m.mensal.filter(x => !x.parcial).map(x => rotuloMesIso(x.mes).replace(/\/\d{2}(\d{2})$/, '/$1'))
 }
 
-/** Receita × gasto, mês a mês (meses fechados). */
+/** Receita × gasto, mês a mês (meses fechados), sem gastos extraordinários: um só achataria os demais. */
 export function graficoReceitaGasto(m: MetricasComportamento, tema: TemaGrafico): ChartConfiguration<'bar'> {
   const c = cores(tema.escuro)
   const meses = m.mensal.filter(x => !x.parcial)
@@ -132,7 +132,7 @@ export function graficoReceitaGasto(m: MetricasComportamento, tema: TemaGrafico)
       labels: rotulosMeses(m),
       datasets: [
         { label: 'Receita', data: meses.map(x => x.receita), backgroundColor: c.serie1, ...barra },
-        { label: 'Gasto', data: meses.map(x => x.gastoTotal), backgroundColor: c.serie2, ...barra },
+        { label: 'Gasto', data: meses.map(gastoTipico), backgroundColor: c.serie2, ...barra },
       ],
     },
     options: base(tema),
@@ -153,8 +153,8 @@ export function graficoSaldo(m: MetricasComportamento, tema: TemaGrafico): Chart
       labels: meses.map(x => rotuloMesIso(x.mes).replace(/\/\d{2}(\d{2})$/, '/$1')),
       datasets: [{
         label: 'Saldo',
-        data: meses.map(x => x.saldo),
-        backgroundColor: meses.map(x => (x.saldo >= 0 ? c.serie1 : c.negativo)),
+        data: meses.map(saldoTipico),
+        backgroundColor: meses.map(x => (saldoTipico(x) >= 0 ? c.serie1 : c.negativo)),
         ...barra,
         borderSkipped: false,
       }],
@@ -168,7 +168,7 @@ export function graficoSaldo(m: MetricasComportamento, tema: TemaGrafico): Chart
           callbacks: {
             label: (item: { dataIndex: number; raw: unknown }) => {
               const mes = meses[item.dataIndex]
-              const taxa = mes.taxaPoupanca === null ? '' : ` (${mes.taxaPoupanca.toLocaleString('pt-BR')}% da receita)`
+              const taxa = mes.taxaPoupanca === null || mes.gastoExtraordinario ? '' : ` (${mes.taxaPoupanca.toLocaleString('pt-BR')}% da receita)`
               return `Saldo: ${brl(Number(item.raw))}${taxa}`
             },
           },

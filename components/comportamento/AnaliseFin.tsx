@@ -2,18 +2,19 @@
 
 /**
  * Análise do Fin — a parte de cima da tela, para quem não entende de finanças:
- * o recado do Fin, a nota em uma frase, quanto dá para gastar no próximo mês,
+ * o recado do Fin, o cenário (entra − sai = sobra), a nota em uma frase, quanto dá para gastar no próximo mês,
  * o que ele descobriu e as dicas com quanto cada uma economiza. Tabelas,
  * gráficos e contas ficam em "Ver detalhes" (ResultadoComportamento).
  */
 
 import Link from 'next/link'
 import {
-  TrendingUp, TrendingDown, Lightbulb, CalendarDays, MessageCircle, ShieldCheck, Calculator, ChevronDown, Wallet, Sparkles,
+  TrendingUp, TrendingDown, Lightbulb, CalendarDays, MessageCircle, ShieldCheck, Calculator, ChevronDown, Wallet, Sparkles, Scale,
 } from 'lucide-react'
 import { RoboAvatar } from '@/components/chat/RoboAvatar'
 import { destaqueCurto, rotuloFaturaFoco } from '@/lib/comportamento/tipos'
-import { rotuloMesIso } from '@/lib/comportamento/documento'
+import { formatBRL } from '@/lib/format'
+import { montarCenario, rotuloMesIso } from '@/lib/comportamento/documento'
 import type { AnaliseIA, IndicadorSaude, MetricasComportamento, ProximoMes } from '@/lib/comportamento/tipos'
 import { AnelNota, rotuloNota } from './ResultadoComportamento'
 
@@ -82,6 +83,45 @@ export function RecadoFin({ analise: a, metricas: m }: { analise: AnaliseIA; met
           Seu jeito de gastar:
           <span className="font-semibold text-violet-700 bg-violet-50 rounded-md px-2 py-0.5">{a.perfil.nome}</span>
         </p>
+      )}
+    </Caixa>
+  )
+}
+
+// ─── O cenário: entra − sai = sobra ──────────────────────────────────────────
+
+/** A conta que responde "estou bem ou mal?", com o que ficou fora dela à vista. */
+export function CenarioSimples({ metricas }: { metricas: MetricasComportamento }) {
+  const c = montarCenario(metricas)
+  if (!c) return null
+  const falta = c.saldo < 0
+  const linhas = [
+    { rotulo: 'Entra', detalhe: 'receita', valor: c.entra, sinal: '' },
+    { rotulo: 'Cartão', detalhe: 'faturas', valor: c.cartao, sinal: '− ' },
+    { rotulo: 'Contas', detalhe: 'fora do cartão', valor: c.contas, sinal: '− ' },
+  ]
+  return (
+    <Caixa>
+      <div>
+        <Titulo Icon={Scale} cor="text-primary-600">{c.titulo}</Titulo>
+        <p className="text-xs text-gray-500 leading-snug">{c.subtitulo}</p>
+      </div>
+      <dl className="space-y-1.5">
+        {linhas.map(l => (
+          <div key={l.rotulo} className="flex items-baseline justify-between gap-3">
+            <dt className="text-sm text-gray-700">{l.rotulo} <span className="text-xs text-gray-500">{l.detalhe}</span></dt>
+            <dd className="text-sm font-semibold text-gray-900 num">{l.sinal}{formatBRL(l.valor)}</dd>
+          </div>
+        ))}
+        <div className="flex items-baseline justify-between gap-3 border-t border-gray-100 pt-2">
+          <dt className="text-sm font-bold text-gray-900">{falta ? 'Falta' : 'Sobra'}</dt>
+          <dd className={`text-xl font-bold num ${falta ? 'text-red-600' : 'text-green-700'}`}>{formatBRL(Math.abs(c.saldo))}</dd>
+        </div>
+      </dl>
+      {c.notas.length > 0 && (
+        <ul className="space-y-1 rounded-2xl bg-gray-50 px-3 py-2">
+          {c.notas.map(n => <li key={n} className="text-xs text-gray-600 leading-snug">{n}</li>)}
+        </ul>
       )}
     </Caixa>
   )
@@ -160,6 +200,7 @@ export function ProximoMesSimples({ p }: { p: ProximoMes }) {
           parcelas já feitas {brl(p.parcelas)}{p.assinaturas > 0 ? ` − assinaturas ${brl(p.assinaturas)}` : ''} ={' '}
           <b>{brl(p.margemLivre)}</b> livres no mês.
         </p>
+        {(p.receitaInvestida ?? 0) > 0 && <p className="num">A receita já está sem os {brl(p.receitaInvestida!)} destinados a investimentos.</p>}
         {p.margemLivre > 0 && <p className="num">Livre no mês ÷ semanas do mês = {brl(p.tetoSemanal)} por semana.</p>}
         <p className="num">
           Livre no mês {brl(p.margemLivre)} − compras de um mês normal {brl(p.variavelHabitual)} = {sobra ? 'sobra' : 'falta'} de {brl(Math.abs(p.folga))}.

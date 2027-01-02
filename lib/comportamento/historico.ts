@@ -11,7 +11,10 @@
 import { useSyncExternalStore } from 'react'
 import type { EscopoAnalise, JanelaAnalise, ResultadoAnalise } from './tipos'
 
-const CHAVE = 'analise_comportamento_v1'
+// v2: a receita deixou de incluir a destinada a investimentos e as médias, os
+// gastos extraordinários. Uma análise v1 na tela nova mostraria contas que não
+// fecham, e a nota antiga não é comparável.
+const CHAVE = 'analise_comportamento_v2'
 const MAX_HISTORICO = 12
 
 export interface RegistroHistorico {

@@ -9,7 +9,7 @@ import {
 import GraficoBarrasMeses from '@/components/relatorios/GraficoBarrasMeses'
 import { formatBRL } from '@/lib/format'
 import { formatarPercentual } from '@/lib/relatoriosFormat'
-import { rotuloMesIso } from '@/lib/comportamento/documento'
+import { notasForaDaMedia, rotuloMesIso } from '@/lib/comportamento/documento'
 import {
   corDaRampa,
   graficoCategorias,
@@ -17,7 +17,7 @@ import {
   graficoSaldo,
   type TemaGrafico,
 } from '@/lib/comportamento/graficos'
-import { PESOS_SAUDE, rotuloFaturaFoco } from '@/lib/comportamento/tipos'
+import { PESOS_SAUDE, contasTipicas, rotuloFaturaFoco, saldoTipico } from '@/lib/comportamento/tipos'
 import type {
   AnaliseIA, Comparativo, FixoVariavel, LancamentoFatura, MesFoco, MetricasComportamento, ProximoMes,
 } from '@/lib/comportamento/tipos'
@@ -255,9 +255,11 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
   const meses = m.mensal.filter(x => !x.parcial)
   const temReceita = meses.some(x => x.receita > 0)
   const receitaTotal = meses.reduce((t, x) => t + x.receita, 0)
-  const saldoTotal = meses.reduce((t, x) => t + x.saldo, 0)
+  const saldoTotal = meses.reduce((t, x) => t + saldoTipico(x), 0)
   const media = (f: (x: typeof meses[number]) => number) => (meses.length ? meses.reduce((t, x) => t + f(x), 0) / meses.length : 0)
   const n = meses.length
+  const foraDaMedia = notasForaDaMedia(m)
+  const temUnico = (s.gastosExtraordinarios?.length ?? 0) > 0
   const intervalo = n > 0 ? `${mesCurto(meses[0].mes)} a ${mesCurto(meses[n - 1].mes)}` : ''
 
   const kpis: Array<{ rotulo: string; valor: string; detalhe?: string; cor?: string }> = [
@@ -307,7 +309,7 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
       )}
 
       <ComoCalculei>
-        <p>Mês a mês, em R$, com a mesma conta do Dashboard — dá para conferir cada linha no app:</p>
+        <p>Mês a mês, em R$, com o mesmo saldo do Dashboard — dá para conferir cada linha no app:</p>
         <div className="overflow-x-auto">
           <table className="w-full num text-xs">
             <thead>
@@ -330,11 +332,11 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
                 </tr>
               ))}
               <tr className="text-right border-t border-gray-200 font-semibold text-gray-900">
-                <td className="text-left py-0.5">Média</td>
+                <td className="text-left py-0.5">Média{temUnico ? '*' : ''}</td>
                 <td>{numInteiro(media(x => x.receita))}</td>
                 <td>{numInteiro(media(x => x.gastoCartao))}</td>
-                <td>{numInteiro(media(x => x.contas))}</td>
-                <td className={s.saldoMedio < 0 ? 'text-red-500' : ''}>{numInteiro(media(x => x.saldo))}</td>
+                <td>{numInteiro(media(contasTipicas))}</td>
+                <td className={s.saldoMedio < 0 ? 'text-red-500' : ''}>{numInteiro(media(saldoTipico))}</td>
               </tr>
             </tbody>
           </table>
@@ -342,14 +344,15 @@ function NumerosPeriodo({ m }: { m: MetricasComportamento }) {
         <ul className="list-disc pl-4 space-y-1">
           <li><b>Cartão</b> = valor pago da fatura do mês; sem pagamento marcado, a soma das compras dela.</li>
           <li><b>Contas</b> = despesas do planejamento (sem a linha da fatura, que já está em Cartão).</li>
-          <li><b>Receita</b> = a recebida; num mês sem a marcação de recebido, a prevista.</li>
-          <li><b>Saldo</b> = receita − cartão − contas (sem a receita destinada a investimentos). Gasto por mês = cartão + contas.</li>
+          <li><b>Receita</b> = a prevista no mês, sem a que você destinou a investimentos na tela de Receitas.</li>
+          <li><b>Saldo</b> = receita − cartão − contas. Gasto por mês = cartão + contas.</li>
           {temReceita && s.taxaPoupancaMedia !== null && (
             <li>
               <b>% da receita</b> = saldo somado ÷ receita somada = {brlInteiro(saldoTotal)} ÷ {brlInteiro(receitaTotal)} = {formatarPercentual(s.taxaPoupancaMedia, 1)}.
             </li>
           )}
           <li>O mês atual ainda está em andamento e fica fora das médias.</li>
+          {foraDaMedia.map(t => <li key={t}>{temUnico && t.includes('gasto único') ? '* ' : ''}{t}</li>)}
         </ul>
       </ComoCalculei>
     </Cartao>
@@ -484,7 +487,6 @@ export function BlocoMesFoco({ mesFoco: f }: { mesFoco: MesFoco }) {
         <div className={`rounded-2xl border p-3 ${f.saldo.atual < 0 ? 'bg-red-50 border-red-100' : 'bg-green-50 border-green-100'}`}>
           <Conta linhas={[
             { rotulo: 'Receita', valor: f.receita.atual, sinal: '+' },
-            ...(f.receitaInvestida ? [{ rotulo: 'Receita destinada a investimentos', valor: f.receitaInvestida.atual, sinal: '−' as const }] : []),
             { rotulo: 'Faturas do cartão', valor: f.faturas.atual, sinal: '−' },
             { rotulo: 'Contas', valor: f.contas.atual, sinal: '−' },
             {
@@ -494,6 +496,11 @@ export function BlocoMesFoco({ mesFoco: f }: { mesFoco: MesFoco }) {
               cor: f.saldo.atual < 0 ? 'text-red-600' : 'text-green-700',
             },
           ]} />
+          {(f.receitaInvestida?.atual ?? 0) > 0 && (
+            <p className="text-xs text-gray-500 leading-snug pt-2 num">
+              Fora desta conta: {formatBRL(f.receitaInvestida!.atual)} de receita destinada a investimentos.
+            </p>
+          )}
         </div>
       )}
 
@@ -583,7 +590,7 @@ export function BlocoProximoMes({ p }: { p: ProximoMes }) {
 
       <ComoCalculei>
         <ul className="list-disc pl-4 space-y-1">
-          <li><b>Receita</b>: {p.receitaFonte === 'planejada' ? 'as receitas já lançadas no planejamento do mês' : 'a média dos meses fechados (o mês ainda não tem receita planejada)'}.</li>
+          <li><b>Receita</b>: {p.receitaFonte === 'planejada' ? 'as receitas já lançadas no planejamento do mês, sem as destinadas a investimentos' : 'a média dos meses fechados (o mês ainda não tem receita planejada)'}.</li>
           <li><b>Contas</b>: {ROTULO_CONTAS_PROXIMO_MES[p.contasFonte]}.</li>
           <li>
             <b>Parcelas já contratadas</b>: parcelas 2/N em diante de compras já feitas que caem na fatura do mês,
@@ -747,7 +754,7 @@ function BlocoReserva({ m }: { m: MetricasComportamento }) {
               {formatarPercentual(inv.pctDaReceita!, 0)}
             </span>
             <span className="block text-xs text-gray-400 num">
-              {formatBRL(inv.mediaMensal)} ÷ receita de {formatBRL(m.resumo.receitaMedia)} · ideal: 10%
+              {formatBRL(inv.mediaMensal)} ÷ {formatBRL(m.resumo.receitaMedia + (m.resumo.receitaInvestidaMedia ?? 0))} que entram · ideal: 10%
             </span>
           </span>
         </div>
@@ -769,12 +776,12 @@ function Detalhes({ m }: { m: MetricasComportamento }) {
     <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <Cartao titulo="Receita × gasto"
-          subtitulo="Mês a mês, os mesmos valores da tabela de “Seus números”">
+          subtitulo="Mês a mês, sem gastos únicos e sem a receita destinada a investimentos">
           <GraficoComportamento montar={montarReceita} descricao="Receita e gasto total de cada mês fechado" />
         </Cartao>
         {temReceita && (
           <Cartao titulo="Quanto sobrou"
-            subtitulo="Receita − gasto: azul sobrou, vermelho faltou">
+            subtitulo="Receita − gasto do mês, sem gastos únicos: azul sobrou, vermelho faltou">
             <GraficoComportamento montar={montarSaldo} descricao="Saldo de cada mês, receita menos gasto" />
           </Cartao>
         )}

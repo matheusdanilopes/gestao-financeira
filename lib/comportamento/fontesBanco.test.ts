@@ -8,6 +8,7 @@ import type { EnrichedData, Planejamento, Transacao } from '@/lib/ai/types'
 import { calcularMetricas, chaveContaLocal } from './metricas'
 import { montarFontes } from './fontesBanco'
 import { calcularOportunidades } from './oportunidades'
+import { montarCenario } from './documento'
 
 const HOJE = new Date(2026, 10, 15) // 15/11/2026: fechados mai–out, novembro parcial
 const MESES = ['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10']
@@ -154,4 +155,45 @@ test('fatura paga sem compras importadas vira aviso', () => {
   const m = calcularMetricas(dados(), { janela: 6, escopo: 'casal' }, HOJE, '2026-05-01', fontes)
   assert.equal(m.sinais?.faturasSemDetalhe.length, 1)
   assert.ok(m.qualidade.avisos.some(a => a.includes('cartão 1 em mai/26')))
+})
+
+test('receita destinada a investimentos fica fora da receita, das médias e do próximo mês', () => {
+  const d = dados()
+  const sem = calcularMetricas(d, { janela: 6, escopo: 'casal' }, HOJE, '2026-05-01')
+  d.planejamento.push(conta('13', '2026-10', '[RECEITA] 13° Matheus', 8000, { para_investimento: true }))
+  d.planejamento.push(conta('13b', '2026-12', '[RECEITA] 13° Matheus', 5000, { para_investimento: true, pago: false, valor_real: null }))
+  const m = calcularMetricas(d, { janela: 6, escopo: 'casal' }, HOJE, '2026-05-01')
+  const out = m.mensal.find(x => x.mes === '2026-10')!
+  assert.equal(out.receita, 10000)
+  assert.equal(out.receitaRecebida, 10000)
+  assert.equal(out.receitaInvestida, 8000)
+  for (const x of m.mensal) assert.equal(x.saldo, Math.round((x.receita - x.gastoCartao - x.contas) * 100) / 100)
+  assert.equal(m.resumo.receitaMedia, sem.resumo.receitaMedia)
+  assert.equal(m.resumo.saldoMedio, sem.resumo.saldoMedio)
+  assert.equal(m.resumo.taxaPoupancaMedia, sem.resumo.taxaPoupancaMedia)
+  assert.equal(m.saude.nota, sem.saude.nota)
+  assert.equal(m.proximoMes?.receita, 10000)
+
+  const foco = calcularMetricas(d, { janela: 1, escopo: 'casal' }, HOJE, '2026-05-01')
+  assert.equal(foco.mesFoco?.receita?.atual, 10000)
+  assert.equal(foco.mesFoco?.receitaInvestida?.atual, 8000)
+  assert.ok(montarCenario(foco)!.notas[0].includes('destinou a investimentos'))
+})
+
+test('gasto único muito grande fica na linha do mês, fora das médias e do normal', () => {
+  const d = dados()
+  const sem = calcularMetricas(d, { janela: 6, escopo: 'casal' }, HOJE, '2026-05-01')
+  d.planejamento.push(conta('ent', '2026-07', 'Prestação Giardini – Entrada', 50000))
+  const m = calcularMetricas(d, { janela: 6, escopo: 'casal' }, HOJE, '2026-05-01')
+  const jul = m.mensal.find(x => x.mes === '2026-07')!
+  assert.ok(jul.saldo < -40000)
+  assert.equal(jul.gastoExtraordinario, 50000)
+  assert.equal(m.resumo.gastosExtraordinarios?.length, 1)
+  assert.equal(m.resumo.gastoMedio, sem.resumo.gastoMedio)
+  assert.equal(m.resumo.mesesNoVermelho, 0)
+  assert.equal(m.fixoVariavel?.variavel.contas, 0)
+  const c = montarCenario(m)!
+  assert.ok(Math.abs(c.entra - c.cartao - c.contas - c.saldo) < 0.02)
+  const foco = calcularMetricas(d, { janela: 1, escopo: 'casal' }, HOJE, '2026-05-01')
+  assert.equal(foco.mesFoco?.contas.base, 590)
 })

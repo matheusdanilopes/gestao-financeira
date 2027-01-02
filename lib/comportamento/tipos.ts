@@ -90,9 +90,9 @@ export interface MesComportamento {
   mes: string
   /** true para o mês corrente, ainda em andamento (fora das médias). */
   parcial: boolean
-  /** Receita prevista no planejamento — a mesma do Dashboard. */
+  /** Receita prevista no planejamento, sem a destinada a investimentos: o que há para gastar no mês. */
   receita: number
-  /** O que entrou de fato: o valor real das receitas marcadas como recebidas + recebimentos registrados das demais. */
+  /** O que entrou de fato (também sem a destinada a investimentos): o valor real das receitas marcadas como recebidas + recebimentos registrados das demais. */
   receitaRecebida?: number
   /**
    * Fatura efetiva, como no Dashboard: a linha do cartão no mês M paga a fatura
@@ -102,9 +102,11 @@ export interface MesComportamento {
   gastoCartao: number
   contas: number
   gastoTotal: number
-  /** Parte da receita destinada a investimentos: fora do saldo. Ausente quando não há. */
+  /** Receita destinada a investimentos: à parte, não está em `receita`. Ausente quando não há. */
   receitaInvestida?: number
-  /** receita − receitaInvestida − gastoTotal. */
+  /** Parte de gastoTotal que é conta única e muito grande (ex.: entrada de imóvel): fora das médias. */
+  gastoExtraordinario?: number
+  /** receita − gastoTotal. */
   saldo: number
   /** saldo / receita, em %. null sem receita registrada. */
   taxaPoupanca: number | null
@@ -112,6 +114,11 @@ export interface MesComportamento {
   comprasNovas: number
   novosParcelamentos: number
 }
+
+/** Gasto, contas e saldo do mês sem o gasto extraordinário — a base das médias e do "normal". */
+export const gastoTipico = (m: MesComportamento) => m.gastoTotal - (m.gastoExtraordinario ?? 0)
+export const contasTipicas = (m: MesComportamento) => m.contas - (m.gastoExtraordinario ?? 0)
+export const saldoTipico = (m: MesComportamento) => m.saldo + (m.gastoExtraordinario ?? 0)
 
 export interface FatiaTempo {
   rotulo: string
@@ -238,7 +245,7 @@ export interface MesFoco {
   faturas: Comparativo
   contas: Comparativo
   receita: Comparativo | null
-  /** Parte da receita destinada a investimentos, fora do saldo. Ausente quando não há. */
+  /** Receita destinada a investimentos: à parte, não está em `receita`. Ausente quando não há. */
   receitaInvestida?: Comparativo
   saldo: Comparativo | null
   microgastos: { valor: Comparativo; quantidade: Comparativo }
@@ -296,6 +303,8 @@ export interface ProximoMes {
   receita: number
   /** 'planejada' = receitas já lançadas no planejamento do mês; 'media' = média dos meses fechados. */
   receitaFonte: 'planejada' | 'media'
+  /** Receitas do mês destinadas a investimentos, fora de `receita`. Ausente quando não há. */
+  receitaInvestida?: number
   contas: number
   /**
    * 'planejadas' = contas já lançadas no mês; 'media' = média das contas
@@ -336,8 +345,14 @@ export interface MetricasComportamento {
   /** null sem receita para comparar. Opcional: análises salvas antes deste campo não o têm. */
   proximoMes?: ProximoMes | null
   resumo: {
+    /** Sem a receita destinada a investimentos. */
     receitaMedia: number
+    /** Sem os gastos extraordinários (gastosExtraordinarios). */
     gastoMedio: number
+    /** Média mensal da receita destinada a investimentos. Ausente quando não há. */
+    receitaInvestidaMedia?: number
+    /** Contas únicas e muito grandes, fora das médias, da nota e do "normal". */
+    gastosExtraordinarios?: Array<{ mes: string; item: string; valor: number }>
     saldoMedio: number
     taxaPoupancaMedia: number | null
     mesesNoVermelho: number
